@@ -10,6 +10,7 @@ import { progress } from '../content/steps';
 import { CIRCLES, type Circle } from '../content/recover';
 import { GROUP_KINDS, addGroup, addPerson, getAnswers, getGroups, getPeople, getSetting, removePerson, setSetting, useQuery } from '../db';
 import { useTheme } from '../lib/theme';
+import { joinGroup, setDisplayName, syncConfigured } from '../lib/sync';
 
 export default function People() {
   const db = useSQLiteContext();
@@ -28,6 +29,19 @@ export default function People() {
   const voice = useQuery((d) => getSetting(d, 'voice', false), false);
   const [gName, setGName] = useState('');
   const [gKind, setGKind] = useState<string>('Family');
+  const [code, setCode] = useState('');
+  const [myName, setMyName] = useState('');
+  const [joinMsg, setJoinMsg] = useState('');
+  const join = async () => {
+    try {
+      if (myName.trim()) await setDisplayName(myName.trim());
+      await joinGroup(db, code.trim());
+      setJoinMsg('Joined. Your check-ins will now reach this group.');
+      setCode('');
+    } catch (e) {
+      setJoinMsg((e as Error).message);
+    }
+  };
   const newGroup = async () => {
     if (!gName.trim()) return;
     const id = await addGroup(db, gName.trim(), gKind);
@@ -103,6 +117,15 @@ export default function People() {
         </View>
         <Button label="Create group" onPress={newGroup} />
       </Card>
+      {syncConfigured() && (
+        <Card style={{ gap: 10 }}>
+          <H size={17}>Join a group</H>
+          <Field label="Your name, as the group will see it" value={myName} onChangeText={setMyName} placeholder="e.g. Rik" />
+          <Field label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="e.g. 7F3A9C" />
+          <Button label="Join" onPress={join} />
+          {!!joinMsg && <P mute size={13}>{joinMsg}</P>}
+        </Card>
+      )}
       <Button label="Practice a scenario together" color={t.lake2} onPress={() => router.push('/practice')} />
 
       <View style={{ backgroundColor: t.fire, borderRadius: 20, padding: 16, gap: 6 }}>

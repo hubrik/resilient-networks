@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import type { Circle } from '../content/recover';
 
 export const DB_NAME = 'resilient-networks.db';
-const VERSION = 2;
+const VERSION = 3;
 
 export async function migrate(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -39,6 +39,10 @@ export async function migrate(db: SQLiteDatabase) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT, scenario TEXT NOT NULL,
       started_at INTEGER NOT NULL, ended_at INTEGER, notes TEXT NOT NULL DEFAULT ''
     );
+  `);
+  if (v < 3) await db.execAsync(`
+    ALTER TABLE groups ADD COLUMN remote_id TEXT;
+    ALTER TABLE groups ADD COLUMN invite_code TEXT;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }
@@ -124,6 +128,7 @@ export const GROUP_KINDS = ['Family', 'Extended family', 'Friends', 'Neighbourho
 export type Group = {
   id: string; name: string; kind: string; created_at: number;
   share_status: number; share_location: number; share_needs: number; members: number;
+  remote_id: string | null; invite_code: string | null;
 };
 export const getGroups = (db: SQLiteDatabase) =>
   db.getAllAsync<Group>(

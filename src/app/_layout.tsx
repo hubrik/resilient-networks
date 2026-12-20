@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DB_NAME, migrate } from '../db';
 import { ConnectivityBridge } from '../lib/connectivity';
+import '../lib/sync';
 
 export default function RootLayout() {
   return (

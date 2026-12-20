@@ -33,6 +33,17 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 - **Outbox** (`src/lib/outbox.ts`): every outgoing message is stored first, then sent by the first transport that works. Today: internet (when `EXPO_PUBLIC_SYNC_URL` is set). Planned: SMS hand-off and **phone-to-phone mesh** over Bluetooth LE / Wi-Fi Direct (needs a development build with a native module), later LoRa radios.
 - **Assistant** (`src/lib/assistant.ts`): providers tried in order: cloud (our backend at `EXPO_PUBLIC_ASSISTANT_URL`, never a model key on the phone), **on-device model** (planned: Apple Foundation Models / Gemini Nano / open model), then offline guide search. The emergency flow never depends on the assistant.
 
+## Group sync (optional)
+
+The app works fully without a server. To let group members reach each other:
+
+1. Create a Supabase project and run `supabase/migrations/*.sql` (SQL editor or `supabase db push`).
+2. In Authentication > Sign In / Providers, turn on **Anonymous sign-ins**.
+3. Copy `.env.example` to `.env` and fill in the project URL and **publishable** key.
+4. Restart `npx expo start`.
+
+Then in a group: **Share this group online** to get an invite code; others enter it under **Join a group**. Check-ins in the outbox go to the server whenever any connection exists. Row level security means people only see groups they belong to, and only what each member chose to share.
+
 ## Run it
 
 ```bash
@@ -47,7 +58,8 @@ Native features coming later (mesh messaging, on-device AI) need a development b
 
 ## Next steps
 
-- [ ] Backend for sync, group membership and invitations (e.g. Supabase), plus the cloud assistant endpoint
+- [x] Group sync backend (Supabase): groups, invite codes, per-member sharing, check-ins
+- [ ] Cloud assistant endpoint
 - [ ] Group sync for the pilot community: invitations, shared member list, check-in tree, meeting scheduling, shared pantry inventory, practice runs where everyone's phone joins
 - [ ] Check all guidance against PreparedBC, FireSmart BC and EmergencyInfoBC with local professionals
 - [ ] Live status from other people's check-ins (today statuses are stored but only set locally)
