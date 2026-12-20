@@ -1,37 +1,32 @@
-// The Resilient Networks mark in the app colours. Sources: assets/logo.svg
-// (for light backgrounds) and assets/logo-on-dark.svg (for the navy header).
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+// Nodi, the Resilient Networks mascot and logo, in the app colours.
+// Sources: assets/logo.svg (light backgrounds) and assets/logo-on-dark.svg
+// (the navy header). The earlier mesh mark is kept in assets/mark*.svg.
+import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
-const ON_DARK = { mesh: ['#7cc4f0', '#a9d8f5', '#d9eefb'], fold: ['#3f95cc', '#2f7fb5'], nodes: ['#ff5a1f', '#f5f2eb', '#ff5a1f', '#f5f2eb', '#f5f2eb'] };
-const ON_LIGHT = { mesh: ['#0c3a5b', '#14557f', '#2b7fb4'], fold: ['#082a43', '#0c3a5b'], nodes: ['#ff5a1f', '#0c3a5b', '#ff5a1f', '#14557f', '#0c3a5b'] };
+const INK = '#082a43';
 
-export function Logo({ size = 36, onDark = true }: { size?: number; onDark?: boolean }) {
-  const c = onDark ? ON_DARK : ON_LIGHT;
+export function Logo({ size = 44, onDark = true }: { size?: number; onDark?: boolean }) {
+  const node = onDark ? '#f5f2eb' : '#0c3a5b';
   return (
-    <Svg width={size} height={size} viewBox="109 119 640 640" accessibilityRole="image" accessibilityLabel="Resilient Networks">
-      <Defs>
-        <LinearGradient id="mesh" x1="0" y1="0" x2="100%" y2="60%">
-          <Stop offset="0" stopColor={c.mesh[0]} />
-          <Stop offset="0.58" stopColor={c.mesh[1]} />
-          <Stop offset="1" stopColor={c.mesh[2]} />
-        </LinearGradient>
-        <LinearGradient id="fold" x1="0" y1="0" x2="70%" y2="100%">
-          <Stop offset="0" stopColor={c.fold[0]} />
-          <Stop offset="1" stopColor={c.fold[1]} />
-        </LinearGradient>
-      </Defs>
-      <Path
-        fill="url(#mesh)"
-        fillRule="evenodd"
-        d="M328.92529 240.16539 A77 77 0 0 0 466.71277 214.62799 C490 269 554 312 628.12892 286.20190 A73 73 0 0 0 676.36237 418.72221 C652 459 641 505 651.71072 538.28323 A61 61 0 0 0 574.98040 633.03728 C535 644 500 667 483.00000 685.00000 A73 73 0 0 0 367.09168 625.94176 C392 546 319 494 250.57321 508.59778 A73 73 0 0 0 203.17755 399.59523 C281 387 332 320 328.92529 240.16539Z M295 420 C295 370 365 290 439 297 C500 302 570 329 541 383 C517 430 431 467 354 467 C319 467 295 450 295 420Z M447 538 C447 496 528 423 581 427 C622 430 616 471 583 505 C533 557 447 618 447 538Z"
-      />
-      <Path fill="url(#fold)" d="M328.92529 240.16539 A77 77 0 0 0 466.71277 214.62799 C490 269 554 312 628.12892 286.20190 C549 299 504 291 439 297 C397 293 353 319 323 356 C339 310 322 282 328.92529 240.16539Z" />
-      <Path fill="url(#fold)" d="M483.00000 685.00000 A73 73 0 0 0 367.09168 625.94176 C392 546 319 494 250.57321 508.59778 A73 73 0 0 0 261 471 C339 469 401 487 447 538 C447 560 456 578 475 585 C487 623 488 660 483 685Z" />
-      <Circle cx={392} cy={196} r={69} fill={c.nodes[0]} />
-      <Circle cx={670} cy={346} r={65} fill={c.nodes[1]} />
-      <Circle cx={615} cy={587} r={53} fill={c.nodes[2]} />
-      <Circle cx={410} cy={685} r={65} fill={c.nodes[3]} />
-      <Circle cx={188} cy={471} r={65} fill={c.nodes[4]} />
+    <Svg width={size} height={size} viewBox="150 105 944 944" accessibilityRole="image" accessibilityLabel="Resilient Networks">
+      <Path fill="#7cc4f0" d="M481 338.8162 A118 118 0 0 0 660.4289 273.5252 C687 367 782 428 857.7424 395.9302 A107 107 0 0 0 978.7385 525.6827 C889 611 857 740 913.8392 831.2755 A99 99 0 0 0 773.5423 931.3483 C716 902 636 911 584.0000 979.0000 A103 103 0 0 0 432.6444 888.0564 C486 797 415 708 335.7833 722.6622 A101 101 0 0 0 334.3663 560.2893 C375 555 418 523 446 487 C481 442 493 382 481 338.8162Z" />
+      <Path fill="#3f95cc" d="M481 338.8162 A118 118 0 0 0 660.4289 273.5252 C687 367 782 428 857.7424 395.9302 C777 427 683 354 562 403 C520 420 476 453 446 487 C481 442 493 382 481 338.8162Z" />
+      <Path fill="#b5dcf6" d="M591 799 C721 787 760 642 843 631 C897 624 891 706 843 761 C771 843 676 886 600 879Z" />
+      <Path fill="#3f95cc" d="M584.0000 979.0000 A103 103 0 0 0 432.6444 888.0564 C486 797 415 708 335.7833 722.6622 A101 101 0 0 0 374.7565 657.7999 C476 660 571 717 610 795 C641 862 591 929 584 979Z" />
+      <Circle cx={547} cy={241} r={106} fill="#ff5a1f" />
+      <Circle cx={962} cy={420} r={95} fill={node} />
+      <Circle cx={872} cy={921} r={87} fill={node} />
+      <Circle cx={481} cy={979} r={91} fill={node} />
+      <Circle cx={275} cy={642} r={89} fill={node} />
+      <G transform="rotate(-12 647 520)">
+        <Ellipse cx={553} cy={520} rx={29} ry={39} fill={INK} />
+        <Ellipse cx={741} cy={520} rx={29} ry={39} fill={INK} />
+        <Circle cx={557} cy={502} r={9.5} fill="#fff" />
+        <Circle cx={739} cy={502} r={9.5} fill="#fff" />
+        <Ellipse cx={503} cy={571} rx={36} ry={22} fill="#ff9b73" transform="rotate(-5 503 571)" />
+        <Ellipse cx={791} cy={571} rx={36} ry={22} fill="#ff9b73" transform="rotate(-5 791 571)" />
+        <Path fill={INK} d="M608 567 C623 600 673 600 688 567 A7.5 7.5 0 0 0 674 561 C664 583 632 583 622 561 A7.5 7.5 0 0 0 608 567Z" />
+      </G>
     </Svg>
   );
 }
