@@ -4,7 +4,7 @@ Dec 20, 2026
 
 **The short version.** The app already works on one phone and has a first version of group sync. This plan takes it to a full product in five phases: (1) a Heddlestone pilot where people can join, add their people from their contacts and reach each other; (2) emergency-grade features such as offline maps, official alerts and text-message fallback; (3) community organizing tools; (4) phone-to-phone messaging and on-device AI; (5) scaling to other regions with community-controlled data. Three rules hold throughout: the phone is the source of truth and everything important works offline; sensitive data is encrypted so that not even our own servers can read it; and each community owns its data and can take it elsewhere.
 
-**Decisions I need from you** are listed at the end. Open source is decided (yes, 2026-12-20; licence to be chosen). The biggest one left is how soon to pay for a security review.
+**Decisions I need from you** are listed at the end. Open source is decided (yes, 2026-12-20; AGPL-3.0). The biggest one left is how soon to pay for a security review.
 
 ## 1. Where we are today
 
@@ -231,7 +231,7 @@ In build order, each item shippable on its own:
 
 ## 14. Decisions needed from you
 
-1. **Open source: decided, yes** (2026-12-20). The repo is public. Still to choose: the licence (AGPL recommended) and the copyright holder name.
+1. **Open source: decided, yes** (2026-12-20), under AGPL-3.0. Still to choose: the copyright holder name (currently "Resilient Networks contributors").
 2. **Who owns and governs it?** A non-profit, a co-operative, or under CanAdapt or EarthNet? This affects grants, the privacy notice and the app store listing.
 3. **Developer accounts:** Apple ($99 a year) and Google ($25 once), ideally in the organization’s name.
 4. **Security review:** budget for an independent review before expanding beyond Heddlestone.

@@ -76,3 +76,11 @@ The full roadmap is in [docs/implementation-plan.md](docs/implementation-plan.md
 - [ ] Mesh messaging prototype on real phones in low-signal valleys
 - [ ] On-device AI provider
 - [ ] Review of all emergency content with local professionals
+
+## Licence
+
+Copyright (C) 2026 Resilient Networks contributors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation. It comes with no warranty. See [LICENSE](LICENSE).
+
+Built with Expo, React Native and other open source libraries, which keep their own licences.
