@@ -64,6 +64,8 @@ Native features coming later (mesh messaging, on-device AI) need a development b
 
 ## Next steps
 
+The full roadmap is in [docs/implementation-plan.md](docs/implementation-plan.md).
+
 - [x] Group sync backend (Supabase): groups, invite codes, per-member sharing, check-ins
 - [ ] Cloud assistant endpoint
 - [ ] Group sync for the pilot community: invitations, shared member list, check-in tree, meeting scheduling, shared pantry inventory, practice runs where everyone's phone joins
