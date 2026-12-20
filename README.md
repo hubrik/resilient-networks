@@ -1,10 +1,10 @@
-# Kootenay Ready
+# Resilient Networks
 
 A calm, simple phone app that helps households and neighbourhoods get ready for emergencies, guides them through one when it happens, and helps them recover together. It is built to stay fully useful with **no internet at all**.
 
-First pilot: a ~60-person co-housing community near Nelson, BC. Then the Regional District of Central Kootenay or the City of Nelson.
+Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone, a co-housing community of about 60 people, then the Regional District of Central Kootenay or the City of Nelson. Kootenay-specific guidance (hazards, numbers, local support) is the first regional content pack in `src/content`.
 
-- Product plan: see the project's "Kootenay Ready: product plan and pilot" doc
+- Product plan: see the project's "Kootenay Ready: product plan and pilot" doc (working name before Resilient Networks)
 - Clickable prototype: see the project's "Kootenay Ready prototype"
 
 ## What's in the app

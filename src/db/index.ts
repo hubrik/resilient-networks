@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Circle } from '../content/recover';
 
-export const DB_NAME = 'kootenay-ready.db';
+export const DB_NAME = 'resilient-networks.db';
 const VERSION = 2;
 
 export async function migrate(db: SQLiteDatabase) {

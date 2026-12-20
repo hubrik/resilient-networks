@@ -44,7 +44,7 @@ export default function Emergency() {
     announced.current = true;
     if (practice) return;
     getSetting(db, 'autoCheckin', true).then((on) => {
-      if (on) void enqueue(db, 'auto', 'Automatic: I opened Emergency in Kootenay Ready. Location shared with my people.');
+      if (on) void enqueue(db, 'auto', 'Automatic: I opened Emergency in Resilient Networks. Location shared with my people.');
     });
   }, [db, practice]);
 

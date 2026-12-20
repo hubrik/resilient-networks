@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Kootenay Ready",
-    "slug": "kootenay-ready",
+    "name": "Resilient Networks",
+    "slug": "resilient-networks",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "network.canadapt.kootenayready",
+      "bundleIdentifier": "network.resilient.app",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Add photos to your damage record.",
         "NSCameraUsageDescription": "Take photos for your damage record."
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "network.canadapt.kootenayready"
+      "package": "network.resilient.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,6 +31,6 @@
       "expo-sqlite",
       "expo-router"
     ],
-    "scheme": "kootenayready"
+    "scheme": "resilientnetworks"
   }
 }

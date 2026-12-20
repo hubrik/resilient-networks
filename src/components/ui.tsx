@@ -65,7 +65,7 @@ export function BottomBar() {
   );
 }
 
-export function Screen({ title = 'Kootenay Ready', children }: { title?: string; children: ReactNode }) {
+export function Screen({ title = 'Resilient Networks', children }: { title?: string; children: ReactNode }) {
   const t = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }} edges={['top']}>
