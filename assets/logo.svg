@@ -2,10 +2,10 @@
 <title id="title">Resilient Networks</title>
 <defs>
  <linearGradient id="mesh" x1="0" y1="0" x2="100%" y2="60%">
- <stop stop-color="#4622de"/><stop offset="58%" stop-color="#8115fa"/><stop offset="100%" stop-color="#9410ff"/>
+ <stop stop-color="#0c3a5b"/><stop offset="58%" stop-color="#14557f"/><stop offset="100%" stop-color="#2b7fb4"/>
  </linearGradient>
  <linearGradient id="fold" x2="70%" y2="100%">
- <stop stop-color="#311eca"/><stop offset="100%" stop-color="#401ca7"/>
+ <stop stop-color="#082a43"/><stop offset="100%" stop-color="#0c3a5b"/>
  </linearGradient>
 </defs>
 <g id="webbing">
@@ -21,9 +21,9 @@
 <path fill="url(#fold)" d="M483.00000 685.00000 A73 73 0 0 0 367.09168 625.94176 C392 546 319 494 250.57321 508.59778 A73 73 0 0 0 261 471 C339 469 401 487 447 538 C447 560 456 578 475 585 C487 623 488 660 483 685Z"/>
 </g>
 <g id="nodes">
- <circle cx="392" cy="196" r="69" fill="#9410ff"/>
- <circle cx="670" cy="346" r="65" fill="#252a9d"/>
- <circle cx="615" cy="587" r="53" fill="#9311fc"/>
- <circle cx="410" cy="685" r="65" fill="#4319b3"/>
- <circle cx="188" cy="471" r="65" fill="#262a9f"/>
+ <circle cx="392" cy="196" r="69" fill="#ff5a1f"/>
+ <circle cx="670" cy="346" r="65" fill="#0c3a5b"/>
+ <circle cx="615" cy="587" r="53" fill="#ff5a1f"/>
+ <circle cx="410" cy="685" r="65" fill="#14557f"/>
+ <circle cx="188" cy="471" r="65" fill="#0c3a5b"/>
 </g></svg>

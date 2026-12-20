@@ -21,8 +21,8 @@ export function Header({ title }: { title?: string }) {
       {title ? (
         <Text style={styles.headerTitle}>{title}</Text>
       ) : (
-        <View style={styles.logo} accessibilityRole="header" accessibilityLabel="Resilient Networks">
-          <Logo size={34} />
+        <View accessibilityRole="header" accessibilityLabel="Resilient Networks">
+          <Logo size={42} />
         </View>
       )}
       <View style={styles.pill} accessibilityLabel={online ? 'Online' : 'Offline, everything still works'}>
@@ -227,7 +227,6 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
-  logo: { backgroundColor: '#fff', borderRadius: 12, padding: 4 },
   headerTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff22', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },
