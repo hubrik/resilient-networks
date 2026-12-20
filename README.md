@@ -35,14 +35,20 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 
 ## Group sync (optional)
 
-The app works fully without a server. To let group members reach each other:
+The app works fully without a server. Group sync uses Supabase; the schema is in `supabase/migrations`.
 
-1. Create a Supabase project and run `supabase/migrations/*.sql` (SQL editor or `supabase db push`).
-2. In Authentication > Sign In / Providers, turn on **Anonymous sign-ins**.
-3. Copy `.env.example` to `.env` and fill in the project URL and **publishable** key.
-4. Restart `npx expo start`.
+**Cloud (pilot):** the `resilient-networks` project in "rik's projects" (Canada). `cp .env.example .env` and the cloud values are already filled in. Anonymous sign-ins must be on (Authentication > Sign In / Providers).
 
-Then in a group: **Share this group online** to get an invite code; others enter it under **Join a group**. Check-ins in the outbox go to the server whenever any connection exists. Row level security means people only see groups they belong to, and only what each member chose to share.
+**Local (development):** needs Docker Desktop.
+
+```bash
+npx supabase start        # first run downloads images; applies supabase/migrations
+npx supabase status       # shows the local API URL and publishable key
+```
+
+Put the local URL in `.env` using your Mac's Wi-Fi IP (e.g. `http://192.168.1.20:54321`, find it with `ipconfig getifaddr en0`) so your phone can reach it, then restart `npx expo start`. Studio runs at http://localhost:54323. Change the schema with `npx supabase migration new <name>`, test locally, then `npx supabase link --project-ref pikrboawcutdgprcktaq && npx supabase db push` to update the cloud project.
+
+In the app: **Share this group online** gives an invite code; others enter it under **Join a group**. Check-ins in the outbox go to the server whenever any connection exists. Row level security means people only see groups they belong to, and only what each member chose to share; members can change only their own sharing choices.
 
 ## Run it
 
