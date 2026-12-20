@@ -6,18 +6,25 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Help, Link } from '../content/steps';
 import { useTheme } from '../lib/theme';
+import { Logo } from './Logo';
 
 export function useOnline() {
   const s = useNetworkState();
   return !!(s.isConnected && s.isInternetReachable !== false);
 }
 
-export function Header({ title }: { title: string }) {
+export function Header({ title }: { title?: string }) {
   const t = useTheme();
   const online = useOnline();
   return (
     <View style={[styles.header, { backgroundColor: t.lake }]}>
-      <Text style={styles.headerTitle}>{title}</Text>
+      {title ? (
+        <Text style={styles.headerTitle}>{title}</Text>
+      ) : (
+        <View style={styles.logo} accessibilityRole="header" accessibilityLabel="Resilient Networks">
+          <Logo size={34} />
+        </View>
+      )}
       <View style={styles.pill} accessibilityLabel={online ? 'Online' : 'Offline, everything still works'}>
         <View style={[styles.dot, { backgroundColor: online ? '#4ade80' : '#fbbf24' }]} />
         <Text style={styles.pillText}>{online ? 'Online' : 'Offline'}</Text>
@@ -75,7 +82,7 @@ export function BottomBar() {
   );
 }
 
-export function Screen({ title = 'Resilient Networks', children }: { title?: string; children: ReactNode }) {
+export function Screen({ title, children }: { title?: string; children: ReactNode }) {
   const t = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }} edges={['top']}>
@@ -219,7 +226,8 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
+  logo: { backgroundColor: '#fff', borderRadius: 12, padding: 4 },
   headerTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff22', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },
