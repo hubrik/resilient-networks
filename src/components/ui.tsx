@@ -22,7 +22,7 @@ export function Header({ title }: { title?: string }) {
         <Text style={styles.headerTitle}>{title}</Text>
       ) : (
         <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="Resilient Networks">
-          <Logo size={44} />
+          <Logo size={48} />
           <Text style={styles.brandText} numberOfLines={1}>Resilient Networks</Text>
         </View>
       )}

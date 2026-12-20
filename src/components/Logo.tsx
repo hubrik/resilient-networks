@@ -5,10 +5,11 @@ import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 const INK = '#082a43';
 
-export function Logo({ size = 44, onDark = true }: { size?: number; onDark?: boolean }) {
+export function Logo({ size = 48, onDark = true }: { size?: number; onDark?: boolean }) {
   const node = onDark ? '#f5f2eb' : '#0c3a5b';
   return (
-    <Svg width={size} height={size} viewBox="150 105 944 944" accessibilityRole="image" accessibilityLabel="Resilient Networks">
+    <Svg width={size} height={size} viewBox="110 105 1024 1024" accessibilityRole="image" accessibilityLabel="Resilient Networks">
+      <Ellipse cx={629} cy={1057} rx={321} ry={35} fill={onDark ? '#000' : '#0c3a5b'} opacity={0.33} />
       <Path fill="#7cc4f0" d="M481 338.8162 A118 118 0 0 0 660.4289 273.5252 C687 367 782 428 857.7424 395.9302 A107 107 0 0 0 978.7385 525.6827 C889 611 857 740 913.8392 831.2755 A99 99 0 0 0 773.5423 931.3483 C716 902 636 911 584.0000 979.0000 A103 103 0 0 0 432.6444 888.0564 C486 797 415 708 335.7833 722.6622 A101 101 0 0 0 334.3663 560.2893 C375 555 418 523 446 487 C481 442 493 382 481 338.8162Z" />
       <Path fill="#3f95cc" d="M481 338.8162 A118 118 0 0 0 660.4289 273.5252 C687 367 782 428 857.7424 395.9302 C777 427 683 354 562 403 C520 420 476 453 446 487 C481 442 493 382 481 338.8162Z" />
       <Path fill="#b5dcf6" d="M591 799 C721 787 760 642 843 631 C897 624 891 706 843 761 C771 843 676 886 600 879Z" />
