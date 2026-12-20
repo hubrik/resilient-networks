@@ -1,0 +1,21 @@
+import { Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DB_NAME, migrate } from '../db';
+import { ConnectivityBridge } from '../lib/connectivity';
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
+        <ConnectivityBridge />
+        <StatusBar style="light" />
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack.Screen name="emergency" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="step/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        </Stack>
+      </SQLiteProvider>
+    </SafeAreaProvider>
+  );
+}

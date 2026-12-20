@@ -1,2 +1,57 @@
-# news-gather
-# resilient-networks
+# Kootenay Ready
+
+A calm, simple phone app that helps households and neighbourhoods get ready for emergencies, guides them through one when it happens, and helps them recover together. It is built to stay fully useful with **no internet at all**.
+
+First pilot: a ~60-person co-housing community near Nelson, BC. Then the Regional District of Central Kootenay or the City of Nelson.
+
+- Product plan: see the project's "Kootenay Ready: product plan and pilot" doc
+- Clickable prototype: see the project's "Kootenay Ready prototype"
+
+## What's in the app
+
+| Tab | What it does |
+| --- | --- |
+| **Prepare** | A guided path of 7 short steps (household, warnings, kit, plan, routes, FireSmart, your people). Answers personalise later steps. A trail-to-summit picture shows progress. |
+| **My people** | Your resilience network (household, family, neighbours, local resources), automatic check-in, and the **Bring your neighbourhood together** organizer project (co-organizers, mapping, first get-together, check-in tree, skills and tools, pooled food and supplies, drills). |
+| **EMERGENCY** | One button. One calm question at a time, never more than 4 answers, ending in a short checklist, your plan, and I'm safe / I need help. Optional voice guidance reads every screen aloud. |
+| **Recover** | Recovery steps, a timestamped damage record with photos and a copyable claim summary, support resources, and reconnecting with your people. |
+| **Ask** | A layered assistant: cloud AI when online, on-device AI later, and search of the saved guides always. |
+
+## Design rules
+
+1. Useful first. Light and quick rather than gamified.
+2. Calm, confident and kind. Never more than 4 choices on a screen in an emergency.
+3. Offline first. Everything needed in an emergency is on the phone.
+4. Official information stays official: never invent or restate an evacuation order.
+5. Private by default.
+
+## Architecture
+
+- **Expo (SDK 58) + Expo Router**, TypeScript. Routes live in `src/app/`.
+- **On-device database** (`expo-sqlite`, `src/db`) is the source of truth.
+- **Content as data** (`src/content`): prep steps, organizer steps, the emergency decision tree, recovery and support. Regions can ship their own versions later as content packs. Emergency content must be reviewed by local emergency professionals before release.
+- **Outbox** (`src/lib/outbox.ts`): every outgoing message is stored first, then sent by the first transport that works. Today: internet (when `EXPO_PUBLIC_SYNC_URL` is set). Planned: SMS hand-off and **phone-to-phone mesh** over Bluetooth LE / Wi-Fi Direct (needs a development build with a native module), later LoRa radios.
+- **Assistant** (`src/lib/assistant.ts`): providers tried in order: cloud (our backend at `EXPO_PUBLIC_ASSISTANT_URL`, never a model key on the phone), **on-device model** (planned: Apple Foundation Models / Gemini Nano / open model), then offline guide search. The emergency flow never depends on the assistant.
+
+## Run it
+
+```bash
+npm install
+npx expo start          # scan the QR code with Expo Go, or press i / a
+npm run typecheck
+npx expo lint
+npm run check-content   # checks the emergency tree: links, max 4 answers, every path ends in actions
+```
+
+Native features coming later (mesh messaging, on-device AI) need a development build: `npx expo run:ios|android` or `npx eas-cli@latest build --profile development`.
+
+## Next steps
+
+- [ ] Backend for sync, group membership and invitations (e.g. Supabase), plus the cloud assistant endpoint
+- [ ] Group features for the pilot community: shared member list, check-in tree, meeting scheduling, shared pantry inventory
+- [ ] Live status from other people's check-ins (today statuses are stored but only set locally)
+- [ ] Offline maps of routes and muster points for the pilot area
+- [ ] Official alert ingestion (cached, shown with its time)
+- [ ] Mesh messaging prototype on real phones in low-signal valleys
+- [ ] On-device AI provider
+- [ ] Review of all emergency content with local professionals
