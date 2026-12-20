@@ -1,10 +1,12 @@
 // Prepare: a guided path, one next step at a time.
-import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Redirect, router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { Card, H, P, Screen } from '../components/ui';
-import { STEPS, progress } from '../content/steps';
+import { progress } from '../content/steps';
 import { getAnswers, useQuery } from '../db';
+import { useRegion } from '../lib/region';
 import { useTheme } from '../lib/theme';
 
 const TRAIL = [[40, 230], [150, 205], [70, 175], [190, 150], [120, 118], [230, 95], [262, 52]];
@@ -31,20 +33,37 @@ function Trail({ pct }: { pct: number }) {
 export default function Prepare() {
   const t = useTheme();
   const answers = useQuery(getAnswers, {});
+  const region = useRegion();
+  const STEPS = region.steps;
   const states = STEPS.map((s) => ({ s, p: progress(s, answers) }));
   const done = states.filter((x) => x.p.complete).length;
   const next = states.find((x) => !x.p.complete);
   const pct = done / STEPS.length;
 
+  if (region.ready && !region.id) return <Redirect href="/region?welcome=1" />;
+
   return (
     <Screen>
+      <Pressable
+        onPress={() => router.push('/region')}
+        accessibilityRole="button"
+        accessibilityLabel={`Guidance for ${region.name}. Change region`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginVertical: -8 }}
+      >
+        <Ionicons name="location" size={18} color={t.lake} />
+        <Text style={{ flex: 1, color: t.ink }} numberOfLines={1}>
+          <Text style={{ fontWeight: '700' }}>{region.name}</Text>
+          {region.auto ? ' · following your location' : ''}
+        </Text>
+        <Text style={{ color: t.lake, fontWeight: '700' }}>Change</Text>
+      </Pressable>
       <View style={{ height: 240, borderRadius: 20, overflow: 'hidden', backgroundColor: t.lake2, padding: 18 }}>
         <Trail pct={pct} />
         <View style={{ maxWidth: '62%' }}>
           <Text style={{ color: '#fff', opacity: 0.9 }}>Your readiness</Text>
           <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>{done === STEPS.length ? 'Summit reached' : `${Math.round(pct * 100)}% ready`}</Text>
           <Text style={{ color: '#fff', opacity: 0.9 }}>
-            {done === 0 ? 'Seven short steps. Start with two minutes.' : done < STEPS.length ? `${done} of ${STEPS.length} steps done. Keep climbing.` : "You're ready. Check your kit each spring."}
+            {done === 0 ? `${STEPS.length} short steps. Start with two minutes.` : done < STEPS.length ? `${done} of ${STEPS.length} steps done. Keep climbing.` : "You're ready. Check your kit each spring."}
           </Text>
         </View>
       </View>

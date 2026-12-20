@@ -29,9 +29,17 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 
 - **Expo (SDK 58) + Expo Router**, TypeScript. Routes live in `src/app/`.
 - **On-device database** (`expo-sqlite`, `src/db`) is the source of truth.
-- **Content as data** (`src/content`): prep steps, organizer steps, the emergency decision tree, recovery and support. Regions can ship their own versions later as content packs. Emergency content must be reviewed by local emergency professionals before release.
+- **Content as data** (`src/content`): prep steps, organizer steps, the emergency decision tree, recovery and support. The prep steps are general guidance; **region packs** (`src/content/regions.ts`) layer local wording, how-to notes, links and extra tasks on top (world, then province, then district). Any task can carry a how-to note and a link, shown from its info button. Emergency content must be reviewed by local emergency professionals before release.
 - **Outbox** (`src/lib/outbox.ts`): every outgoing message is stored first, then sent by the first transport that works. Today: internet (when `EXPO_PUBLIC_SYNC_URL` is set). Planned: SMS hand-off and **phone-to-phone mesh** over Bluetooth LE / Wi-Fi Direct (needs a development build with a native module), later LoRa radios.
 - **Assistant** (`src/lib/assistant.ts`): providers tried in order: cloud (our backend at `EXPO_PUBLIC_ASSISTANT_URL`, never a model key on the phone), **on-device model** (planned: Apple Foundation Models / Gemini Nano / open model), then offline guide search. The emergency flow never depends on the assistant.
+
+## Regions
+
+- Packs for general guidance, British Columbia and Central Kootenay ship inside the app, so a first launch works offline.
+- On first launch the app asks where you are (pick from a list, or use location, which is only used on the phone) and downloads the newest pack when online. Packs are stored in the on-phone database.
+- Newer versions and other regions come from the public, read-only `region_packs` table (no account needed). `npm run region-seed` writes `supabase/seed-regions.sql` from the bundled packs.
+- "Follow my location" switches guidance when you travel. Answers are kept across regions. People can also download a region ahead of a trip.
+- To add a region: add a pack in `src/content/regions.ts`, run `npm run check-content` and `npm run region-seed`, then run the seed SQL on the backend.
 
 ## Group sync (optional)
 
@@ -67,6 +75,8 @@ Native features coming later (mesh messaging, on-device AI) need a development b
 The full roadmap is in [docs/implementation-plan.md](docs/implementation-plan.md).
 
 - [x] Group sync backend (Supabase): groups, invite codes, per-member sharing, check-ins
+- [x] Task how-to notes and links; region packs with first-launch choice and location switching
+- [ ] Region content beyond the prep steps (emergency numbers, support resources, alerts), finer region boundaries, an admin page for editing packs
 - [ ] Cloud assistant endpoint
 - [ ] Group sync for the pilot community: invitations, shared member list, check-in tree, meeting scheduling, shared pantry inventory, practice runs where everyone's phone joins
 - [ ] Check all guidance against PreparedBC, FireSmart BC and EmergencyInfoBC with local professionals

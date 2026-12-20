@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, usePathname } from 'expo-router';
 import { useNetworkState } from 'expo-network';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { Help, Link } from '../content/steps';
 import { useTheme } from '../lib/theme';
 
 export function useOnline() {
@@ -140,6 +141,55 @@ export function CheckRow({ label, checked, onToggle, big }: { label: string; che
   );
 }
 
+/** Opens a web page. Says so plainly when there is no connection. */
+export function LinkButton({ link }: { link: Link }) {
+  const t = useTheme();
+  const online = useOnline();
+  return (
+    <View style={{ gap: 4 }}>
+      <Pressable
+        onPress={() => Linking.openURL(link.url).catch(() => {})}
+        accessibilityRole="link"
+        style={({ pressed }) => [styles.link, { borderColor: t.lake, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Ionicons name="open-outline" size={18} color={t.lake} />
+        <Text style={{ color: t.lake, fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{link.label}</Text>
+      </Pressable>
+      {!online && <P mute size={13}>This page needs internet. It will open when you are back online.</P>}
+    </View>
+  );
+}
+
+/** Puts an info button beside a task when it has a how-to note or a link. */
+export function WithHelp({ help, label, children }: { help: Help; label: string; children: ReactNode }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  if (!help.info && !help.link) return <>{children}</>;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flex: 1 }}>{children}</View>
+        <Pressable
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityLabel={`More information: ${label}`}
+          accessibilityState={{ expanded: open }}
+          hitSlop={6}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={28} color={t.lake} />
+        </Pressable>
+      </View>
+      {open && (
+        <View style={{ borderLeftWidth: 3, borderColor: t.lake, paddingLeft: 12, paddingVertical: 4, gap: 10, marginRight: 48 }}>
+          {help.info && <P size={15}>{help.info}</P>}
+          {help.link && <LinkButton link={help.link} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
 export function Field(props: TextInputProps & { label: string }) {
   const t = useTheme();
   return (
@@ -181,6 +231,7 @@ const styles = StyleSheet.create({
     width: 62, height: 62, borderRadius: 31, marginTop: -30, alignItems: 'center', justifyContent: 'center',
     borderWidth: 4, borderColor: '#fff', shadowColor: '#d62828', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, minHeight: 44 },
   btn: { minHeight: 52, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 17, fontWeight: '700' },
   check: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 14, minHeight: 52 },

@@ -29,7 +29,13 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used on your phone to show the right local guidance. Your location is not sent anywhere."
+        }
+      ]
     ],
     "scheme": "resilientnetworks"
   }

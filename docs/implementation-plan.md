@@ -176,12 +176,12 @@ Not yet built: real accounts, contact import, invitations by link or QR code, no
 
 | Phase | Outcome | Main work | Rough size |
 | --- | --- | --- | --- |
-| 0. Now | Rik tests on his phone | Fix issues from testing; turn on anonymous sign-ins; test builds through TestFlight and Play internal testing | 1 week |
+| 0. Now | Rik tests on his phone | Done so far: task how-to notes and links, region packs (general, BC, Central Kootenay) with first-launch choice, download and location switching. Fix issues from testing; turn on anonymous sign-ins; test builds through TestFlight and Play internal testing | 1 week |
 | 1. Heddlestone pilot | 60 residents join, add their people and reach each other | Welcome flow; optional account and recovery; contact picker; invitations by QR, link, text and code; notifications; text fallback; roll call; household sharing; encryption of local data and check-ins; privacy notice; data export and delete | 5 to 7 weeks |
 | 2. Emergency-grade | Trustworthy in a real event | Offline maps; official alerts; location sharing; timed check-ins; evacuation mode; emergency card; document safe; multi-phone practice drills; accessibility pass; French; content review with local emergency staff | 6 to 8 weeks |
 | 3. Community tools | Groups organize themselves | Skills and equipment; shared pantry; meetings; needs and offers; buddy matching; organizer dashboard (web); paper and text members; seasonal check-ups; kit keeper; home inventory | 6 to 8 weeks |
 | 4. Resilient tech | Works with networks down for days | Phone-to-phone messaging over Bluetooth and Wi-Fi; field tests in low-signal valleys; on-device AI; cloud AI assistant with safety rules; optional LoRa radio support | 8 to 12 weeks, research-heavy |
-| 5. Scale | Region, city and beyond | Regional content packs and admin console; broadcast groups for regional districts; self-hosting kit; independent security review; governance and data charter; open-source release; funding and partnerships | ongoing |
+| 5. Scale | Region, city and beyond | More regional content packs, finer boundaries and an admin console for editing them; broadcast groups for regional districts; self-hosting kit; independent security review; governance and data charter; open-source release; funding and partnerships | ongoing |
 
 Sizes assume one focused developer working with me, and are estimates, not commitments. Phase 4 can begin in parallel with phase 2 as a research track, because it carries the most technical risk.
 

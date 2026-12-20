@@ -4,10 +4,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Button, Card, CheckRow, Chip, Field, H, P } from '../../components/ui';
+import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
 import { ORGANIZE } from '../../content/organize';
-import { STEPS, progress, tasksFor } from '../../content/steps';
+import { progress, tasksFor } from '../../content/steps';
 import { getAnswers, setAnswer, useQuery } from '../../db';
+import { useRegion } from '../../lib/region';
 import { useTheme } from '../../lib/theme';
 
 export default function StepScreen() {
@@ -15,7 +16,8 @@ export default function StepScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const all = useQuery(getAnswers, {});
-  const list = ORGANIZE.some((s) => s.id === id) ? ORGANIZE : STEPS;
+  const region = useRegion();
+  const list = ORGANIZE.some((s) => s.id === id) ? ORGANIZE : region.steps;
   const step = list.find((s) => s.id === id);
   if (!step) return null;
   const a = all[step.id] ?? {};
@@ -48,14 +50,21 @@ export default function StepScreen() {
               <View style={{ height: 8, width: `${(p.done / p.total) * 100}%`, backgroundColor: t.fire }} />
             </View>
             <P mute size={14}>{p.done} of {p.total} · about {step.minutes} min · saved as you go</P>
-            <Card><P>{step.why}</P></Card>
+            <Card>
+              <P>{step.why}</P>
+              {step.link && <LinkButton link={step.link} />}
+            </Card>
           </>
         )}
 
         {tasksFor(step, all).map((task) => {
           const v = a[task.key];
           if (task.type === 'check') {
-            return <CheckRow key={task.key} label={task.label} checked={!!v} onToggle={() => save(task.key, !v)} />;
+            return (
+              <WithHelp key={task.key} help={task} label={task.label}>
+                <CheckRow label={task.label} checked={!!v} onToggle={() => save(task.key, !v)} />
+              </WithHelp>
+            );
           }
           if (task.type === 'choices') {
             const sel = (v as string[]) ?? [];
@@ -69,22 +78,25 @@ export default function StepScreen() {
               save(task.key, next);
             };
             return (
-              <View key={task.key} style={{ gap: 8 }}>
-                <Text style={{ fontWeight: '700', color: t.ink }}>{task.label}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {task.options.map((o) => <Chip key={o} label={o} on={sel.includes(o)} onPress={() => toggle(o)} />)}
+              <WithHelp key={task.key} help={task} label={task.label}>
+                <View style={{ gap: 8 }}>
+                  <Text style={{ fontWeight: '700', color: t.ink }}>{task.label}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {task.options.map((o) => <Chip key={o} label={o} on={sel.includes(o)} onPress={() => toggle(o)} />)}
+                  </View>
                 </View>
-              </View>
+              </WithHelp>
             );
           }
           return (
-            <Field
-              key={task.key}
-              label={task.label}
-              defaultValue={v === undefined ? '' : String(v)}
-              keyboardType={task.type === 'number' ? 'number-pad' : 'default'}
-              onEndEditing={(e) => save(task.key, e.nativeEvent.text.trim())}
-            />
+            <WithHelp key={task.key} help={task} label={task.label}>
+              <Field
+                label={task.label}
+                defaultValue={v === undefined ? '' : String(v)}
+                keyboardType={task.type === 'number' ? 'number-pad' : 'default'}
+                onEndEditing={(e) => save(task.key, e.nativeEvent.text.trim())}
+              />
+            </WithHelp>
           );
         })}
         <Button label="Save and close" onPress={() => router.back()} />

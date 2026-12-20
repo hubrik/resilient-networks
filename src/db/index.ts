@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import type { Circle } from '../content/recover';
 
 export const DB_NAME = 'resilient-networks.db';
-const VERSION = 3;
+const VERSION = 4;
 
 export async function migrate(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -43,6 +43,9 @@ export async function migrate(db: SQLiteDatabase) {
   if (v < 3) await db.execAsync(`
     ALTER TABLE groups ADD COLUMN remote_id TEXT;
     ALTER TABLE groups ADD COLUMN invite_code TEXT;
+  `);
+  if (v < 4) await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS region_packs (id TEXT PRIMARY KEY, version INTEGER NOT NULL, body TEXT NOT NULL, saved_at INTEGER NOT NULL);
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }
