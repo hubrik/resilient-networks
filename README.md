@@ -12,7 +12,7 @@ First pilot: a ~60-person co-housing community near Nelson, BC. Then the Regiona
 | Tab | What it does |
 | --- | --- |
 | **Prepare** | A guided path of 7 short steps (household, warnings, kit, plan, routes, FireSmart, your people). Answers personalise later steps. A trail-to-summit picture shows progress. |
-| **My people** | Your resilience network (household, family, neighbours, local resources), automatic check-in, and the **Bring your neighbourhood together** organizer project (co-organizers, mapping, first get-together, check-in tree, skills and tools, pooled food and supplies, drills). |
+| **My people** | Your resilience network (household, family, neighbours, local resources, people without smartphones), automatic check-in, **groups at any scale** (family to city or region) with per-group privacy (status, location, needs), **practice mode** where a group runs a scenario together (wildfire evacuation, earthquake, 3-day outage) with a live check-in roll and debrief, battery saver and voice settings, and the **Bring your neighbourhood together** organizer project (co-organizers, mapping, first get-together, check-in tree, skills and tools, pooled food and supplies, drills). |
 | **EMERGENCY** | One button. One calm question at a time, never more than 4 answers, ending in a short checklist, your plan, and I'm safe / I need help. Optional voice guidance reads every screen aloud. |
 | **Recover** | Recovery steps, a timestamped damage record with photos and a copyable claim summary, support resources, and reconnecting with your people. |
 | **Ask** | A layered assistant: cloud AI when online, on-device AI later, and search of the saved guides always. |
@@ -48,7 +48,8 @@ Native features coming later (mesh messaging, on-device AI) need a development b
 ## Next steps
 
 - [ ] Backend for sync, group membership and invitations (e.g. Supabase), plus the cloud assistant endpoint
-- [ ] Group features for the pilot community: shared member list, check-in tree, meeting scheduling, shared pantry inventory
+- [ ] Group sync for the pilot community: invitations, shared member list, check-in tree, meeting scheduling, shared pantry inventory, practice runs where everyone's phone joins
+- [ ] Check all guidance against PreparedBC, FireSmart BC and EmergencyInfoBC with local professionals
 - [ ] Live status from other people's check-ins (today statuses are stored but only set locally)
 - [ ] Offline maps of routes and muster points for the pilot area
 - [ ] Official alert ingestion (cached, shown with its time)

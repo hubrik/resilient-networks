@@ -1,6 +1,7 @@
 // Checks the emergency tree: every link resolves, no question has more than
 // 4 answers, and every path from 'start' reaches an action screen.
 import { TREE } from '../src/content/tree.ts';
+import { SCENARIOS } from '../src/content/scenarios.ts';
 
 const errors: string[] = [];
 for (const [id, n] of Object.entries(TREE)) {
@@ -29,6 +30,8 @@ const walk = (id: string) => {
 };
 walk('start');
 for (const id of Object.keys(TREE)) if (!visited.has(id)) errors.push(`${id} is unreachable from start`);
+
+for (const sc of SCENARIOS) if (!TREE[sc.tree]) errors.push(`scenario ${sc.id} starts at missing node "${sc.tree}"`);
 
 if (errors.length) {
   console.error(errors.join('\n'));

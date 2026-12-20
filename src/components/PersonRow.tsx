@@ -16,7 +16,7 @@ export function PersonRow({ p, onLongPress }: { p: Person; onLongPress?: () => v
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '700', color: t.ink }}>{p.name}</Text>
-          <P mute size={13}>{[p.role, p.i_check_on ? 'you check on them' : ''].filter(Boolean).join(' · ')}</P>
+          <P mute size={13}>{[p.role, p.i_check_on ? 'you check on them' : '', p.no_phone ? 'no smartphone' : ''].filter(Boolean).join(' · ')}</P>
         </View>
         {p.circle !== 'resources' && (
           <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>

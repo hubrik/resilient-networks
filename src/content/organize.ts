@@ -49,6 +49,7 @@ export const ORGANIZE: Step[] = [
       { key: 'pairs', type: 'check', label: 'Each person has 2 or 3 neighbours they check on' },
       { key: 'muster', type: 'text', label: 'Neighbourhood meeting point' },
       { key: 'contacts', type: 'check', label: 'Everyone has an out-of-area contact saved' },
+      { key: 'nophone', type: 'check', label: 'Neighbours without a smartphone have a paper plan card and a buddy who checks on them in person' },
     ],
   },
   {

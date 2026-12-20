@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { ORGANIZE } from '../content/organize';
 import { progress } from '../content/steps';
 import { CIRCLES, type Circle } from '../content/recover';
-import { addPerson, getAnswers, getPeople, getSetting, removePerson, setSetting, useQuery } from '../db';
+import { GROUP_KINDS, addGroup, addPerson, getAnswers, getGroups, getPeople, getSetting, removePerson, setSetting, useQuery } from '../db';
 import { useTheme } from '../lib/theme';
 
 export default function People() {
@@ -22,13 +22,26 @@ export default function People() {
   const [role, setRole] = useState('');
   const [circle, setCircle] = useState<Circle>('family');
   const [checkOn, setCheckOn] = useState(false);
+  const [noPhone, setNoPhone] = useState(false);
+  const groups = useQuery(getGroups, []);
+  const lowPower = useQuery((d) => getSetting(d, 'lowPower', false), false);
+  const voice = useQuery((d) => getSetting(d, 'voice', false), false);
+  const [gName, setGName] = useState('');
+  const [gKind, setGKind] = useState<string>('Family');
+  const newGroup = async () => {
+    if (!gName.trim()) return;
+    const id = await addGroup(db, gName.trim(), gKind);
+    setGName('');
+    router.push(`/group/${id}`);
+  };
 
   const add = async () => {
     if (!name.trim()) return;
-    await addPerson(db, { name: name.trim(), role: role.trim(), circle, iCheckOn: checkOn });
+    await addPerson(db, { name: name.trim(), role: role.trim(), circle, iCheckOn: checkOn, noPhone });
     setName('');
     setRole('');
     setCheckOn(false);
+    setNoPhone(false);
   };
 
   return (
@@ -63,9 +76,34 @@ export default function People() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(Object.keys(CIRCLES) as Circle[]).map((c) => <Chip key={c} label={CIRCLES[c]} on={circle === c} onPress={() => setCircle(c)} />)}
         </View>
-        <Chip label="I'll check on them" on={checkOn} onPress={() => setCheckOn(!checkOn)} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="I'll check on them" on={checkOn} onPress={() => setCheckOn(!checkOn)} />
+          <Chip label="No smartphone" on={noPhone} onPress={() => setNoPhone(!noPhone)} />
+        </View>
         <Button label="Add" onPress={add} />
       </Card>
+
+      <H>Your groups</H>
+      <P mute size={14}>Any size: your family, extended family, your street, Heddlestone, all the way up to a city or region. You choose what each group can see.</P>
+      {groups.map((g) => (
+        <Pressable key={g.id} onPress={() => router.push(`/group/${g.id}`)} accessibilityRole="button">
+          <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: t.ink }}>{g.name}</Text>
+              <P mute size={13}>{g.kind} · {g.members} people</P>
+            </View>
+            <Text style={{ color: t.fire, fontWeight: '700' }}>Open</Text>
+          </Card>
+        </Pressable>
+      ))}
+      <Card style={{ gap: 10 }}>
+        <Field label="New group name" value={gName} onChangeText={setGName} placeholder="e.g. Heddlestone" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {GROUP_KINDS.map((k) => <Chip key={k} label={k} on={gKind === k} onPress={() => setGKind(k)} />)}
+        </View>
+        <Button label="Create group" onPress={newGroup} />
+      </Card>
+      <Button label="Practice a scenario together" color={t.lake2} onPress={() => router.push('/practice')} />
 
       <View style={{ backgroundColor: t.fire, borderRadius: 20, padding: 16, gap: 6 }}>
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Bring your neighbourhood together</Text>
@@ -90,6 +128,22 @@ export default function People() {
           </Pressable>
         );
       })}
+
+      <H>Settings</H>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '700', color: t.ink }}>Battery saver</Text>
+          <P mute size={13}>Black screens and no animation in an emergency, to make your battery last.</P>
+        </View>
+        <Switch value={lowPower} onValueChange={(v) => setSetting(db, 'lowPower', v)} accessibilityLabel="Battery saver" />
+      </Card>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '700', color: t.ink }}>Voice guidance</Text>
+          <P mute size={13}>Read every emergency screen out loud, hands-free.</P>
+        </View>
+        <Switch value={voice} onValueChange={(v) => setSetting(db, 'voice', v)} accessibilityLabel="Voice guidance" />
+      </Card>
 
       <Card>
         <H size={17}>Be someone's buddy</H>
