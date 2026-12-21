@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "network.resilient.app",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Add photos to your damage record.",
-        "NSCameraUsageDescription": "Take photos for your damage record."
+        "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe and home inventory.",
+        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone."
       }
     },
     "android": {
@@ -22,20 +22,77 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "network.resilient.app"
+      "package": "network.resilient.app",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-sqlite",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       "expo-router",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Used on your phone to show the right local guidance. Your location is not sent anywhere."
+          "locationWhenInUsePermission": "Shows local guidance and whether an official alert covers you. Shared only with groups you choose, and only during an emergency or a timed check-in.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
         }
-      ]
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Unlock your people and records, and confirm before showing your recovery kit.",
+          "configureAndroidBackup": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock your people and records, and confirm before showing your recovery kit."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Add photos to your damage record, document safe and home inventory.",
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Pick people to add. Only the ones you choose are added, and they stay on this phone."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0c3a5b",
+          "defaultChannel": "checkins"
+        }
+      ],
+      "expo-sharing",
+      "expo-font"
     ],
     "scheme": "resilientnetworks"
   }

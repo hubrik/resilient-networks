@@ -1,0 +1,62 @@
+# Security and privacy design
+
+For reviewers. It says what is protected, from whom, and what is not. **It has not been independently reviewed.** The plan calls for that before expanding beyond Heddlestone.
+
+## What the server can and cannot see
+
+| Cannot read | Can see |
+| --- | --- |
+| Check-in text and status, names people chose, household plan and kit, roll calls, who is helping whom, paper members, locations, timed check-ins, and shared lists (skills, needs, pantry, meetings, buddies, practice drills, organizer messages, readiness, what was learned) | Which account is in which group, and who is an organizer |
+| Group name and purpose, unless a short code or poster is made (then it stores the group's name as the label) | Group kind and size, when messages are sent and how big they are |
+| Private keys, the 12 words, invitation secrets in QR codes and links | Email address, if one is added; notification tokens; IP addresses, as with any server |
+
+`tests/sync.test.ts` ("nothing readable reaches the server") dumps every table after a full session and searches it for each private value.
+
+## How it works
+
+- **Identity.** 16 random bytes made on the phone, kept in the Keychain or Keystore (this device only). An X25519 key (receiving) and an Ed25519 key (signing) are derived from it. The same 16 bytes are the 12-word recovery kit.
+- **Group key.** Random, one per *epoch*, XChaCha20-Poly1305. It is sealed to each member and signed by the sender. When someone leaves or is removed, an organizer's phone makes a new key for those who remain. Until then the server refuses to give the removed person anything new.
+- **Messages.** Encrypted with the group key and signed by the author, bound to the group, epoch, author and message id. A member cannot write as someone else, and the server cannot move or replay a message elsewhere.
+- **Key pinning.** A phone remembers each person's keys. If the server later presents different ones, nothing is sent to them until the person accepts. Scanning in person verifies, and both phones show the same pictures.
+- **Invitations.** The secret is in the QR code or link. The server stores only a hash. The inviter's keys travel in the code, so a scanned invitation does not trust the server for keys. Guessing short codes is rate limited.
+- **On the phone.** SQLCipher, with a random key in secure storage. **Expo Go cannot encrypt**; the privacy screen says so there. Photos of documents, belongings and damage are stored inside it; damage photos added by older versions are ordinary files in the app's private folder. Android backup is off.
+- **Location.** Off for every group until turned on, roughly (two decimals, about a kilometre) or exactly; rounding happens before encryption. Sent only while Emergency or a timed check-in is open. Closing it, or turning the switch off, replaces the stored location with an empty one. Phones and the server delete locations after three days.
+- **Timed check-ins.** The deadline is an encrypted message, and each recipient's phone keeps the time itself. Phones send back an encrypted receipt, so the person can see who would be told. The server never learns that there is a deadline.
+- **Shared lists.** Every phone checks who may change what: people edit their own entries, organizers set meetings and may take an entry down but not reword it, and anyone may edit the pantry. A modified app cannot get around this on other people's phones.
+- **Messages from organizers.** Only organizers can write them, and every phone labels them "From an organizer. Not an official alert."
+- **Group readiness.** Off until someone turns it on. Each person's share, to the nearest 10%, goes encrypted to the group's phones. The app shows only the average of three or more people, but a modified app could read one person's number.
+- **Online assistant.** Off until someone turns it on, and only in builds where it is set up. Questions go in readable form to our server and to Anthropic, without the account id. We keep only a daily count for each account. Danger and questions about current orders are answered on the phone and never sent. An answer that cites none of the app's guides, or that claims to know about an order, is thrown away.
+- **Official alerts.** Fetched directly from the agencies over HTTPS for the whole region, never for a precise place. Whether an alert covers the phone is worked out on the phone. There is no way for a person or organizer to post one.
+- **Notifications.** Always the same sentence. Reminders the phone sets for itself never name another person.
+
+## Threat model
+
+To be reviewed at each phase.
+
+| What could happen | What limits it | What is left |
+| --- | --- | --- |
+| **A phone is lost or stolen** | Encrypted database, key in the phone's secure storage, optional app lock. An organizer can remove the person, which changes the group key | Someone who can unlock the phone sees everything, unless app lock is on. The emergency card can be opened without app lock if its owner chose that |
+| **A curious or careless organizer** | Organizers see no more than members do, apart from who is waiting to join. They cannot change others' words. A log that every member can see lists removals, approvals, new organizers and entries taken down | They choose who joins. They can take down entries, and can export the group's names and phone numbers. A modified app could leave its own actions out of the log |
+| **An abusive partner or ex-partner** | No search by name or number. Location is off by default, for each group. Leaving and blocking are immediate. Notifications carry no names | Someone in a shared group sees check-ins. Someone with the unlocked phone, or the 12 words, can act as its owner. People at risk should talk to a support worker first |
+| **The server is broken into** | Content is encrypted between phones. Invitation secrets are stored as hashes | Group membership and timing, email addresses and notification tokens would leak. Someone could delete data or stop delivery |
+| **The server lies about someone's keys** | QR codes and links carry the inviter's keys. Changed keys are refused until accepted | Short codes trust the server the first time. Compare pictures in person |
+| **Fake alerts** | Only the agencies' feeds fill Official alerts. Organizer messages are labelled | A member can still write false things in a group. A notice can be mistaken for an order by someone in a hurry |
+| **A practice is mistaken for the real thing** | Practice cards and answers say PRACTICE, and never become real check-ins | Someone glancing at a phone may still be alarmed. Tell the group before a drill |
+| **A government request** | We hold little that is readable, and data expires | Membership and timing could be handed over under a court order |
+| **A bad update to the app** | The code is open, and dependencies are locked to exact versions | People trust whoever signs the app. Two people should approve each release |
+
+## Known limits
+
+- **Metadata.** The server knows group membership and timing.
+- **A timed check-in is only as good as its delivery.** A phone that has not opened the app since it was started will not raise the alarm, which is why the screen lists whose phones have it.
+- **Alerts are not signed by us.** The plan proposed a server that signs them. Going straight to the agencies avoids running one and trusting it, but relies on HTTPS and on their feeds keeping the same format. If a feed changes, the app says it could not check.
+- **Short codes trust the server more** than QR codes or links, because the inviter's key comes from the server. Verify in person when it matters.
+- **No forward secrecy within an epoch.** Someone who gets a group key can read that epoch's stored messages (check-ins are kept 30 days). MLS is the planned path for very large groups.
+- **The library is noble** (pure TypeScript), not native libsodium as the plan named. An earlier version, 1.0, was audited in 2024; this app uses 2.5. It uses the same algorithms, and tests check that each opens the other's output. JavaScript cannot promise constant-time behaviour or wipe keys from memory.
+- **Phone transfer** shows keys as QR codes on screen. Anyone filming it gets them.
+- **Export** is a readable, unencrypted file, on purpose.
+- **A member can always** screenshot or repeat what they were sent.
+
+## Running the checks
+
+`npm test` runs the crypto, backup and migration tests. `npm run test:server` also runs simulated phones against a local Supabase.

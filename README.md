@@ -11,9 +11,9 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 
 | Tab | What it does |
 | --- | --- |
-| **Prepare** | A guided path of 7 short steps (household, warnings, kit, plan, routes, FireSmart, your people). Answers personalise later steps. A trail-to-summit picture shows progress. |
-| **My people** | Your resilience network (household, family, neighbours, local resources, people without smartphones), automatic check-in, **groups at any scale** (family to city or region) with per-group privacy (status, location, needs), **practice mode** where a group runs a scenario together (wildfire evacuation, earthquake, 3-day outage) with a live check-in roll and debrief, battery saver and voice settings, and the **Bring your neighbourhood together** organizer project (co-organizers, mapping, first get-together, check-in tree, skills and tools, pooled food and supplies, drills). |
-| **EMERGENCY** | One button. One calm question at a time, never more than 4 answers, ending in a short checklist, your plan, and I'm safe / I need help. Optional voice guidance reads every screen aloud. |
+| **Prepare** | A guided path of 7 short steps (household, warnings, kit, plan, routes, FireSmart, your people). Answers personalise later steps. A trail-to-summit picture shows progress. Also **official alerts** for the region, **timed check-ins**, and an **emergency card, document safe, home inventory and kit dates** kept only on the phone. |
+| **People** | Your resilience network, added one at a time from your contacts, with call and text; **connect two phones** in person; **groups at any scale** (family to city or region) by QR code, link, text, short code or poster; **roll call**, helpers, and members without a smartphone with a buddy; a shared household plan; **skills, needs and offers, a pantry, meetings and buddies** for each group; a "What I'm sharing" page; optional account, recovery kit, moving phones, export and delete; app lock; **practice mode** where a group runs a scenario together (wildfire evacuation, earthquake, 3-day outage) with a live check-in roll and debrief, battery saver and voice settings, and the **Bring your neighbourhood together** organizer project (co-organizers, mapping, first get-together, check-in tree, skills and tools, pooled food and supplies, drills). |
+| **EMERGENCY** | One button. One calm question at a time, never more than 4 answers, ending in a short checklist, your plan, and I'm safe / I need help. Optional voice guidance reads every screen aloud. A **drive-out screen** for evacuations, and location sharing with groups where it was turned on. |
 | **Recover** | Recovery steps, a timestamped damage record with photos and a copyable claim summary, support resources, and reconnecting with your people. |
 | **Ask** | A layered assistant: cloud AI when online, on-device AI later, and search of the saved guides always. |
 
@@ -30,7 +30,8 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 - **Expo (SDK 58) + Expo Router**, TypeScript. Routes live in `src/app/`.
 - **On-device database** (`expo-sqlite`, `src/db`) is the source of truth.
 - **Content as data** (`src/content`): prep steps, organizer steps, the emergency decision tree, recovery and support. The prep steps are general guidance; **region packs** (`src/content/regions.ts`) layer local wording, how-to notes, links and extra tasks on top (world, then province, then district). Any task can carry a how-to note and a link, shown from its info button. Emergency content must be reviewed by local emergency professionals before release.
-- **Outbox** (`src/lib/outbox.ts`): every outgoing message is stored first, then sent by the first transport that works. Today: internet (when `EXPO_PUBLIC_SYNC_URL` is set). Planned: SMS hand-off and **phone-to-phone mesh** over Bluetooth LE / Wi-Fi Direct (needs a development build with a native module), later LoRa radios.
+- **Sync engine** (`src/lib/core`): end-to-end encrypted, with no React Native code in it, so the tests run the same code the app ships. See [docs/security.md](docs/security.md).
+- **Outbox** (`src/lib/outbox.ts`): every check-in is stored first, then sent when any connection exists. Without data, the app opens a text to your key contacts, ready to send. Planned: **phone-to-phone mesh** over Bluetooth LE / Wi-Fi Direct, later LoRa radios.
 - **Assistant** (`src/lib/assistant.ts`): providers tried in order: cloud (our backend at `EXPO_PUBLIC_ASSISTANT_URL`, never a model key on the phone), **on-device model** (planned: Apple Foundation Models / Gemini Nano / open model), then offline guide search. The emergency flow never depends on the assistant.
 
 ## Regions
@@ -43,20 +44,49 @@ Built to be used anywhere. The first pilot is in the Kootenays, BC: Heddlestone,
 
 ## Group sync (optional)
 
-The app works fully without a server. Group sync uses Supabase; the schema is in `supabase/migrations`.
-
-**Cloud (pilot):** the `resilient-networks` project in "rik's projects" (Canada). `cp .env.example .env` and the cloud values are already filled in. Anonymous sign-ins must be on (Authentication > Sign In / Providers).
+The app works fully without a server. Group sync uses Supabase: the schema is in `supabase/migrations` and the notification sender in `supabase/functions/notify`. Everything people share is encrypted on their phones first.
 
 **Local (development):** needs Docker Desktop.
 
 ```bash
-npx supabase start        # first run downloads images; applies supabase/migrations
-npx supabase status       # shows the local API URL and publishable key
+npx -y supabase@latest start    # applies supabase/migrations. Use version 3 or later: older ones ignore config.jsonc
+npx -y supabase@latest status   # shows the local API URL and publishable key
+npm run test:server             # simulated phones against the local server
 ```
 
-Put the local URL in `.env` using your Mac's Wi-Fi IP (e.g. `http://192.168.1.20:54321`, find it with `ipconfig getifaddr en0`) so your phone can reach it, then restart `npx expo start`. Studio runs at http://localhost:54323. Change the schema with `npx supabase migration new <name>`, test locally, then `npx supabase link --project-ref pikrboawcutdgprcktaq && npx supabase db push` to update the cloud project.
+Put the local URL in `.env` using your Mac's Wi-Fi IP (find it with `ipconfig getifaddr en0`) so your phone can reach it, then restart `npx expo start`.
 
-In the app: **Share this group online** gives an invite code; others enter it under **Join a group**. Check-ins in the outbox go to the server whenever any connection exists. Row level security means people only see groups they belong to, and only what each member chose to share; members can change only their own sharing choices.
+**Cloud (pilot):** the `resilient-networks` project in "rik's projects" (Canada). `cp .env.example .env` has its values. To bring it up to date, in this order:
+
+1. **Read the migration first.** `20261221033048_encrypted_groups_and_invites.sql` deletes the unencrypted check-ins, display names and invite codes. Older copies of the app stop syncing.
+2. `npx -y supabase@latest link --project-ref pikrboawcutdgprcktaq`, then `npx -y supabase@latest db push`.
+3. `npx -y supabase@latest functions deploy notify`.
+4. In the dashboard: turn on anonymous sign-ins; raise the anonymous sign-in rate limit to 300 an hour (a whole meeting shares one Wi-Fi address); paste `supabase/templates/code.html` into the "Magic link" and "Change email address" templates; and set up your own email (SMTP) sender.
+
+## Online assistant (optional)
+
+Without it, Ask searches the guides on the phone. With it, people who turn it on get answers written by Claude from those same guides. Each question costs money, so there are daily limits.
+
+1. Put an Anthropic API key in the server's secrets: `npx -y supabase@latest secrets set ANTHROPIC_API_KEY=...`. Optional: `ASSISTANT_PER_PERSON` (default 30 a day) and `ASSISTANT_PER_DAY` (default 1000 a day for everyone).
+2. `npx -y supabase@latest functions deploy ask`.
+3. Build the app with `EXPO_PUBLIC_ASSISTANT_URL=https://<project>.supabase.co/functions/v1`.
+4. Before anyone relies on it, ask it 50 or so real questions and have a local emergency professional read the answers.
+
+After changing the guides, run `npm run assistant-guides` and deploy again. A test fails if you forget.
+
+## Test builds
+
+Encryption, notifications and the app lock need an installed build. Expo Go still runs the app, but its storage is not encrypted.
+
+```bash
+npx eas-cli@latest init                                     # once: creates the project id that notifications need
+npx eas-cli@latest env:set                                  # EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY, for each environment
+npx eas-cli@latest build --profile development              # with the developer tools
+npx eas-cli@latest build --profile preview                  # for testers
+npx eas-cli@latest build --profile production --auto-submit # TestFlight and Play internal testing
+```
+
+These need Apple and Google developer accounts. To let invitation links open from any text message, host a page with app links on your own domain and set `EXPO_PUBLIC_INVITE_URL`; until then invitations also include a short code to type.
 
 ## Run it
 
@@ -66,23 +96,24 @@ npx expo start          # scan the QR code with Expo Go, or press i / a
 npm run typecheck
 npx expo lint
 npm run check-content   # checks the emergency tree: links, max 4 answers, every path ends in actions
+npm test                # encryption, backup, phone transfer, database upgrades, colours and the assistant's safety rules
 ```
-
-Native features coming later (mesh messaging, on-device AI) need a development build: `npx expo run:ios|android` or `npx eas-cli@latest build --profile development`.
 
 ## Next steps
 
 The full roadmap is in [docs/implementation-plan.md](docs/implementation-plan.md).
 
-- [x] Group sync backend (Supabase): groups, invite codes, per-member sharing, check-ins
+- [x] Phase 1, built and tested on simulated phones: welcome flow, encrypted storage and check-ins, contacts, invitations, notifications, text fallback, roll call, household sharing, optional account and recovery, privacy pages, [launch kit](docs/launch-kit)
+- [ ] Phase 1, still to do: update the cloud project, make test builds, try it on real phones, independent security review
 - [x] Task how-to notes and links; region packs with first-launch choice and location switching
 - [ ] Region content beyond the prep steps (emergency numbers, support resources, alerts), finer region boundaries, an admin page for editing packs
-- [ ] Cloud assistant endpoint
-- [ ] Group sync for the pilot community: invitations, shared member list, check-in tree, meeting scheduling, shared pantry inventory, practice runs where everyone's phone joins
+- [x] Online assistant endpoint: `supabase/functions/ask`, with its safety rules in `rules.ts`. Tried only with a stand-in for the AI
+- [ ] Turn it on: see "Online assistant"
+- [x] Phases 2 and 3, the parts that need no outside service: see section 11b of the plan
+- [x] Practice runs where everyone's phone joins
 - [ ] Check all guidance against PreparedBC, FireSmart BC and EmergencyInfoBC with local professionals
-- [ ] Live status from other people's check-ins (today statuses are stored but only set locally)
 - [ ] Offline maps of routes and muster points for the pilot area
-- [ ] Official alert ingestion (cached, shown with its time)
+- [ ] Alert feeds beyond BC and Environment Canada
 - [ ] Mesh messaging prototype on real phones in low-signal valleys
 - [ ] On-device AI provider
 - [ ] Review of all emergency content with local professionals

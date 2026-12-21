@@ -1,0 +1,43 @@
+// What an invitation QR code or link contains. The link's secret never
+// reaches the server; only a hash of it does.
+import { bytesToUtf8, fromB64, toB64 } from './crypto.ts';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
+
+export type InvitePayload = {
+  /** Secret, base64url. */
+  s: string;
+  /** Group name and kind, so the invitation makes sense offline. */
+  g: string;
+  k: string;
+  /** Who invited you: name, account and public keys. */
+  n: string;
+  u: string;
+  b: string;
+  v: string;
+  /** Expires, in seconds. */
+  e: number;
+};
+export const CONNECTION = 'Connection';
+
+export const encodeInvite = (p: InvitePayload) => toB64(utf8ToBytes(JSON.stringify([1, p.s, p.g, p.k, p.n, p.u, p.b, p.v, p.e])));
+
+/** Accepts the bare text, or a link that carries it. null when it is not one of ours. */
+export function decodeInvite(text: string): InvitePayload | null {
+  const m = /(?:^|[?#&]i=)([A-Za-z0-9_-]{80,})$/.exec(text.trim());
+  if (!m) return null;
+  try {
+    const a = JSON.parse(bytesToUtf8(fromB64(m[1]))) as unknown[];
+    if (a[0] !== 1 || a.length !== 9) return null;
+    const [, s, g, k, n, u, b, v, e] = a;
+    for (const x of [s, g, k, n, u, b, v]) if (typeof x !== 'string' || x.length > 200) return null;
+    if (typeof e !== 'number' || fromB64(s as string).length !== 16) return null;
+    if (fromB64(b as string).length !== 32 || fromB64(v as string).length !== 32) return null;
+    return { s, g, k, n, u, b, v, e } as InvitePayload;
+  } catch {
+    return null;
+  }
+}
+
+/** With a web address configured the link works for people without the app; the secret stays after the #. */
+export const inviteLink = (payload: string, webBase?: string) =>
+  webBase ? `${webBase.replace(/\/$/, '')}/join#i=${payload}` : `resilientnetworks://join?i=${payload}`;

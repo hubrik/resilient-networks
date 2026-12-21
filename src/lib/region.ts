@@ -11,8 +11,7 @@ import { AppState } from 'react-native';
 import { BUNDLED, WORLD, applyRegion, chain, info, matchRegion, type RegionInfo, type RegionPack } from '../content/regions';
 import { STEPS, type Step } from '../content/steps';
 import { changed, getSetting, setSetting, useQuery } from '../db';
-import { isOnline } from './connectivity';
-import { supabase } from './sync';
+import { isOnline, supabase } from './sync';
 
 export async function getPacks(db: SQLiteDatabase): Promise<Record<string, RegionPack>> {
   const packs: Record<string, RegionPack> = {};

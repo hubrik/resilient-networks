@@ -1,0 +1,48 @@
+// Official alerts, word for word, with who said it and when it was checked.
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Pressable, Text } from 'react-native';
+import { Page } from '../components/Page';
+import { when } from '../components/PersonRow';
+import { Button, Card, H, LinkButton, P, useOnline } from '../components/ui';
+import { checkAlerts, useAlerts } from '../lib/alerts';
+import { useTheme } from '../lib/theme';
+
+export default function Alerts() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const online = useOnline();
+  const { alerts, sources, region } = useAlerts();
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Page title="Official alerts" sub={region}>
+      <P>This list can miss things. Follow local radio and officials, and leave if you feel unsafe, even with no alert here.</P>
+      {!sources.length && <P>There is no alert feed for this region yet. Check your local government and radio.</P>}
+      {sources.map((s) => (
+        <P key={s.name} mute={!s.failed} size={14}>
+          {s.name}: {!s.at ? 'not checked yet' : `checked ${when(s.at)}`}{s.failed ? '. The last try did not work, so this may be out of date.' : ''}
+        </P>
+      ))}
+      {!!sources.length && <Button label={busy ? 'Checking...' : online ? 'Check again' : 'No connection: showing what is saved'} ghost onPress={async () => {
+        if (busy || !online) return;
+        setBusy(true);
+        await checkAlerts(db);
+        setBusy(false);
+      }} />}
+      {alerts.map((a) => (
+        <Card key={a.id} style={{ borderLeftWidth: 5, borderLeftColor: a.level === 'order' ? t.red : a.level === 'alert' ? t.fire : t.line }}>
+          <Pressable onPress={() => setOpen(open === a.id ? null : a.id)} accessibilityRole="button" accessibilityState={{ expanded: open === a.id }} style={{ gap: 4, minHeight: 44 }}>
+            {a.here && <Text style={{ color: t.redText, fontWeight: '800' }}>Covers where you are</Text>}
+            <H size={17}>{a.title}</H>
+            <P mute size={14}>{a.agency}{a.at ? `, updated ${when(a.at)}` : ''}</P>
+            {open === a.id || a.level === 'order' ? <P>{a.text}</P> : <P mute size={14}>Tap to read</P>}
+          </Pressable>
+        </Card>
+      ))}
+      {sources.some((s) => s.at && !s.failed) && !alerts.length && <P>These sources listed nothing active for {region} when last checked.</P>}
+      {sources.some((s) => s.name.startsWith('BC')) && <LinkButton link={{ label: 'EmergencyInfoBC', url: 'https://www.emergencyinfobc.gov.bc.ca/' }} />}
+      <P mute size={13}>Alerts come straight from the agencies and are shown unchanged. The app asks about the whole region, not where you are. Contains information licensed under the Open Government Licence - British Columbia. Weather data: Environment and Climate Change Canada.</P>
+    </Page>
+  );
+}

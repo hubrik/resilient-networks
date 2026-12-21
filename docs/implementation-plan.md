@@ -187,6 +187,8 @@ Sizes assume one focused developer working with me, and are estimates, not commi
 
 ## 11. Phase 1 in detail (the next build)
 
+**Status (2026-12-20):** items 2 to 13 are built, with automated tests for the encryption, sync, backup and account parts. Item 1 is configured (`eas.json`) and waits for developer accounts. Not yet done: updating the cloud project, trying it on real phones, and the pilot itself. Phone-number and passkey accounts are not built; the account is email only until decision 5 is made. How the encryption works and its limits: [security.md](security.md).
+
 In build order, each item shippable on its own:
 
 1. **Test builds.** EAS development and preview builds; TestFlight and Play internal testing. Needs your Apple and Google developer accounts.
@@ -204,6 +206,19 @@ In build order, each item shippable on its own:
 13. **Heddlestone launch kit.** A one-page guide, a poster with the group QR code, and a 45-minute first-meeting agenda ending in a wildfire practice drill.
 
 **Definition of done for the pilot:** 40 of 60 residents joined; each has at least 3 people in their network; one full practice drill run with phones in airplane mode for part of it; no check-in content readable on the server; feedback gathered from at least 15 residents.
+
+## 11b. Phases 2 and 3: what is already built
+
+**Status (2026-12-20).** Built ahead of the pilot, with automated tests for the sync, alerts and reminder logic. Tried on simulated iPhones and an Android emulator, not yet on a real phone.
+
+| Built | Not built, and why |
+| --- | --- |
+| **Phase 2:** official alerts (BC evacuation orders and alerts, Environment Canada); location sharing; timed check-ins; evacuation screen; emergency card with a printable wallet card; document safe; practice drills on everyone's phones; what we learned; accessibility fixes (readable colours in light and dark mode, checked by a test; labels for screen readers; Emergency fits the largest text size) | Offline maps (needs a place to host map packs); French (safety wording needs a human translator, decision 6); content review (decision 7); independent accessibility testing with people who use screen readers; evacuation orders for other provinces (weather warnings already cover all of Canada; orders need a region pack and a confirmed official feed for each province) |
+| **Phase 3:** skills and equipment; shared pantry; meetings with agendas; needs and offers; buddy matching; automatic check-in tree; kit dates; seasonal check-ups; home inventory; group readiness; kids' corner | Organizer dashboard on the web (a website that could read the encrypted groups needs its own security design); text messages for people without smartphones (needs a paid text service) |
+| **Phase 4:** the online assistant's server code and safety rules, tried only with a stand-in for the AI | An AI account and key to turn it on; phone-to-phone messaging (needs real phones and field tests, decision 8); on-device AI; radio |
+| **Phase 5:** messages from organizers, including in regional groups; a log of what organizers did, which every member can see; export of what a group shares; [self-hosting guide](self-hosting.md); [draft data charter](data-charter.md); [threat model](security.md#threat-model) | An admin console for content; choosing a server inside the app (a person's groups could then be on several servers, each with its own account; for now a community builds its own copy of the app); named stewards, deleting a whole group and how long things are kept (who may decide this is a governance question, decision 2); adopting the charter (decision 2); the security review (decision 4); more regions |
+
+Two choices differ from section 12. Alerts come straight from the agencies instead of through a server that signs them. The shared lists use the same per-record sync as everything else, so no extra library was needed.
 
 ## 12. Technical choices
 

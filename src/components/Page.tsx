@@ -1,0 +1,72 @@
+// A screen that opens over the tabs, with a title and a way to close it.
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../lib/theme';
+import { Button, Card, H, KEYBOARD, P } from './ui';
+
+export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+export function Page({ title, sub, closeLabel = 'Close', onClose = close, children }: {
+  title: string; sub?: string; closeLabel?: string | null; onClose?: () => void; children: ReactNode;
+}) {
+  const t = useTheme();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.card }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
+        <View style={{ flex: 1 }}>
+          <H size={18} max={1.7}>{title}</H>
+          {!!sub && <P mute size={13}>{sub}</P>}
+        </View>
+        {closeLabel && <Button label={closeLabel} ghost onPress={onClose} max={1.5} />}
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+export function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  const t = useTheme();
+  return (
+    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '700', color: t.ink }}>{label}</Text>
+        {!!hint && <P mute size={13}>{hint}</P>}
+      </View>
+      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+    </Card>
+  );
+}
+
+/** One line in a list: a title, a detail and something on the right. */
+export function Row({ title, detail, right }: { title: string; detail?: string; right?: ReactNode }) {
+  const t = useTheme();
+  return (
+    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '700', color: t.ink }}>{title}</Text>
+        {!!detail && <P mute size={13}>{detail}</P>}
+      </View>
+      {right}
+    </Card>
+  );
+}
+
+/** For things that cannot be undone: the first tap asks, the second does it. */
+export function Confirm({ label, sure, onConfirm }: { label: string; sure: string; onConfirm: () => void }) {
+  const t = useTheme();
+  const [ask, setAsk] = useState(false);
+  if (!ask) return <Button label={label} ghost onPress={() => setAsk(true)} />;
+  return (
+    <Card>
+      <P>{sure}</P>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label="Go back" ghost style={{ flex: 1 }} onPress={() => setAsk(false)} />
+        <Button label="Yes, go ahead" color={t.red} style={{ flex: 1 }} onPress={() => { setAsk(false); onConfirm(); }} />
+      </View>
+    </Card>
+  );
+}

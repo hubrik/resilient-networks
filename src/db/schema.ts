@@ -1,0 +1,109 @@
+// The on-device tables, with versioned migrations. No React here, so the tests
+// can run the same schema in Node.
+
+/** The part of expo-sqlite's SQLiteDatabase that the engine needs. */
+export interface Db {
+  execAsync(sql: string): Promise<void>;
+  runAsync(sql: string, ...args: (string | number | null)[]): Promise<{ lastInsertRowId: number; changes: number }>;
+  getFirstAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T | null>;
+  getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
+}
+
+const VERSION = 6;
+
+export async function migrate(db: Db) {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const v = row?.user_version ?? 0;
+  if (v >= VERSION) return;
+  if (v < 1) await db.execAsync(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS answers (step TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (step, key));
+    CREATE TABLE IF NOT EXISTS people (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', circle TEXT NOT NULL,
+      phone TEXT, status TEXT NOT NULL DEFAULT 'unknown', status_at INTEGER, i_check_on INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS outbox (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, body TEXT NOT NULL,
+      created_at INTEGER NOT NULL, sent_at INTEGER, via TEXT
+    );
+    CREATE TABLE IF NOT EXISTS record (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `);
+  if (v < 2) await db.execAsync(`
+    ALTER TABLE people ADD COLUMN no_phone INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE IF NOT EXISTS groups (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL,
+      share_status INTEGER NOT NULL DEFAULT 1, share_location INTEGER NOT NULL DEFAULT 0, share_needs INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS group_members (group_id TEXT NOT NULL, person_id TEXT NOT NULL, PRIMARY KEY (group_id, person_id));
+    CREATE TABLE IF NOT EXISTS drills (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT, scenario TEXT NOT NULL,
+      started_at INTEGER NOT NULL, ended_at INTEGER, notes TEXT NOT NULL DEFAULT ''
+    );
+  `);
+  if (v < 3) await db.execAsync(`
+    ALTER TABLE groups ADD COLUMN remote_id TEXT;
+    ALTER TABLE groups ADD COLUMN invite_code TEXT;
+  `);
+  if (v < 4) await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS region_packs (id TEXT PRIMARY KEY, version INTEGER NOT NULL, body TEXT NOT NULL, saved_at INTEGER NOT NULL);
+  `);
+  if (v < 5) await db.execAsync(`
+    ALTER TABLE people ADD COLUMN key_contact INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE people ADD COLUMN remote_user TEXT;
+    ALTER TABLE answers ADD COLUMN at INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE answers ADD COLUMN by TEXT NOT NULL DEFAULT '';
+    ALTER TABLE outbox ADD COLUMN delivered TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE outbox ADD COLUMN done INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE outbox ADD COLUMN uid TEXT;
+    UPDATE outbox SET done = 1 WHERE sent_at IS NOT NULL;
+    ALTER TABLE groups ADD COLUMN state TEXT NOT NULL DEFAULT 'local';
+    ALTER TABLE groups ADD COLUMN role TEXT NOT NULL DEFAULT 'organizer';
+    ALTER TABLE groups ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE groups ADD COLUMN broadcast INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE groups ADD COLUMN household INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE groups ADD COLUMN purpose TEXT NOT NULL DEFAULT '';
+    ALTER TABLE groups ADD COLUMN cursor INTEGER NOT NULL DEFAULT 0;
+    -- Groups shared by the earlier, unencrypted version start again as groups on this phone; the owner can invite again.
+    UPDATE groups SET remote_id = NULL, invite_code = NULL;
+    UPDATE groups SET broadcast = 1 WHERE kind = 'City or region';
+    CREATE TABLE group_keys (remote_id TEXT NOT NULL, epoch INTEGER NOT NULL, key TEXT NOT NULL, PRIMARY KEY (remote_id, epoch));
+    CREATE TABLE peers (user_id TEXT PRIMARY KEY, sign_pub TEXT NOT NULL, box_pub TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0,
+      new_sign TEXT, new_box TEXT, blocked INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE members (group_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, status TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+      name_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (group_id, user_id));
+    CREATE TABLE checkins (group_id TEXT NOT NULL, user_id TEXT NOT NULL, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
+      at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+    CREATE TABLE rollcalls (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, by TEXT NOT NULL, started_at INTEGER NOT NULL, ended INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+    CREATE TABLE assigns (rollcall TEXT NOT NULL, target TEXT NOT NULL, helper TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL, PRIMARY KEY (rollcall, target));
+    CREATE TABLE paper (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', buddy TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', removed INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'unknown', status_at INTEGER NOT NULL DEFAULT 0, status_by TEXT NOT NULL DEFAULT '');
+    CREATE TABLE invites (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, secret TEXT NOT NULL, code TEXT, in_person INTEGER NOT NULL DEFAULT 0,
+      max_uses INTEGER, expires_at INTEGER NOT NULL, cancelled INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+    CREATE TABLE ops (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, group_id TEXT NOT NULL, body TEXT NOT NULL DEFAULT '{}',
+      next_at INTEGER NOT NULL DEFAULT 0, error TEXT);
+    CREATE TABLE published (group_id TEXT NOT NULL, key TEXT NOT NULL, epoch INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (group_id, key));
+  `);
+  if (v < 6) await db.execAsync(`
+    -- Older versions turned this on by default, although nothing was ever sent. Sharing a location is always a choice.
+    -- 0: off, 1: roughly (about a kilometre), 2: exactly.
+    UPDATE groups SET share_location = 0;
+    -- Things a group keeps together (skills, pantry, meetings...). An empty group_id means only on this phone.
+    CREATE TABLE items (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
+      removed INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '');
+    CREATE INDEX items_group ON items (group_id, kind);
+    -- "If I have not checked in by..." from other people.
+    CREATE TABLE timers (group_id TEXT NOT NULL, user_id TEXT NOT NULL, due INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+      at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+    -- Whose phones have this person's current timer, so they know who would be told.
+    CREATE TABLE timer_seen (group_id TEXT NOT NULL, user_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+    CREATE TABLE locations (group_id TEXT NOT NULL, user_id TEXT NOT NULL, lat REAL, lon REAL, exact INTEGER NOT NULL DEFAULT 0,
+      at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+    -- Photos of documents and belongings, inside the encrypted database.
+    CREATE TABLE files (id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL);
+  `);
+  await db.execAsync(`PRAGMA user_version = ${VERSION}`);
+}

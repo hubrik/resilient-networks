@@ -5,9 +5,8 @@
 //      native module, e.g. Apple Foundation Models or Gemini Nano)
 //   3. search over the guides saved on the phone (always available)
 // The emergency flow never depends on this: it is driven by the decision tree.
-import { TREE } from '../content/tree';
-import { STEPS, kitItems } from '../content/steps';
-import { RECOVERY_STEPS, SUPPORT } from '../content/recover';
+import { DOCS } from '../content/guides.ts';
+import { firstAid } from '../../supabase/functions/ask/rules.ts';
 
 export type Reply = { text: string; source: string; layer: 'cloud' | 'device' | 'guides' };
 
@@ -18,21 +17,6 @@ export interface Provider {
 }
 
 // ---- layer 3: offline guide search ----
-type Doc = { src: string; text: string };
-const DOCS: Doc[] = [];
-for (const n of Object.values(TREE)) if (n.kind === 'action') n.steps.forEach((text) => DOCS.push({ src: n.title, text }));
-for (const s of STEPS) {
-  DOCS.push({ src: s.title, text: s.why });
-  if (s.tasks !== 'kit') s.tasks.forEach((t) => DOCS.push({ src: s.title, text: t.label }));
-}
-kitItems(undefined).forEach((text) => DOCS.push({ src: 'Grab-and-go kit', text: `Kit: ${text}` }));
-RECOVERY_STEPS.forEach((text) => DOCS.push({ src: 'Recovery', text }));
-SUPPORT.forEach((s) => DOCS.push({ src: 'Support', text: `${s.title}: ${s.body}` }));
-DOCS.push({
-  src: 'Gas leak',
-  text: 'If you smell gas, leave the building now. Do not use light switches, phones or flames inside. From outside, call 911 or the FortisBC gas emergency line, 1-800-663-9911.',
-});
-
 const STOP = new Set('the a an i to do of in on is it my what how should and or for if can with when are you your there'.split(' '));
 const toks = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
@@ -66,22 +50,25 @@ const guides: Provider = { layer: 'guides', available: async () => true, ask: as
 // with EXPO_PUBLIC_ASSISTANT_URL. The backend adds the safety rules: never
 // restate an official order, always route danger to 911, cite sources.
 const CLOUD_URL = process.env.EXPO_PUBLIC_ASSISTANT_URL;
-export function cloudProvider(isOnline: () => boolean): Provider {
+export const cloudConfigured = !!CLOUD_URL;
+/** `allowed`: the person turned it on. `headers`: signs the request, so the server can limit how many each account asks. */
+export function cloudProvider(isOnline: () => boolean, allowed: () => Promise<boolean>, headers: () => Promise<Record<string, string>>): Provider {
   return {
     layer: 'cloud',
-    available: async () => !!CLOUD_URL && isOnline(),
+    available: async () => !!CLOUD_URL && isOnline() && (await allowed()),
     ask: async (question) => {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const timer = setTimeout(() => ctrl.abort(), 25_000);
       try {
         const res = await fetch(`${CLOUD_URL}/ask`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...(await headers()) },
           body: JSON.stringify({ question }),
           signal: ctrl.signal,
         });
         if (!res.ok) return null;
-        const j = (await res.json()) as { text: string; source?: string };
+        const j = (await res.json()) as { text?: string; source?: string };
+        if (!j.text) return null; // it could not answer from the guides
         return { layer: 'cloud', text: j.text, source: j.source ?? 'Online assistant' };
       } finally {
         clearTimeout(timer);
@@ -91,6 +78,9 @@ export function cloudProvider(isOnline: () => boolean): Provider {
 }
 
 export async function ask(question: string, providers: Provider[]): Promise<Reply> {
+  // Danger, and questions about orders, are answered on the phone at once and never sent anywhere.
+  const now = firstAid(question);
+  if (now) return { layer: 'guides', ...now };
   for (const p of [...providers, guides]) {
     try {
       if (await p.available()) {

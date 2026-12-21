@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
+import { Button, Card, CheckRow, Chip, Field, H, KEYBOARD, LinkButton, P, WithHelp } from '../../components/ui';
 import { ORGANIZE } from '../../content/organize';
 import { progress, tasksFor } from '../../content/steps';
 import { getAnswers, setAnswer, useQuery } from '../../db';
@@ -32,7 +32,7 @@ export default function StepScreen() {
         <View style={{ flex: 1 }}><H size={18}>{step.title}</H></View>
         <Button label="Save and close" ghost onPress={() => router.back()} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
         {p.complete ? (
           <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
             <Svg width={120} height={120} viewBox="0 0 140 140">
