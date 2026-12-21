@@ -7,7 +7,7 @@
 #   PROJECT=<ref> sh scripts/make-map.sh         # another Supabase project
 #   UPLOAD=0 sh scripts/make-map.sh              # make the files only
 #
-# Needs: curl, unzip, node, and `npx supabase login` once (for the upload).
+# Needs: curl, unzip, node, and `npx supabase@3.7.0 login` once, on its own (for the upload).
 # Map data: OpenStreetMap, via the Protomaps daily build (ODbL).
 set -e
 ID=${ID:-ca-bc-rdck}
@@ -44,8 +44,12 @@ for back in 0 1 2 3 4 5 6 7; do
 done
 [ -n "$DAY" ] || { echo "No recent build found at build.protomaps.com"; exit 1; }
 FILE="$ID-$DAY.pmtiles"
-echo "Cutting $NAME from the $DAY world map (zoom 0 to $MAXZOOM)..."
-"$PM" extract "https://build.protomaps.com/$DAY.pmtiles" "$OUT/$FILE" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+if [ -s "$OUT/$FILE" ]; then
+  echo "Using $OUT/$FILE, made earlier today."
+else
+  echo "Cutting $NAME from the $DAY world map (zoom 0 to $MAXZOOM)..."
+  "$PM" extract "https://build.protomaps.com/$DAY.pmtiles" "$OUT/$FILE" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+fi
 
 # Letters for labels (protomaps/basemaps-assets, SIL Open Font License).
 IFS='|'
@@ -74,9 +78,9 @@ console.log(`${e.FILE}: ${(m.maps.at(-1).bytes / 1e6).toFixed(0)} MB`);
 
 if [ "${UPLOAD:-1}" = 1 ]; then
   echo "Uploading to the maps bucket of $PROJECT..."
-  npx -y supabase@3.7.0 storage cp --remote="$PROJECT" -r "$OUT/fonts" ss:///maps/ --jobs 4
-  npx -y supabase@3.7.0 storage cp --remote="$PROJECT" "$OUT/$FILE" "ss:///maps/$FILE" --content-type application/octet-stream
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" -r "$OUT/fonts" ss:///maps/ --jobs 4
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/$FILE" "ss:///maps/$FILE" --content-type application/octet-stream
   # Last, so phones only see the new map once all of it is there.
-  npx -y supabase@3.7.0 storage cp --remote="$PROJECT" "$OUT/index.json" ss:///maps/index.json --content-type application/json --cache-control max-age=300
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/index.json" ss:///maps/index.json --content-type application/json --cache-control max-age=300
   echo "Done. Phones can now download the map from Map, in Places."
 fi
