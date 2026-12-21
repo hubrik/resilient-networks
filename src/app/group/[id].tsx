@@ -187,6 +187,7 @@ function GroupBody({ id }: { id: string }) {
           {tree.down.length > 0 && <P>In the check-in tree you check on {tree.down.map(nameOf).join(' and ')}.{tree.up ? ` ${nameOf(tree.up)} checks on you.` : ''}</P>}
           {!tree.down.length && tree.up && <P>In the check-in tree, {nameOf(tree.up)} checks on you.</P>}
           <Button label="Skills, needs, pantry and meetings" onPress={() => router.push(`/board?group=${id}`)} />
+          <Button label="Meeting places and shelters" ghost onPress={() => router.push(`/places?group=${id}`)} />
         </>
       )}
 

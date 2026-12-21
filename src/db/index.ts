@@ -181,7 +181,7 @@ export const reachable = async (db: SQLiteDatabase) =>
 /** Something a group keeps together, or (with an empty group) kept only on this phone. An empty owner is this person. */
 export type Item = {
   id: string; group_id: string; kind: string; owner: string; at: number;
-  data: { what: string; detail?: string; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string } & Partial<DrillData>;
+  data: { what: string; detail?: string; type?: string; lat?: number; lon?: number; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string } & Partial<DrillData>;
 };
 export async function getItems(db: SQLiteDatabase, groupId: string, kind?: string): Promise<Item[]> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string }>(

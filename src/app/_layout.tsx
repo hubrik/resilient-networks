@@ -33,7 +33,7 @@ export default function RootLayout() {
             <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="evacuate" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="pass-on" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            {['step/[id]', 'group/[id]', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'sharing', 'privacy', 'account', 'move', 'alerts', 'timer', 'card', 'keep', 'board', 'lessons', 'kids', 'log'].map((name) => (
+            {['step/[id]', 'group/[id]', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'sharing', 'privacy', 'account', 'move', 'alerts', 'timer', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'places'].map((name) => (
               <Stack.Screen key={name} name={name} options={Platform.OS === 'android' ? { ...modal, ...plain } : modal} />
             ))}
           </Stack>

@@ -31,6 +31,8 @@ export type RelayOffer = { v: 1; salt: string; have: string[] };
 const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   skill: 'owner', need: 'owner', offer: 'owner', reply: 'owner', buddy: 'owner', pantry: 'anyone', meeting: 'organizer', match: 'organizer',
   notice: 'organizer', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
+  // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
+  place: 'organizer',
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
 };
