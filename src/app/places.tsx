@@ -2,7 +2,7 @@
 // Works with no signal: GPS needs no connection, so each place shows how far
 // it is and which way, with an arrow that follows the compass.
 import * as Location from 'expo-location';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Confirm, Page } from '../components/Page';
@@ -61,6 +61,7 @@ export default function Places() {
   return (
     <Page title="Places" sub="Works with no signal">
       <P>Where to meet, where to get help, and where not to go. Each one shows how far it is and which way, even with no signal.</P>
+      <Button label="See them on a map" ghost onPress={() => router.push('/map')} />
       {allowed === false && <Button label="Show how far each place is" onPress={async () => setAllowed(await allowLocation())} />}
       {allowed && !here && <P mute size={14}>Finding where you are. Outside, this takes a few seconds.</P>}
       {adding ? (
