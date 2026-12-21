@@ -1049,7 +1049,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     await relayOutbox();
     await trimRelay();
     const salt = toB64(randomBytes(16));
-    const rows = await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay');
+    // Check-ins and calls for help first: the other phone asks for the first 500 it lacks.
+    const rows = await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay ORDER BY prio DESC, at DESC');
     return { v: 1, salt, have: rows.map((r) => relayTag(salt, r.digest)) };
   }
   /** Step 2: of what the other phone holds, the tags this phone lacks. */
