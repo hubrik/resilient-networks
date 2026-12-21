@@ -113,3 +113,18 @@ test('with no signal, a check-in fits in a QR code and can be scanned from it', 
   assert.equal((await statusOf(a, await b.uid()))!.status, 'help');
   assert.equal(decodeCarried('hello'), null);
 });
+
+test('with a big backlog, check-ins and calls for help are asked for first', async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const add = (n: number, prio: number) => a.db.runAsync(
+    'INSERT INTO relay (digest, group_id, sender, id, epoch, body, at, prio) VALUES (?, ?, ?, ?, 1, ?, ?, ?)',
+    `d${n}`, 'g', 's', String(n), 'x', Date.now() - n, prio,
+  );
+  for (let n = 0; n < 700; n++) await add(n, 0);
+  await add(700, 1); // the oldest, but a call for help
+  const offer = await a.engine.relayOffer();
+  const want = await b.engine.relayWant(offer);
+  assert.equal(want.length, 500);
+  const [first] = await a.engine.relayGive(offer.salt, want);
+  assert.equal(first.i, '700');
+});
