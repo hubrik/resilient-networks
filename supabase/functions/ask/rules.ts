@@ -15,7 +15,7 @@ export function firstAid(question: string): Said | null {
   if (SELF.test(q)) return { source: 'Crisis support', text: 'You matter, and you can talk to someone now. Call or text 9-8-8, any time, anywhere in Canada. If you or someone else is in danger right now, call 911.' };
   if (LIFE.test(q)) return { source: 'Call 911', text: 'Call 911 now and follow what they tell you. If you cannot call, text or send someone for help. If you are not safe where you are, get out first. The red Emergency button has step-by-step help.' };
   if (GAS.test(q)) return { source: 'Gas leak', text: 'If you smell gas, leave the building now. Do not use light switches, phones or flames inside. From outside, call 911 or your gas company.' };
-  if (ORDER.test(q) && NOW.test(q)) return { source: 'Official alerts', text: 'Only officials can tell you that, and it can change quickly. Look at Official alerts on the Prepare page, your local government, and local radio. If you are told to leave, leave right away. If you feel unsafe, do not wait for an order.' };
+  if (ORDER.test(q) && NOW.test(q)) return { source: 'Official alerts', text: 'Only officials can tell you that, and it can change quickly. Look at Official alerts on the Home page, your local government, and local radio. If you are told to leave, leave right away. If you feel unsafe, do not wait for an order.' };
   return null;
 }
 

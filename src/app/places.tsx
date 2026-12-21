@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Confirm, Page } from '../components/Page';
+import { Screen } from '../components/Screen';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { getGroups, getItems, useQuery, type Group, type Item } from '../db';
 import { bearing, direction, distance, howFar, parsePoint, showPoint, valid, type Point } from '../lib/core/geo.ts';
@@ -56,10 +57,10 @@ export default function Places() {
   }, []);
   const { here, heading } = useHere(!!allowed);
   const [adding, setAdding] = useState(false);
-  if (!engine) return <Page title="Places"><P>This is not available right now.</P></Page>;
+  if (!engine) return <Screen title="Places"><P>This is not available right now.</P></Screen>;
   const canAdd = groups.filter((g) => g.role === 'organizer');
-  return (
-    <Page title="Places" sub="Works with no signal">
+  const body = (
+    <>
       <P>Where to meet, where to get help, and where not to go. Each one shows how far it is and which way, even with no signal.</P>
       <Button label="See them on a map" ghost onPress={() => router.push('/map')} />
       {allowed === false && <Button label="Show how far each place is" onPress={async () => setAllowed(await allowLocation())} />}
@@ -71,8 +72,10 @@ export default function Places() {
       )}
       {!only && <PlaceList title="Only on this phone" items={mine} here={here} heading={heading} canRemove />}
       {groups.map((g) => <GroupPlaces key={g.id} g={g} here={here} heading={heading} />)}
-    </Page>
+    </>
   );
+  // One group's places are a page of that group. All of them together have a place in the bottom bar.
+  return only ? <Page title="Places" sub={groups[0]?.name}>{body}</Page> : <Screen title="Places">{body}</Screen>;
 }
 
 function GroupPlaces({ g, here, heading }: { g: Group; here: Point | null; heading: number | null }) {

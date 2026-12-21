@@ -31,7 +31,7 @@ export default function PassOn() {
   }, [engine, mode]);
   if (!engine) return <Page title="Pass it on"><P>This is not available right now.</P></Page>;
   return (
-    <Page title="Pass it on">
+    <Page title="Pass it on" closeLabel="Close">
       <P>No signal? Another phone can carry your check-in. It stays sealed: only your groups can read it. Whoever gets a connection first sends it on.</P>
       {bluetoothPossible() &&
         (bt ? (

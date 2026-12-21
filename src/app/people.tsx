@@ -1,27 +1,24 @@
-// People: my network, my groups, and settings about them.
-import { router, type Href } from 'expo-router';
+// People: my network and my groups.
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LockGate, unlock } from '../components/LockGate';
-import { Row, Toggle } from '../components/Page';
+import { LockGate } from '../components/LockGate';
+import { Row } from '../components/Page';
 import { LateCard } from '../components/LateCard';
 import { PersonRow } from '../components/PersonRow';
 import { RollcallPrompt } from '../components/RollcallPrompt';
-import { Button, Card, Chip, Field, H, P, Screen } from '../components/ui';
+import { Screen } from '../components/Screen';
+import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { ORGANIZE } from '../content/organize';
 import { CIRCLES, type Circle } from '../content/recover';
 import { progress } from '../content/steps';
-import { GROUP_KINDS, addGroup, getAnswers, getGroups, getPeople, getSetting, setSetting, useQuery, type Group } from '../db';
-import { confirmOwner } from '../lib/account';
-import { disablePush, enablePush, pushPossible, type PushState } from '../lib/push';
-import { enableReminders, remindersPossible } from '../lib/reminders';
-import { useEngine } from '../lib/sync';
+import { GROUP_KINDS, addGroup, getAnswers, getGroups, getPeople, getSetting, useQuery, type Group } from '../db';
 import { useTheme } from '../lib/theme';
 
 export default function People() {
   return (
-    <Screen>
+    <Screen title="People">
       <RollcallPrompt />
       <LateCard />
       <LockGate><Network /></LockGate>
@@ -32,29 +29,14 @@ export default function People() {
 const STATE: Record<Group['state'], string> = {
   local: 'only on this phone', joining: 'joining when connected', pending: 'waiting for an organizer', active: 'shared', left: 'no longer a member',
 };
-const PUSH: Record<PushState, string> = {
-  on: '', later: 'On. This finishes when you have a connection.', unavailable: 'Notifications are not available in this version of the app.',
-  denied: "Notifications are turned off in your phone's settings for this app.",
-};
 
 function Network() {
-  const db = useSQLiteContext();
   const t = useTheme();
-  const engine = useEngine();
   const people = useQuery(getPeople, []);
   const groups = useQuery(getGroups, []);
   const answers = useQuery(getAnswers, {});
-  const set = useQuery(async (d) => ({
-    auto: await getSetting(d, 'autoCheckin', true), lowPower: await getSetting(d, 'lowPower', false), voice: await getSetting(d, 'voice', false),
-    lock: await getSetting(d, 'appLock', false), push: await getSetting(d, 'push', false), hood: await getSetting(d, 'neighbourhood', ''),
-    remind: await getSetting(d, 'reminders', false), seasonal: await getSetting(d, 'seasonal', true),
-  }), { remind: false, seasonal: true, auto: true, lowPower: false, voice: false, lock: false, push: false, hood: '' });
-  const [note, setNote] = useState('');
+  const hood = useQuery((d) => getSetting(d, 'neighbourhood', ''), '');
   const orgDone = ORGANIZE.filter((s) => progress(s, answers).complete).length;
-  const setPush = async (on: boolean) => {
-    if (!on) return disablePush(db).catch(() => {});
-    setNote(engine ? PUSH[await enablePush(db, engine.ensureUser).catch(() => 'later' as const)] : PUSH.unavailable);
-  };
 
   return (
     <>
@@ -84,7 +66,7 @@ function Network() {
         </Pressable>
       ))}
       <Button label="Join a group" onPress={() => router.push('/join')} />
-      <NewGroup hood={set.hood} />
+      <NewGroup hood={hood} />
       <Button label="Practice a scenario together" color={t.lake2} onPress={() => router.push('/practice')} />
 
       <View style={{ backgroundColor: t.fire, borderRadius: 20, padding: 16, gap: 6 }}>
@@ -110,26 +92,6 @@ function Network() {
           </Pressable>
         );
       })}
-
-      <H>Settings</H>
-      {([['/sharing', "What I'm sharing"], ['/account', 'Account, backup and new phone'], ['/privacy', 'Privacy']] as [Href, string][]).map(([href, label]) => (
-        <Button key={label} label={label} ghost onPress={() => router.push(href)} />
-      ))}
-      <Toggle label="Automatic check-in" hint="When you open Emergency, your groups and connected people see that you did, and when." value={set.auto} onChange={(v) => setSetting(db, 'autoCheckin', v)} />
-      {pushPossible && <Toggle label="Notifications" hint="When someone checks in, needs help or starts a roll call. The alert never says who or what." value={set.push} onChange={setPush} />}
-      {remindersPossible && <Toggle label="Reminders" hint="Your timed check-ins, someone who is late to check in, meetings, and things in your kit that expire. Set by this phone, so they work offline." value={set.remind} onChange={async (v) => {
-        if (!v) return setSetting(db, 'reminders', false);
-        if (!(await enableReminders(db).catch(() => false))) setNote(PUSH.denied);
-      }} />}
-      {remindersPossible && set.remind && <Toggle label="Seasonal check-ups" hint="Four a year: spring, wildfire season, before winter, and a privacy check in January." value={set.seasonal} onChange={(v) => setSetting(db, 'seasonal', v)} />}
-      {!!note && <P mute size={14}>{note}</P>}
-      <Toggle label="App lock" hint="Face, fingerprint or passcode to open your people and records. Emergency never asks, and still shows your people's names and status." value={set.lock} onChange={async (v) => {
-        if (!(await confirmOwner(v ? 'Turn on app lock' : 'Turn off app lock'))) return;
-        unlock();
-        await setSetting(db, 'appLock', v);
-      }} />
-      <Toggle label="Battery saver" hint="Black screens in an emergency and fewer updates, to make your battery last." value={set.lowPower} onChange={(v) => setSetting(db, 'lowPower', v)} />
-      <Toggle label="Voice guidance" hint="Read every emergency screen out loud, hands-free." value={set.voice} onChange={(v) => setSetting(db, 'voice', v)} />
     </>
   );
 }

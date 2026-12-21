@@ -30,7 +30,7 @@ export default function Lessons() {
       <Field label="What went well?" value={good} onChangeText={setGood} multiline maxLength={600} />
       <Field label="What was hard?" value={hard} onChangeText={setHard} multiline maxLength={600} />
       <Field label="What one thing will you change?" value={change} onChangeText={setChange} multiline maxLength={200} />
-      <P mute size={14}>The one thing you will change goes on your Prepare page until it is done.</P>
+      <P mute size={14}>The one thing you will change goes on your Home page until it is done.</P>
       {canShare && <Toggle label={`Share with ${group.name}`} hint="Off keeps it on this phone." value={share} onChange={setShare} />}
       {!!note && <P>{note}</P>}
       <Button label="Save" onPress={save} />

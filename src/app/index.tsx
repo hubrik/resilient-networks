@@ -1,6 +1,6 @@
-// Prepare: a guided path, one next step at a time.
+// Home: a guided path, one next step at a time.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, router, type Href } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { AlertsCard } from '../components/AlertsCard';
@@ -9,7 +9,8 @@ import { FreshNotices } from '../components/Notices';
 import { LateCard } from '../components/LateCard';
 import { RollcallPrompt } from '../components/RollcallPrompt';
 import { Fixes } from '../components/Fixes';
-import { Card, H, P, Screen } from '../components/ui';
+import { Screen } from '../components/Screen';
+import { Card, H, P } from '../components/ui';
 import { progress } from '../content/steps';
 import { getAnswers, getSetting, useQuery } from '../db';
 import { when } from '../components/PersonRow';
@@ -38,7 +39,7 @@ function Trail({ pct }: { pct: number }) {
   );
 }
 
-export default function Prepare() {
+export default function Home() {
   const t = useTheme();
   const answers = useQuery(getAnswers, {});
   const region = useRegion();
@@ -52,7 +53,7 @@ export default function Prepare() {
   if (region.ready && !region.id) return <Redirect href="/welcome" />;
 
   return (
-    <Screen>
+    <Screen settings>
       <RollcallPrompt />
       <LateCard />
       <AlertsCard />
@@ -127,13 +128,6 @@ export default function Prepare() {
             </View>
             <P mute size={13}>{s.minutes} min</P>
           </Card>
-        </Pressable>
-      ))}
-
-      <H>Keep safe on this phone</H>
-      {([['/card', 'Emergency card', 'Conditions, medication and who to call'], ['/keep?kind=doc', 'Document safe', 'Photos of ID, insurance and prescriptions'], ['/keep?kind=home', 'Home inventory', 'Proof of what you own, before you need it'], ['/keep?kind=kit', 'Kit dates', 'A reminder before things expire'], ['/kids', "Kids' corner", 'Where we meet, who we call, and a bag of my own']] as [Href, string, string][]).map(([href, title, sub]) => (
-        <Pressable key={title} onPress={() => router.push(href)} accessibilityRole="button">
-          <Card><Text style={{ fontWeight: '700', fontSize: 16, color: t.ink }}>{title}</Text><P mute size={14}>{sub}</P></Card>
         </Pressable>
       ))}
     </Screen>

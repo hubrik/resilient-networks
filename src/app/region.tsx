@@ -1,11 +1,11 @@
 // Choose which region's guidance to use. Shown on first launch, and any time
-// from the Prepare screen. Works offline with the regions already on the phone.
+// from Home and Settings. Works offline with the regions already on the phone.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
+import { close as back, Page } from '../components/Page';
 import { Button, Card, H, P, useOnline } from '../components/ui';
 import type { RegionInfo } from '../content/regions';
 import { chooseRegion, downloadRegion, listRegions, locateRegion, setFollowLocation, useRegion } from '../lib/region';
@@ -27,7 +27,7 @@ export default function RegionScreen() {
     listRegions(db).then(setRows).catch(() => {});
   }, [db, online, region.packs]);
 
-  const close = () => (welcome ? router.replace('/welcome?step=home') : router.back());
+  const close = () => (welcome ? router.replace('/welcome?step=home') : back());
 
   const pick = async (r: Row) => {
     setBusy(r.id);
@@ -63,12 +63,7 @@ export default function RegionScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.card }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-        <View style={{ flex: 1 }}><H size={18}>{welcome ? 'Welcome' : 'Your region'}</H></View>
-        {!welcome && <Button label="Close" ghost onPress={close} />}
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <Page title={welcome ? 'Welcome' : 'Your region'} closeLabel={welcome ? null : undefined} onClose={close}>
         <H size={24}>Where are you?</H>
         <P>Alerts, sign-up pages and local advice differ from place to place. Pick your region and the app loads the right guidance and keeps it on your phone.</P>
 
@@ -111,7 +106,6 @@ export default function RegionScreen() {
           </Card>
         )}
         <P mute size={14}>Travelling soon? Download another region now so it works without a connection.</P>
-      </ScrollView>
-    </SafeAreaView>
+    </Page>
   );
 }
