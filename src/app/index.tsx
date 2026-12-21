@@ -131,7 +131,7 @@ export default function Prepare() {
       ))}
 
       <H>Keep safe on this phone</H>
-      {([['/card', 'Emergency card', 'Conditions, medication and who to call'], ['/keep?kind=doc', 'Document safe', 'Photos of ID, insurance and prescriptions'], ['/keep?kind=home', 'Home inventory', 'Proof of what you own, before you need it'], ['/keep?kind=kit', 'Kit dates', 'A reminder before things expire'], ['/kids', "Kids' corner", 'Where we meet, who we call, and a bag of my own']] as [Href, string, string][]).map(([href, title, sub]) => (
+      {([['/places', 'Places and map', 'Meeting places, shelters and the way there'], ['/card', 'Emergency card', 'Conditions, medication and who to call'], ['/keep?kind=doc', 'Document safe', 'Photos of ID, insurance and prescriptions'], ['/keep?kind=home', 'Home inventory', 'Proof of what you own, before you need it'], ['/keep?kind=kit', 'Kit dates', 'A reminder before things expire'], ['/kids', "Kids' corner", 'Where we meet, who we call, and a bag of my own']] as [Href, string, string][]).map(([href, title, sub]) => (
         <Pressable key={title} onPress={() => router.push(href)} accessibilityRole="button">
           <Card><Text style={{ fontWeight: '700', fontSize: 16, color: t.ink }}>{title}</Text><P mute size={14}>{sub}</P></Card>
         </Pressable>
