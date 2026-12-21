@@ -160,7 +160,6 @@ function start(engine: Engine, saver: () => Promise<boolean>): () => void {
       const g = guest(engine, (f) => b.writeCharacteristicBytes(id, SERVICE, CHAR, f, 'writeWithoutResponse'), {
         session: newSession((n) => Crypto.getRandomBytes(n)),
         frameSize: size,
-        timeoutMs: 45_000,
       });
       links.set(id, g.onFrame);
       await b.subscribeToCharacteristic(id, SERVICE, CHAR);

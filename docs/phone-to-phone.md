@@ -2,7 +2,7 @@
 
 Phase 4 of the [plan](implementation-plan.md). Draft for review. **Nothing here has been tried on real phones yet.**
 
-**Status (2026-12-21):** step 1 is built: the relay store, the exchange protocol and the QR fallback (Emergency, then "No signal: pass it on by phone"), with tests in `tests/relay.test.ts`. Step 2, Bluetooth, is written but not yet tried on real phones: framing and the exchange in `src/lib/core/nearby.ts` (tested in `tests/nearby.test.ts`), the radio in `src/lib/bluetooth.tsx` using munim-bluetooth. It is off until the person turns on "Pass check-ins by Bluetooth" in Sharing, and then runs only while the app is open and there is no signal, or Emergency is open. It looks for 10 seconds every minute (every 3 minutes in battery saver) and tries each phone at most once every 2 minutes.
+**Status (2026-12-21):** step 1 is built: the relay store, the exchange protocol and the QR fallback (Emergency, then "No signal: pass it on by phone"), with tests in `tests/relay.test.ts`. Step 2, Bluetooth, is written but not yet tried on real phones: framing and the exchange in `src/lib/core/nearby.ts` (tested in `tests/nearby.test.ts`), the radio in `src/lib/bluetooth.tsx` using munim-bluetooth. It is off until the person turns on "Pass check-ins by Bluetooth" in Sharing, and then runs only while the app is open and there is no signal, or Emergency is open. It looks for 10 seconds every minute (every 3 minutes in battery saver) and tries each phone at most once every 2 minutes. Envelopes go over in batches of about 8 KB, each kept as it lands, so a dropped link loses little and the next meeting sends the rest. A swap ends after 20 seconds with nothing moving, or 3 minutes in all.
 
 ## Goal
 
