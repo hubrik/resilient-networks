@@ -8,6 +8,7 @@ import { Scanner } from '../components/Qr';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
 import type { InvitePreview } from '../lib/core/engine.ts';
 import { CONNECTION, decodeInvite } from '../lib/core/invite.ts';
+import { goHome } from '../lib/nav';
 import { markScanned, wasScanned } from '../lib/invites';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -61,7 +62,7 @@ export default function Join() {
         {!!name && (
           <Button label={connection ? 'Connect' : 'Join'} color={t.fire} onPress={() => run(async () => {
             const id = p ? await engine.acceptPayload(p, wasScanned(p), share) : await engine.acceptCode(code, preview!, share);
-            if (connection) router.replace('/people');
+            if (connection) goHome('/people');
             else router.replace(`/group/${id}`);
           })} />
         )}

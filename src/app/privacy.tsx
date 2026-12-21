@@ -28,7 +28,7 @@ export default function Privacy() {
     );
   }
   return (
-    <Page title="Privacy" sub="2 of 2">
+    <Page title="Privacy" sub="2 of 2" onClose={() => setPage(1)}>
       <H size={22}>When you join or invite someone</H>
       <Points list={[
         'What you share is encrypted on your phone and opened on theirs. Our server passes it on and cannot read it.',

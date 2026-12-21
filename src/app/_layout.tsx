@@ -1,20 +1,29 @@
 import { Stack } from 'expo-router';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BottomBar } from '../components/BottomBar';
 import { ReadyBridge } from '../components/Readiness';
 import { DatabaseProvider } from '../db/provider';
 import { AlertsBridge } from '../lib/alerts';
 import { BluetoothBridge } from '../lib/bluetooth';
+import { FULL_SCREEN } from '../lib/nav';
 import { PushBridge } from '../lib/push';
 import { RegionBridge } from '../lib/region';
 import { RemindersBridge } from '../lib/reminders';
 import { SyncProvider } from '../lib/sync';
 import { WhereaboutsBridge } from '../lib/whereabouts';
 
-const modal = { presentation: 'modal', animation: 'slide_from_bottom' } as const;
+const full = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' } as const;
+// No presentation is set, so a page opened from Emergency shows on top of it.
+const page = { animation: Platform.OS === 'android' ? 'slide_from_right' : 'default' } as const;
+const HOMES = ['index', 'people', 'places', 'toolkit'];
+const PAGES = [
+  'step/[id]', 'group/[id]', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
+  'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'recover', 'ask',
+];
 
 export default function RootLayout() {
-  // Most screens have a dark bar at the top. These pages are plain, and fill the whole screen on Android.
+  // The main screens have a dark bar at the top. Pages are plain.
   const plain = { statusBarStyle: useColorScheme() === 'dark' ? 'light' : 'dark' } as const;
   return (
     <SafeAreaProvider>
@@ -27,16 +36,15 @@ export default function RootLayout() {
           <WhereaboutsBridge />
           <ReadyBridge />
           <BluetoothBridge />
-          <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light' }}>
-            <Stack.Screen name="welcome" options={plain} />
-            <Stack.Screen name="emergency" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="evacuate" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="pass-on" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            {['step/[id]', 'group/[id]', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'sharing', 'privacy', 'account', 'move', 'alerts', 'timer', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'places', 'map'].map((name) => (
-              <Stack.Screen key={name} name={name} options={Platform.OS === 'android' ? { ...modal, ...plain } : modal} />
-            ))}
-          </Stack>
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light' }}>
+              {HOMES.map((name) => <Stack.Screen key={name} name={name} />)}
+              <Stack.Screen name="welcome" options={plain} />
+              {FULL_SCREEN.map((name) => <Stack.Screen key={name} name={name} options={full} />)}
+              {PAGES.map((name) => <Stack.Screen key={name} name={name} options={{ ...page, ...plain }} />)}
+            </Stack>
+          </View>
+          <BottomBar />
         </SyncProvider>
       </DatabaseProvider>
     </SafeAreaProvider>

@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Button, Card, CheckRow, Field, H, P, Screen } from '../components/ui';
+import { Page } from '../components/Page';
+import { Button, Card, CheckRow, Field, H, P } from '../components/ui';
 import { RECOVERY_STEPS, SUPPORT } from '../content/recover';
 import { addRecord, getAnswers, getPeople, getRecord, setAnswer, useQuery } from '../db';
 import { getPhotos, savePhoto, uri, type Photo } from '../lib/files';
@@ -24,7 +25,7 @@ export default function Recover() {
   const t = useTheme();
   const [part, setPart] = useState<Part>('steps');
   return (
-    <Screen>
+    <Page title="After an emergency">
       <View style={{ flexDirection: 'row', backgroundColor: t.bg, borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
         {PARTS.map(([k, l]) => (
           <Pressable
@@ -54,7 +55,7 @@ export default function Recover() {
       )}
       {part === 'people' && <LockGate><Reconnect /></LockGate>}
       <P mute size={13}>Struggling? Call or text 9-8-8 any time, or call 8-1-1 to talk to a nurse.</P>
-    </Screen>
+    </Page>
   );
 }
 

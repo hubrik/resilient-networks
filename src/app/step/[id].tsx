@@ -1,10 +1,10 @@
 // One preparation step: short, saved as you go, with a small celebration.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Button, Card, CheckRow, Chip, Field, H, KEYBOARD, LinkButton, P, WithHelp } from '../../components/ui';
+import { close, Page } from '../../components/Page';
+import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
 import { ORGANIZE } from '../../content/organize';
 import { progress, tasksFor } from '../../content/steps';
 import { getAnswers, setAnswer, useQuery } from '../../db';
@@ -27,12 +27,7 @@ export default function StepScreen() {
   const save = (key: string, value: unknown) => setAnswer(db, step.id, key, value);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.card }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-        <View style={{ flex: 1 }}><H size={18}>{step.title}</H></View>
-        <Button label="Save and close" ghost onPress={() => router.back()} />
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
+    <Page title={step.title}>
         {p.complete ? (
           <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
             <Svg width={120} height={120} viewBox="0 0 140 140">
@@ -99,8 +94,7 @@ export default function StepScreen() {
             </WithHelp>
           );
         })}
-        <Button label="Save and close" onPress={() => router.back()} />
-      </ScrollView>
-    </SafeAreaView>
+        <Button label="Done for now" onPress={close} />
+    </Page>
   );
 }

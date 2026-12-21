@@ -1,20 +1,30 @@
-// A screen that opens over the tabs, with a title and a way to close it.
+// A page that opens on top of a main screen, with a title and a way back.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useWhere } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 import { Button, Card, H, KEYBOARD, P } from './ui';
 
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function Page({ title, sub, closeLabel = 'Close', onClose = close, children }: {
+/** `closeLabel` puts a worded button on the right instead of the back arrow. Null leaves out both. */
+export function Page({ title, sub, closeLabel, onClose = close, children }: {
   title: string; sub?: string; closeLabel?: string | null; onClose?: () => void; children: ReactNode;
 }) {
   const t = useTheme();
+  const { home, covered } = useWhere();
+  const barBelow = !!home && !covered;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.card }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.card }} edges={barBelow ? ['top', 'left', 'right'] : undefined}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 60, paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: t.line }}>
+        {closeLabel === undefined && (
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Ionicons name="chevron-back" size={28} color={t.lakeText} />
+          </Pressable>
+        )}
         <View style={{ flex: 1 }}>
           <H size={18} max={1.7}>{title}</H>
           {!!sub && <P mute size={13}>{sub}</P>}

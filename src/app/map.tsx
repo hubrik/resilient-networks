@@ -1,7 +1,6 @@
 // A drawn map of the area that works with no signal, with the person's places
 // on it. The map is downloaded once (Places, then "Map"), ahead of time.
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, View, useColorScheme } from 'react-native';
@@ -48,7 +47,6 @@ export default function MapScreen() {
       {pack ? <MapView Lib={Lib} pack={pack} places={places} /> : <P>No map on this phone yet. Download one while you have a connection, so it is there when you need it.</P>}
       {packs.length > 1 && packs.map((p) => <Button key={p.id} ghost label={`Show ${p.name}`} onPress={() => setPick(p.id)} />)}
       <Downloads packs={packs} />
-      <Button label="Places list" ghost onPress={() => router.push('/places')} />
     </Page>
   );
 }

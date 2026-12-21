@@ -1,10 +1,11 @@
 // Ask: the layered assistant. Works with no internet from saved guides.
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Toggle } from '../components/Page';
+import { Page, Toggle } from '../components/Page';
 import { getSetting, setSetting, useQuery } from '../db';
-import { Button, Chip, Field, H, P, Screen, useOnline } from '../components/ui';
+import { Button, Chip, Field, P, useOnline } from '../components/ui';
 import { ask, cloudConfigured, cloudProvider, type Reply } from '../lib/assistant';
 import { isOnline, supabase, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -32,9 +33,16 @@ export default function Ask() {
     })]);
     setMsgs((m) => [...m, { me: false, text: r.text, source: r.source, layer: r.layer }]);
   };
+  // A question typed in Toolkit is asked once, on arrival.
+  const { q: first } = useLocalSearchParams<{ q?: string }>();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!first || asked.current) return;
+    asked.current = true;
+    void send(first);
+  });
   return (
-    <Screen>
-      <H>Ask</H>
+    <Page title="Ask">
       <P mute size={14}>
         Ask anything about getting ready, staying safe or recovering. {!online ? 'You are offline, so answers come from the guides saved on this phone.' : cloud && cloudConfigured ? 'Answers come from the online assistant when it can answer.' : 'Answers come from the guides saved on this phone.'}
       </P>
@@ -51,6 +59,6 @@ export default function Ask() {
       </View>
       {cloudConfigured && <Toggle label="Online assistant" hint="Uses AI to answer from the same guides. Your question leaves this phone, unlike everything else: our server and Anthropic, the AI company, can read it. Leave out names and addresses. Our server does not save it. AI can be wrong." value={cloud} onChange={(v) => void setSetting(db, 'cloudAsk', v)} />}
       <P mute size={13}>If anyone is in danger, call 911.</P>
-    </Screen>
+    </Page>
   );
 }

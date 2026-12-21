@@ -27,7 +27,7 @@ export default function Kids() {
   const db = useSQLiteContext();
   const plan = useQuery(getAnswers, {}).plan ?? {};
   const bag = useQuery((d) => getSetting<string[]>(d, 'kidsBag', []), []);
-  const missing = 'Ask your grown-up to fill this in: Prepare, Household plan.';
+  const missing = 'Ask your grown-up to fill this in: Home, Household plan.';
   const full = BAG.every((x) => bag.includes(x));
   return (
     <Page title="Kids' corner">
