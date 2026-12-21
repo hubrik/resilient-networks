@@ -6,9 +6,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, Field, H, P } from '../components/ui';
+import { randomUUID } from 'expo-crypto';
+import { useNow } from '../components/LateCard';
+import { Toggle } from '../components/Page';
+import { Button, Card, Field, H, KEYBOARD, P } from '../components/ui';
 import { SCENARIOS, type Scenario } from '../content/scenarios';
-import { endDrill, getGroup, getGroups, startDrill, useQuery, type Status } from '../db';
+import { NO_LIVE, endDrill, getGroup, getGroups, getLive, getShared, startDrill, useQuery, type Status } from '../db';
+import { drillAnswers, openDrill } from '../lib/core/together.ts';
+import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
 const NEXT: Record<Status, Status> = { unknown: 'safe', safe: 'help', help: 'unknown' };
@@ -20,22 +25,62 @@ export default function Practice() {
   const params = useLocalSearchParams<{ group?: string }>();
   const groups = useQuery(getGroups, []);
   const [groupId, setGroupId] = useState<string | undefined>(params.group);
-  const data = useQuery((d) => (groupId ? getGroup(d, groupId) : Promise.resolve({ group: null, members: [] })), { group: null, members: [] });
+  const data = useQuery((d) => (groupId ? getGroup(d, groupId) : Promise.resolve({ group: null, members: [] })), { group: null, members: [] }, groupId);
+  const live = useQuery((d) => (groupId ? getLive(d, groupId) : Promise.resolve(NO_LIVE)), NO_LIVE, groupId);
+  // Everyone: people added on this phone, members who joined from theirs, and paper members.
+  const roster = [
+    ...data.members,
+    ...live.members.filter((m) => !m.me && m.status === 'active').map((m) => ({ id: m.user_id, name: m.name || 'Member', no_phone: 0 })),
+    ...live.paper.map((x) => ({ id: x.id, name: x.name, no_phone: 1 })),
+  ];
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [drillId, setDrillId] = useState<number | null>(null);
   const [moment, setMoment] = useState(0);
   const [roll, setRoll] = useState<Record<string, Status>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [done, setDone] = useState(false);
+  const engine = useEngine();
+  const now = useNow();
+  const items = useQuery((d) => getShared(d, 'drill', 'drillin'), []);
+  const [everyone, setEveryone] = useState(true);
+  // The drill on everyone's phones, when an organizer runs one for a shared group.
+  const [shared, setShared] = useState<string | null>(null);
+  const canShare = !!engine && !!data.group && data.group.state === 'active' && data.group.role === 'organizer' && !data.group.broadcast;
+  const running = canShare && groupId ? openDrill(items, groupId, now) : undefined;
+  const answers = shared ? drillAnswers(items, shared) : {};
+  const statusOf = (id: string): Status => answers[id] ?? roll[id] ?? 'unknown';
+  const tell = (s: Scenario, id: string, at: number, started: number, ended = false) =>
+    engine!.saveItem(groupId!, 'drill', { what: s.title, scenario: s.id, moment: at, started, ended }, id);
+  const startedAt = () => items.find((i) => i.id === shared)?.data.started ?? now;
+  const go = (n: number) => {
+    setMoment(n);
+    // The debrief is spoken, so the practice is over for everyone's phones when it starts.
+    const last = scenario ? scenario.moments.length - 1 : 0;
+    if (shared && scenario) void tell(scenario, shared, Math.min(n, last), startedAt(), n > last);
+  };
 
   const begin = async (s: Scenario) => {
     setScenario(s);
     setDrillId(await startDrill(db, groupId ?? null, s.id));
+    if (!canShare || !everyone) return;
+    // One practice at a time in a group.
+    if (running) await engine!.saveItem(groupId!, 'drill', { ...running.data, ended: true }, running.id);
+    const id = randomUUID();
+    await tell(s, id, 0, now);
+    setShared(id);
+  };
+  const resume = async () => {
+    const s = SCENARIOS.find((x) => x.id === running?.data.scenario);
+    if (!running || !s) return;
+    setScenario(s);
+    setMoment(Math.min(running.data.moment ?? 0, s.moments.length - 1));
+    setShared(running.id);
+    setDrillId(await startDrill(db, groupId ?? null, s.id));
   };
   const finish = async () => {
     if (drillId === null || !scenario) return;
-    const safe = data.members.filter((m) => roll[m.id] === 'safe').length;
-    const text = [`Checked in safe: ${safe} of ${data.members.length}`, ...scenario.debrief.map((q, i) => `${q} ${notes[i] ?? ''}`)].join('\n');
+    const safe = roster.filter((m) => statusOf(m.id) === 'safe').length;
+    const text = [`Checked in safe: ${safe} of ${roster.length}`, ...scenario.debrief.map((q, i) => `${q} ${notes[i] ?? ''}`)].join('\n');
     await endDrill(db, drillId, text);
     setDone(true);
   };
@@ -44,18 +89,20 @@ export default function Practice() {
   if (!scenario) {
     body = (
       <>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice together</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice together</Text>
         <P>Pick who is practicing, then a scenario. The app walks you through it one moment at a time. Nothing real is sent.</P>
         <H size={17}>Who is practicing?</H>
         {groups.length === 0 && <P mute>Create a group in My people first, or practice on your own.</P>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {groups.map((g) => (
-            <Pressable key={g.id} onPress={() => setGroupId(g.id)} style={{ borderWidth: 2, borderColor: groupId === g.id ? t.fire : t.line, borderRadius: 14, padding: 12 }}>
+            <Pressable key={g.id} onPress={() => setGroupId(g.id)} accessibilityRole="button" accessibilityState={{ selected: groupId === g.id }} style={{ borderWidth: 2, borderColor: groupId === g.id ? t.fire : t.line, borderRadius: 14, padding: 12 }}>
               <Text style={{ color: t.ink, fontWeight: '700' }}>{g.name}</Text>
-              <P mute size={13}>{g.members} people</P>
+              <P mute size={13}>{g.kind}</P>
             </Pressable>
           ))}
         </View>
+        {running && <Button label={`Continue: ${running.data.what}`} color={t.fire} onPress={resume} />}
+        {canShare && <Toggle label="Everyone's phones follow along" hint="Each person sees the scenario, marked PRACTICE, and answers from their own phone. Answers given offline arrive when their phone reconnects." value={everyone} onChange={setEveryone} />}
         <H size={17}>Choose a scenario</H>
         {SCENARIOS.map((s) => (
           <Pressable key={s.id} onPress={() => begin(s)} accessibilityRole="button">
@@ -68,13 +115,14 @@ export default function Practice() {
       </>
     );
   } else if (done) {
-    const safe = data.members.filter((m) => roll[m.id] === 'safe').length;
+    const safe = roster.filter((m) => statusOf(m.id) === 'safe').length;
     body = (
       <>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice complete</Text>
-        {data.members.length > 0 && <P>{safe} of {data.members.length} people checked in safe.</P>}
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice complete</Text>
+        {roster.length > 0 && <P>{safe} of {roster.length} people checked in safe.</P>}
         <P>Your notes are saved. Fix one thing before the next drill, and put it on the calendar.</P>
-        <Button label="Done" onPress={() => router.back()} />
+        <Button label="Write what I learned" onPress={() => router.replace(`/lessons?group=${groupId ?? ''}&what=${encodeURIComponent(`Practice: ${scenario.title}`)}`)} />
+        <Button label="Done" ghost onPress={() => router.back()} />
       </>
     );
   } else if (moment < scenario.moments.length) {
@@ -82,36 +130,37 @@ export default function Practice() {
     body = (
       <>
         <P mute>{scenario.title} · {m.label}</P>
-        <Text style={{ fontSize: 26, lineHeight: 31, fontWeight: '800', color: t.ink }}>{m.text}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 26, lineHeight: 31, fontWeight: '800', color: t.ink }}>{m.text}</Text>
         <Card><P>{m.ask}</P></Card>
         <Button label="Open the Emergency guide (practice)" color={t.red} onPress={() => router.push(`/emergency?practice=1&start=${scenario.tree}`)} />
-        {data.members.length > 0 && (
+        {roster.length > 0 && (
           <>
             <H size={17}>Check-ins</H>
-            <P mute size={13}>Tap a name to update it. People without a phone are checked on in person.</P>
-            {data.members.map((p) => {
-              const st = roll[p.id] ?? 'unknown';
+            <P mute size={13}>{shared ? 'Answers from other phones appear by themselves. Tap a name to fill in anyone you checked in person.' : 'Tap a name to update it. People without a phone are checked on in person.'}</P>
+            {roster.map((p) => {
+              const st = statusOf(p.id);
               return (
-                <Pressable key={p.id} onPress={() => setRoll((r) => ({ ...r, [p.id]: NEXT[st] }))} accessibilityRole="button" accessibilityLabel={`${p.name}: ${LABEL[st]}`}>
+                <Pressable key={p.id} disabled={!!answers[p.id]} onPress={() => setRoll((r) => ({ ...r, [p.id]: NEXT[st] }))} accessibilityRole="button" accessibilityLabel={`${p.name}: ${LABEL[st]}`}>
                   <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '700', color: t.ink }}>{p.name}</Text>
+                      {!!answers[p.id] && <P mute size={13}>Answered from their phone</P>}
                       {!!p.no_phone && <P mute size={13}>No smartphone: check in person</P>}
                     </View>
-                    <Text style={{ fontWeight: '700', color: st === 'safe' ? t.safe : st === 'help' ? t.red : t.mute }}>{LABEL[st]}</Text>
+                    <Text style={{ fontWeight: '700', color: st === 'safe' ? t.safeText : st === 'help' ? t.redText : t.mute }}>{LABEL[st]}</Text>
                   </Card>
                 </Pressable>
               );
             })}
           </>
         )}
-        <Button label={moment === scenario.moments.length - 1 ? 'Go to debrief' : 'Next moment'} onPress={() => setMoment(moment + 1)} />
+        <Button label={moment === scenario.moments.length - 1 ? 'Go to debrief' : 'Next moment'} onPress={() => go(moment + 1)} />
       </>
     );
   } else {
     body = (
       <>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: t.ink }}>Debrief</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 26, fontWeight: '800', color: t.ink }}>Debrief</Text>
         <P>Talk it through together. Jot down what you agree on.</P>
         {scenario.debrief.map((q, i) => (
           <Field key={q} label={q} multiline value={notes[i] ?? ''} onChangeText={(v) => setNotes((n) => ({ ...n, [i]: v }))} />
@@ -125,11 +174,11 @@ export default function Practice() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}>
         <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 18 }}>PRACTICE{data.group ? ` · ${data.group.name}` : ''}</Text>
-        <Pressable onPress={() => router.back()} style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#ffffff26', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontWeight: '700' }}>Close</Text>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#ffffff26', justifyContent: 'center' }}>
+          <Text maxFontSizeMultiplier={1.5} style={{ color: '#fff', fontWeight: '700' }}>Close</Text>
         </Pressable>
       </View>
-      <ScrollView style={{ backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} {...KEYBOARD}>
         {body}
       </ScrollView>
     </SafeAreaView>

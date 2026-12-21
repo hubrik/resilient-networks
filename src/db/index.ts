@@ -1,72 +1,25 @@
 // On-device database. The phone is the source of truth; sync to a server is
 // optional and happens in the background when any connection exists.
+import type { DrillData } from '../lib/core/together.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Circle } from '../content/recover';
+import { changed, onRefresh } from './bus';
 
-export const DB_NAME = 'resilient-networks.db';
-const VERSION = 4;
-
-export async function migrate(db: SQLiteDatabase) {
-  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  const v = row?.user_version ?? 0;
-  if (v >= VERSION) return;
-  if (v < 1) await db.execAsync(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS answers (step TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (step, key));
-    CREATE TABLE IF NOT EXISTS people (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', circle TEXT NOT NULL,
-      phone TEXT, status TEXT NOT NULL DEFAULT 'unknown', status_at INTEGER, i_check_on INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE IF NOT EXISTS outbox (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, body TEXT NOT NULL,
-      created_at INTEGER NOT NULL, sent_at INTEGER, via TEXT
-    );
-    CREATE TABLE IF NOT EXISTS record (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  `);
-  if (v < 2) await db.execAsync(`
-    ALTER TABLE people ADD COLUMN no_phone INTEGER NOT NULL DEFAULT 0;
-    CREATE TABLE IF NOT EXISTS groups (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL,
-      share_status INTEGER NOT NULL DEFAULT 1, share_location INTEGER NOT NULL DEFAULT 0, share_needs INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE IF NOT EXISTS group_members (group_id TEXT NOT NULL, person_id TEXT NOT NULL, PRIMARY KEY (group_id, person_id));
-    CREATE TABLE IF NOT EXISTS drills (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT, scenario TEXT NOT NULL,
-      started_at INTEGER NOT NULL, ended_at INTEGER, notes TEXT NOT NULL DEFAULT ''
-    );
-  `);
-  if (v < 3) await db.execAsync(`
-    ALTER TABLE groups ADD COLUMN remote_id TEXT;
-    ALTER TABLE groups ADD COLUMN invite_code TEXT;
-  `);
-  if (v < 4) await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS region_packs (id TEXT PRIMARY KEY, version INTEGER NOT NULL, body TEXT NOT NULL, saved_at INTEGER NOT NULL);
-  `);
-  await db.execAsync(`PRAGMA user_version = ${VERSION}`);
-}
-
-// --- tiny change bus so screens refresh after writes ---
-const listeners = new Set<() => void>();
-export const changed = () => listeners.forEach((l) => l());
-
-export function useQuery<T>(fn: (db: SQLiteDatabase) => Promise<T>, initial: T): T {
+export { migrate } from './schema';
+export { changed } from './bus';
+export function useQuery<T>(fn: (db: SQLiteDatabase) => Promise<T>, initial: T, deps: string = ''): T {
   const db = useSQLiteContext();
   const [data, setData] = useState<T>(initial);
   const load = useCallback(() => {
     fn(db).then(setData).catch(() => {});
+    // `fn` is usually written inline; pass `deps` when it depends on something that changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db]);
+  }, [db, deps]);
   useEffect(() => {
     load();
-    listeners.add(load);
-    return () => {
-      listeners.delete(load);
-    };
+    return onRefresh(load);
   }, [load]);
   return data;
 }
@@ -80,7 +33,8 @@ export async function getAnswers(db: SQLiteDatabase): Promise<AllAnswers> {
   return out;
 }
 export async function setAnswer(db: SQLiteDatabase, step: string, key: string, value: unknown) {
-  await db.runAsync('INSERT OR REPLACE INTO answers (step, key, value) VALUES (?, ?, ?)', step, key, JSON.stringify(value));
+  // `by` is empty for this phone; answers from the household carry their author.
+  await db.runAsync("INSERT OR REPLACE INTO answers (step, key, value, at, by) VALUES (?, ?, ?, ?, '')", step, key, JSON.stringify(value), Date.now());
   changed();
 }
 
@@ -89,17 +43,26 @@ export type Status = 'safe' | 'help' | 'unknown';
 export type Person = {
   id: string; name: string; role: string; circle: Circle; phone: string | null;
   status: Status; status_at: number | null; i_check_on: number; no_phone: number;
+  key_contact: number; remote_user: string | null;
 };
 export const getPeople = (db: SQLiteDatabase) => db.getAllAsync<Person>('SELECT * FROM people ORDER BY name');
 const newId = (prefix: string) => `${prefix}${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
-export async function addPerson(db: SQLiteDatabase, p: Pick<Person, 'name' | 'role' | 'circle'> & { phone?: string; iCheckOn?: boolean; noPhone?: boolean }) {
+export async function addPerson(db: SQLiteDatabase, p: Pick<Person, 'name' | 'role' | 'circle'> & { phone?: string; iCheckOn?: boolean; noPhone?: boolean; keyContact?: boolean }) {
   await db.runAsync(
-    'INSERT INTO people (id, name, role, circle, phone, i_check_on, no_phone) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    newId('p'), p.name, p.role, p.circle, p.phone ?? null, p.iCheckOn ? 1 : 0, p.noPhone ? 1 : 0,
+    'INSERT INTO people (id, name, role, circle, phone, i_check_on, no_phone, key_contact) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    newId('p'), p.name, p.role, p.circle, p.phone || null, p.iCheckOn ? 1 : 0, p.noPhone ? 1 : 0, p.keyContact ? 1 : 0,
+  );
+  changed();
+}
+export async function updatePerson(db: SQLiteDatabase, id: string, p: Pick<Person, 'name' | 'role' | 'circle' | 'phone' | 'i_check_on' | 'no_phone' | 'key_contact'>) {
+  await db.runAsync(
+    'UPDATE people SET name = ?, role = ?, circle = ?, phone = ?, i_check_on = ?, no_phone = ?, key_contact = ? WHERE id = ?',
+    p.name, p.role, p.circle, p.phone || null, p.i_check_on, p.no_phone, p.key_contact, id,
   );
   changed();
 }
 export async function removePerson(db: SQLiteDatabase, id: string) {
+  await db.runAsync('DELETE FROM group_members WHERE person_id = ?', id);
   await db.runAsync('DELETE FROM people WHERE id = ?', id);
   changed();
 }
@@ -131,11 +94,13 @@ export const GROUP_KINDS = ['Family', 'Extended family', 'Friends', 'Neighbourho
 export type Group = {
   id: string; name: string; kind: string; created_at: number;
   share_status: number; share_location: number; share_needs: number; members: number;
-  remote_id: string | null; invite_code: string | null;
+  remote_id: string | null; purpose: string; broadcast: number; household: number; epoch: number; role: 'organizer' | 'member';
+  /** local: only on this phone. joining: waiting for a connection. pending: waiting for approval. left: removed. */
+  state: 'local' | 'joining' | 'pending' | 'active' | 'left';
 };
 export const getGroups = (db: SQLiteDatabase) =>
   db.getAllAsync<Group>(
-    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g ORDER BY created_at',
+    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE kind != \'Connection\' ORDER BY created_at',
   );
 export async function getGroup(db: SQLiteDatabase, id: string) {
   const g = await db.getFirstAsync<Group>(
@@ -151,13 +116,13 @@ export async function addGroup(db: SQLiteDatabase, name: string, kind: string) {
   // Wider groups share less by default.
   const wide = kind === 'Community' || kind === 'City or region';
   await db.runAsync(
-    'INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs) VALUES (?, ?, ?, ?, 1, ?, ?)',
-    id, name, kind, Date.now(), wide ? 0 : 1, wide ? 0 : 1,
+    'INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, broadcast) VALUES (?, ?, ?, ?, 1, 0, ?, ?)',
+    id, name, kind, Date.now(), wide ? 0 : 1, kind === 'City or region' ? 1 : 0,
   );
   changed();
   return id;
 }
-export async function setGroupShare(db: SQLiteDatabase, id: string, field: 'share_status' | 'share_location' | 'share_needs', on: boolean) {
+export async function setGroupShare(db: SQLiteDatabase, id: string, field: 'share_status', on: boolean) {
   await db.runAsync(`UPDATE groups SET ${field} = ? WHERE id = ?`, on ? 1 : 0, id);
   changed();
 }
@@ -166,10 +131,72 @@ export async function toggleMember(db: SQLiteDatabase, groupId: string, personId
   else await db.runAsync('DELETE FROM group_members WHERE group_id = ? AND person_id = ?', groupId, personId);
   changed();
 }
-export async function deleteGroup(db: SQLiteDatabase, id: string) {
-  await db.runAsync('DELETE FROM group_members WHERE group_id = ?', id);
-  await db.runAsync('DELETE FROM groups WHERE id = ?', id);
-  changed();
+// --- the shared side of a group: what other phones have sent ---
+export type LiveMember = {
+  user_id: string; role: 'organizer' | 'member'; status: 'active' | 'pending'; name: string; me: number;
+  verified: number; keys_changed: number; blocked: number; sign_pub: string | null; checkin: Status | 'auto' | null; message: string | null; at: number | null;
+};
+export type Paper = { id: string; group_id: string; name: string; phone: string; buddy: string; note: string; status: Status; status_at: number };
+export type Rollcall = { id: string; group_id: string; started_at: number; ended: number };
+export async function getLive(db: SQLiteDatabase, groupId: string) {
+  const uid = await getSetting(db, 'userId', '');
+  const members = await db.getAllAsync<LiveMember>(
+    `SELECT m.*, m.user_id = ? AS me, coalesce(p.verified, 0) AS verified, p.new_sign IS NOT NULL AS keys_changed, coalesce(p.blocked, 0) AS blocked,
+       p.sign_pub, c.status AS checkin, c.message, c.at
+     FROM members m LEFT JOIN peers p ON p.user_id = m.user_id LEFT JOIN checkins c ON c.group_id = m.group_id AND c.user_id = m.user_id
+     WHERE m.group_id = ? ORDER BY m.name COLLATE NOCASE`, uid, groupId,
+  );
+  const paper = await db.getAllAsync<Paper>('SELECT * FROM paper WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE', groupId);
+  const rollcall = await db.getFirstAsync<Rollcall>('SELECT * FROM rollcalls WHERE group_id = ? AND ended = 0 ORDER BY started_at DESC LIMIT 1', groupId);
+  const helpers = rollcall ? await db.getAllAsync<{ target: string; helper: string }>('SELECT target, helper FROM assigns WHERE rollcall = ?', rollcall.id) : [];
+  return { uid, members, paper, rollcall, helpers: Object.fromEntries(helpers.map((h) => [h.target, h.helper])) as Record<string, string> };
+}
+export const NO_LIVE: Awaited<ReturnType<typeof getLive>> = { uid: '', members: [], paper: [], rollcall: null, helpers: {} };
+
+/** Open roll calls this person has not answered yet. They close by themselves after two days. */
+export async function getUnanswered(db: SQLiteDatabase): Promise<(Rollcall & { name: string })[]> {
+  const last = await db.getFirstAsync<{ at: number | null }>("SELECT max(created_at) AS at FROM outbox WHERE kind IN ('checkin', 'help')");
+  return db.getAllAsync(
+    `SELECT r.*, g.name FROM rollcalls r JOIN groups g ON g.id = r.group_id WHERE r.ended = 0 AND g.state = 'active' AND r.started_at > ? AND r.started_at > ?`,
+    last?.at ?? 0, Date.now() - 2 * 86400_000,
+  );
+}
+export type Invite = { id: string; group_id: string; code: string | null; in_person: number; max_uses: number | null; expires_at: number; cancelled: number; created_at: number };
+export const getInvites = (db: SQLiteDatabase, groupId: string) =>
+  db.getAllAsync<Invite>('SELECT * FROM invites WHERE group_id = ? AND cancelled = 0 AND expires_at > ? ORDER BY created_at DESC', groupId, Date.now());
+
+/** People connected phone to phone, with whether they get this person's check-ins. */
+export const getConnections = (db: SQLiteDatabase) =>
+  db.getAllAsync<{ id: string; share_status: number; state: string; name: string | null }>(
+    `SELECT g.id, g.share_status, g.state, coalesce((SELECT p.name FROM members m JOIN people p ON p.remote_user = m.user_id WHERE m.group_id = g.id LIMIT 1), nullif(g.name, '')) AS name
+     FROM groups g WHERE g.kind = 'Connection' AND g.state != 'left' ORDER BY g.created_at`,
+  );
+/** How many groups and people get this person's check-ins over the internet. */
+export const reachable = async (db: SQLiteDatabase) =>
+  (await db.getFirstAsync<{ n: number }>(
+    `SELECT count(*) AS n FROM groups g WHERE g.share_status = 1 AND g.state IN ('joining', 'pending', 'active')
+     AND (g.kind != 'Connection' OR g.state != 'active' OR (SELECT count(*) FROM members m WHERE m.group_id = g.id) > 1)`,
+  ))!.n;
+
+/** Something a group keeps together, or (with an empty group) kept only on this phone. An empty owner is this person. */
+export type Item = {
+  id: string; group_id: string; kind: string; owner: string; at: number;
+  data: { what: string; detail?: string; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string } & Partial<DrillData>;
+};
+export async function getItems(db: SQLiteDatabase, groupId: string, kind?: string): Promise<Item[]> {
+  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string }>(
+    'SELECT * FROM items WHERE group_id = ? AND removed = 0 AND kind = coalesce(?, kind) ORDER BY at DESC', groupId, kind ?? null,
+  );
+  return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
+}
+
+/** The same kinds of thing from every group this person is in now, newest first, with the group's name. */
+export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise<(Item & { group: string; role: string })[]> {
+  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string; role: string }>(
+    `SELECT i.*, g.name AS "group", g.role FROM items i JOIN groups g ON g.id = i.group_id
+     WHERE g.state = 'active' AND i.removed = 0 AND i.kind IN (${kinds.map(() => '?').join(', ')}) ORDER BY i.at DESC`, ...kinds,
+  );
+  return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
 }
 
 // --- practice drills ---

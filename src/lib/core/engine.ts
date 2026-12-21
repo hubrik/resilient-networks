@@ -1,0 +1,1199 @@
+// Group sync, end-to-end encrypted. No React or Expo imports: the app passes
+// in its database and Supabase client, and the tests run several "phones"
+// against a real server with this same code.
+//
+// The phone is the source of truth. Anything that changes the server is first
+// written to `ops` or `outbox`, so it survives restarts and waits for a
+// connection. sync() is safe to call at any time, as often as you like.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../../db/schema.ts';
+import {
+  codeHash, envelopeDigest, fromB64, inviteHash, inviteKey, inviteProof, newCode, openMessage, openSealed, openWith, randomBytes, recordId,
+  relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
+} from './crypto.ts';
+import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
+
+const DAY = 86400_000;
+const CHECKIN_FRESH = 2 * DAY; // an old "I need help" must never go out as if it were new
+const CHECKIN_KEPT = 30 * DAY;
+export const LOCATION_KEPT = 3 * DAY;
+const TIMER_MAX = 14 * DAY;
+/** Phone to phone: how long and how much this phone carries (docs/phone-to-phone.md). */
+const CARRY_FOR = CHECKIN_FRESH;
+const CARRY_COUNT = 2000;
+const CARRY_BYTES = 2_000_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A sealed envelope as it travels between phones: group, sender, id, epoch, body, expires. */
+export type Carried = { g: string; s: string; i: string; e: number; b: string; x: number | null };
+/** What one phone tells another it holds. The tags change with each exchange. */
+export type RelayOffer = { v: 1; salt: string; have: string[] };
+/** Who may change each kind of shared item. Everyone's phone checks this, so a changed app cannot get around it. */
+const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
+  skill: 'owner', need: 'owner', offer: 'owner', reply: 'owner', buddy: 'owner', pantry: 'anyone', meeting: 'organizer', match: 'organizer',
+  notice: 'organizer', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
+  // What an organizer did. Written once by their phone, and never changed or removed.
+  log: 'organizer',
+};
+export type MyLocation = { lat: number | null; lon: number | null; at: number };
+export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number };
+/** About a kilometre: enough to know which part of town. */
+const rough = (n: number) => Math.round(n * 100) / 100;
+/**
+ * Opening Emergency sends an automatic note. It must not hide what the person
+ * said themselves: "I need help" stands until they say they are safe, and
+ * "I'm safe" stands for an hour, after which opening Emergency is news.
+ */
+const answerHolds = (status: Status, gap: number) => (status === 'help' ? gap < CHECKIN_FRESH : status === 'safe' ? gap < 60 * 60_000 : false);
+
+export type Status = 'safe' | 'help' | 'auto';
+type Payload =
+  | { t: 'profile'; name: string; box?: string; at: number }
+  | { t: 'vouch'; user: string; sign: string; box: string; at: number }
+  | { t: 'checkin'; status: Status; message: string; at: number }
+  | { t: 'rollcall'; id: string; started: number; ended: boolean; at: number }
+  | { t: 'assign'; rollcall: string; target: string; helper: string; at: number }
+  | { t: 'paper'; id: string; name: string; phone: string; buddy: string; removed: boolean; at: number }
+  | { t: 'paperstatus'; id: string; status: 'safe' | 'help' | 'unknown'; at: number }
+  | { t: 'item'; id: string; kind: string; data: string; removed: boolean; at: number }
+  | { t: 'timer'; id: string; due: number; note: string; done: boolean; at: number }
+  | { t: 'seen'; user: string; at: number }
+  | { t: 'location'; lat: number | null; lon: number | null; exact: boolean; at: number }
+  | { t: 'answer'; step: string; key: string; value: string; at: number };
+
+type LocalGroup = {
+  id: string; name: string; kind: string; remote_id: string | null; state: string; role: string; epoch: number; purpose: string;
+  broadcast: number; household: number; share_status: number; share_location: number; cursor: number;
+};
+export type InvitePreview = {
+  group_id: string; kind: string; broadcast: boolean; label: string | null; needs_approval: boolean; members: number;
+  inviter: string; inviter_box: string | null; inviter_sign: string | null;
+};
+type Accept = {
+  problem?: string; group_id: string; kind: string; broadcast: boolean; status: string; epoch: number; sealed: string | null; sealed_epoch: number | null;
+  inviter: string;
+};
+const PROBLEMS: Record<string, string> = {
+  not_found: 'No live invitation matches that. Check the code, or ask for a new one.',
+  cancelled: 'This invitation was cancelled. Ask for a new one.',
+  expired: 'This invitation has expired. Ask for a new one.',
+  used: 'This invitation has already been used. Ask for a new one.',
+  slow_down: 'Too many tries. Wait an hour, then try again.',
+};
+export const problemText = (p: string) => PROBLEMS[p] ?? 'That did not work. Try again.';
+
+/** The server said no, so trying again will not help. */
+class Refused extends Error {}
+/** No connection, or the server is having trouble. Try again later. */
+class Later extends Error {}
+
+export type EngineDeps = {
+  db: Db;
+  sb: SupabaseClient | null;
+  me: Identity;
+  online: () => boolean;
+  /** Something was changed on this phone, so it may need sending. */
+  changed?: () => void;
+  /** A sync finished, so screens should refresh. */
+  refreshed?: () => void;
+  /** Runs before signing in: finishes a deletion, or takes over the old phone's session. */
+  beforeSignIn?: () => Promise<void>;
+  now?: () => number;
+};
+
+export function createEngine({ db, sb, me, online, changed = () => {}, refreshed = () => {}, beforeSignIn, now = Date.now }: EngineDeps) {
+  const setting = async <T>(key: string, fallback: T): Promise<T> => {
+    const r = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+    return r ? (JSON.parse(r.value) as T) : fallback;
+  };
+  const saveSetting = (key: string, value: unknown) =>
+    db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, JSON.stringify(value));
+  const myName = () => setting('myName', '');
+  const myUser = () => setting('userId', '');
+  const group = (id: string) => db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE id = ?', id);
+  const keyFor = async (remote: string, epoch: number) => {
+    const r = await db.getFirstAsync<{ key: string }>('SELECT key FROM group_keys WHERE remote_id = ? AND epoch = ?', remote, epoch);
+    return r ? fromB64(r.key) : null;
+  };
+  const saveKey = (remote: string, epoch: number, key: Uint8Array) =>
+    db.runAsync('INSERT OR REPLACE INTO group_keys (remote_id, epoch, key) VALUES (?, ?, ?)', remote, epoch, toB64(key));
+  const addOp = async (kind: string, groupId: string, body: unknown = {}) => {
+    await db.runAsync('INSERT INTO ops (kind, group_id, body) VALUES (?, ?, ?)', kind, groupId, JSON.stringify(body));
+    changed();
+  };
+
+  /** Records what this organizer did, for everyone in the group to see. */
+  const note = async (groupId: string, what: string) => {
+    const g = await group(groupId);
+    if (!g?.remote_id || g.state !== 'active' || g.role !== 'organizer' || g.kind === CONNECTION) return;
+    await db.runAsync("INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, 'log', ?, ?)", uuid(), groupId, JSON.stringify({ what }), now());
+  };
+  const memberOf = async (groupId: string, user: string) => {
+    const m = await db.getFirstAsync<{ name: string; status: string }>('SELECT name, status FROM members WHERE group_id = ? AND user_id = ?', groupId, user);
+    return { name: m?.name || 'a member', waiting: m?.status === 'pending' };
+  };
+
+  /**
+   * Records that `user` really is in the group with these keys, so this phone may hand them the group key.
+   * The server's member list is never enough on its own: a server that adds an account must not get the key.
+   */
+  const vouch = (groupId: string, user: string, sign: string, box: string, mine: boolean) =>
+    db.runAsync(
+      `INSERT INTO vouches (group_id, user_id, sign_pub, box_pub, mine) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (group_id, user_id) DO UPDATE SET sign_pub = excluded.sign_pub, box_pub = excluded.box_pub, mine = max(vouches.mine, excluded.mine)`,
+      groupId, user, sign, box, mine ? 1 : 0,
+    );
+  const isKey = (k: unknown): k is string => typeof k === 'string' && k.length > 0 && k.length <= 64;
+
+  type Res<T> = { data: T; error: { message: string; code?: string } | null; status: number };
+  function check<T>(r: Res<T>): T {
+    if (!r.error) return r.data;
+    if (r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 408 && r.status !== 429) throw new Refused(r.error.message);
+    throw new Later(r.error.message);
+  }
+  const server = () => {
+    if (!sb) throw new Later('no server');
+    return sb;
+  };
+  const call = async <T>(fn: string, args: Record<string, unknown>) => check((await server().rpc(fn, args)) as Res<T>);
+
+  // ---------------------------------------------------------------- account
+  let signingIn: Promise<string> | null = null;
+  /** Signs in anonymously the first time. One at a time, so two callers never make two accounts. */
+  const ensureUser = () => (signingIn ??= signIn().finally(() => {
+    signingIn = null;
+  }));
+  async function signIn(): Promise<string> {
+    const s = server();
+    await beforeSignIn?.();
+    const { data } = await s.auth.getSession();
+    let uid = data.session?.user.id;
+    if (!uid) {
+      const r = await s.auth.signInAnonymously();
+      if (r.error || !r.data.user) throw new Later(r.error?.message ?? 'could not sign in');
+      uid = r.data.user.id;
+    }
+    if ((await setting('profileFor', '')) !== `${uid}|${me.signPub}`) {
+      check(await s.from('profiles').upsert({ id: uid, box_pub: me.boxPub, sign_pub: me.signPub }));
+      await saveSetting('userId', uid);
+      await saveSetting('profileFor', `${uid}|${me.signPub}`);
+    }
+    return uid;
+  }
+
+  // ------------------------------------------------- things the person does
+  const metaOf = (g: { name: string; purpose: string }) => ({ name: g.name, purpose: g.purpose });
+  const metaContext = (remote: string, epoch: number) => `rn/meta/v1|${remote}|${epoch}`;
+
+  /** Lets others join a group that was only on this phone. Works offline. */
+  async function goOnline(groupId: string) {
+    const g = await group(groupId);
+    if (!g || g.remote_id) return;
+    const remote = uuid();
+    await saveKey(remote, 1, randomBytes(32));
+    await db.runAsync("UPDATE groups SET remote_id = ?, state = 'active', role = 'organizer', epoch = 1 WHERE id = ?", remote, groupId);
+    await addOp('create', groupId);
+  }
+
+  type InviteOptions = { inPerson?: boolean; single?: boolean; code?: boolean; approval?: boolean; days?: number };
+  /** Makes an invitation. Works offline: others can scan it now and it completes when both phones have a connection. */
+  async function invite(groupId: string, o: InviteOptions = {}) {
+    await goOnline(groupId);
+    const g = await group(groupId);
+    if (!g?.remote_id) throw new Error('This group is not on this phone.');
+    const id = uuid();
+    const secret = toB64(randomBytes(16));
+    const code = o.code ? newCode() : null;
+    const expires = now() + (o.days ?? 7) * DAY;
+    await db.runAsync(
+      'INSERT INTO invites (id, group_id, secret, code, in_person, max_uses, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      id, groupId, secret, code, o.inPerson ? 1 : 0, o.single ? 1 : null, expires, now(),
+    );
+    await addOp('invite', groupId, { id, approval: !!o.approval });
+    return id;
+  }
+
+  /** The text for an invitation's QR code or link. */
+  async function invitePayload(inviteId: string): Promise<string | null> {
+    const i = await db.getFirstAsync<{ secret: string; group_id: string; expires_at: number }>('SELECT * FROM invites WHERE id = ?', inviteId);
+    const g = i && (await group(i.group_id));
+    if (!i || !g) return null;
+    return encodeInvite({
+      s: i.secret, g: g.name.slice(0, 80), k: g.kind, n: (await myName()).slice(0, 60), u: await myUser(), b: me.boxPub, v: me.signPub,
+      e: Math.floor(i.expires_at / 1000),
+    });
+  }
+
+  async function cancelInvite(inviteId: string) {
+    const i = await db.getFirstAsync<{ group_id: string }>('SELECT group_id FROM invites WHERE id = ?', inviteId);
+    if (!i) return;
+    await db.runAsync('UPDATE invites SET cancelled = 1 WHERE id = ?', inviteId);
+    await addOp('cancel', i.group_id, { id: inviteId });
+  }
+
+  /** A connection is a private group of two, so it gets the same encryption and controls. */
+  async function newConnection(): Promise<string> {
+    const id = `c${uuid()}`;
+    await db.runAsync(
+      "INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs) VALUES (?, '', ?, ?, 1, 0, 0)", id, CONNECTION, now(),
+    );
+    return invite(id, { inPerson: true, single: true });
+  }
+
+  /** Accept a scanned or opened invitation. Works offline. `inPerson` means it was scanned from the other phone. */
+  async function acceptPayload(p: InvitePayload, inPerson: boolean, share = true): Promise<string> {
+    if (p.e * 1000 < now()) throw new Error(problemText('expired'));
+    if (p.v === me.signPub) throw new Error('This is your own invitation. The other person needs to scan it.');
+    const again = await db.getFirstAsync<{ group_id: string }>(
+      "SELECT o.group_id FROM ops o JOIN groups g ON g.id = o.group_id WHERE o.kind = 'accept' AND json_extract(o.body, '$.secret') = ?", p.s,
+    );
+    if (again) return again.group_id;
+    const id = `g${uuid()}`;
+    const wide = p.k === 'City or region';
+    await db.runAsync(
+      `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, state, role, broadcast)
+       VALUES (?, ?, ?, ?, ?, 0, 0, 'joining', 'member', ?)`,
+      id, p.g || p.n, p.k, now(), share ? 1 : 0, wide ? 1 : 0,
+    );
+    if (p.u) await pin(p.u, p.v, p.b, inPerson);
+    // Someone who has never been online has no account id yet: use their key until the server tells us.
+    if (p.k === CONNECTION) await linkPerson(p.u || `key:${p.v}`, p.n);
+    await addOp('accept', id, { hash: inviteHash(p.s), secret: p.s, proof: p.s, box: p.b, sign: p.v, user: p.u, inPerson, expires: p.e * 1000 });
+    return id;
+  }
+
+  /** Looks up a short code. Needs a connection. */
+  async function previewCode(code: string): Promise<InvitePreview> {
+    await ensureUser();
+    const r = await call<InvitePreview & { problem?: string }>('preview_invite', { p_hash: codeHash(code) });
+    if (r.problem) throw new Error(problemText(r.problem));
+    return r;
+  }
+  async function acceptCode(code: string, p: InvitePreview, share = true): Promise<string> {
+    const have = await db.getFirstAsync<{ id: string }>("SELECT id FROM groups WHERE remote_id = ? AND state != 'left'", p.group_id);
+    if (have) return have.id;
+    const id = `g${uuid()}`;
+    await db.runAsync(
+      `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, state, role, broadcast)
+       VALUES (?, ?, ?, ?, ?, 0, 0, 'joining', 'member', ?)`,
+      id, p.label || p.kind, p.kind, now(), share ? 1 : 0, p.broadcast ? 1 : 0,
+    );
+    await addOp('accept', id, { hash: codeHash(code), proof: code, box: p.inviter_box, expires: now() + DAY });
+    return id;
+  }
+
+  async function forget(groupId: string) {
+    const g = await group(groupId);
+    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
+    await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
+    await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
+    await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
+    if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
+    await db.runAsync('DELETE FROM groups WHERE id = ?', groupId);
+  }
+  /** Leaves (or deletes a local) group. The phone forgets it at once; the server is told when there is a connection. */
+  async function leave(groupId: string) {
+    const g = await group(groupId);
+    if (!g) return;
+    await db.runAsync("DELETE FROM ops WHERE group_id = ? AND kind != 'create'", groupId);
+    const unsent = await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'create'", groupId);
+    if (unsent) await db.runAsync('DELETE FROM ops WHERE group_id = ?', groupId);
+    // Sent even for a group that may only be half created: leaving one we are not in does nothing.
+    if (g.remote_id && g.state !== 'left') await addOp('leave', groupId, { remote: g.remote_id });
+    await forget(groupId);
+    changed();
+  }
+  const removeMember = (groupId: string, user: string, ban: boolean) => addOp('remove', groupId, { user, ban });
+  const approve = (groupId: string, user: string) => addOp('approve', groupId, { user });
+  const makeOrganizer = (groupId: string, user: string) => addOp('organizer', groupId, { user });
+
+  async function disconnect(user: string) {
+    const gs = await db.getAllAsync<{ id: string }>(
+      'SELECT g.id FROM groups g JOIN members m ON m.group_id = g.id WHERE g.kind = ? AND m.user_id = ?', CONNECTION, user,
+    );
+    for (const g of gs) await leave(g.id);
+    await db.runAsync('UPDATE people SET remote_user = NULL WHERE remote_user = ?', user);
+  }
+  async function setBlocked(user: string, on: boolean) {
+    await db.runAsync('UPDATE peers SET blocked = ? WHERE user_id = ?', on ? 1 : 0, user);
+    if (on) {
+      for (const t of ['checkins', 'timers', 'timer_seen', 'locations']) await db.runAsync(`DELETE FROM ${t} WHERE user_id = ?`, user);
+      await disconnect(user);
+    } else {
+      // Their messages were skipped while blocked: read every group again to pick them up.
+      await db.runAsync('UPDATE groups SET cursor = 0');
+    }
+    changed();
+  }
+
+  async function setHousehold(groupId: string, on: boolean) {
+    await db.runAsync('UPDATE groups SET household = 0');
+    // Read the group from the start again, to pick up answers skipped while this was off.
+    if (on) await db.runAsync('UPDATE groups SET household = 1, cursor = 0 WHERE id = ?', groupId);
+    changed();
+  }
+  async function setGroupInfo(groupId: string, name: string, purpose: string) {
+    await db.runAsync('UPDATE groups SET name = ?, purpose = ? WHERE id = ?', name, purpose, groupId);
+    const g = await group(groupId);
+    // The name travels with the key, so a change is a new key.
+    if (g?.remote_id && g.state === 'active') await addOp('rekey', groupId);
+    changed();
+  }
+
+  async function startRollcall(groupId: string) {
+    const id = uuid();
+    await db.runAsync('INSERT INTO rollcalls (id, group_id, by, started_at, at) VALUES (?, ?, ?, ?, ?)', id, groupId, '', now(), now());
+    await note(groupId, 'Started a roll call');
+    changed();
+    return id;
+  }
+  async function endRollcall(id: string) {
+    await db.runAsync("UPDATE rollcalls SET ended = 1, at = ?, by = '' WHERE id = ?", now(), id);
+    const r = await db.getFirstAsync<{ group_id: string }>('SELECT group_id FROM rollcalls WHERE id = ?', id);
+    if (r) await note(r.group_id, 'Ended a roll call');
+    changed();
+  }
+  async function assign(rollcall: string, target: string, helper: string) {
+    await db.runAsync("INSERT OR REPLACE INTO assigns (rollcall, target, helper, at, by) VALUES (?, ?, ?, ?, '')", rollcall, target, helper, now());
+    changed();
+  }
+  async function savePaper(groupId: string, p: { id?: string; name: string; phone: string; buddy: string; note: string }) {
+    const id = p.id ?? uuid();
+    await db.runAsync(
+      `INSERT INTO paper (id, group_id, name, phone, buddy, note, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, '')
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name, phone = excluded.phone, buddy = excluded.buddy, note = excluded.note, at = excluded.at, by = ''`,
+      id, groupId, p.name, p.phone, p.buddy, p.note, now(),
+    );
+    await note(groupId, `${p.id ? 'Changed the details of' : 'Added'} ${p.name}, who has no smartphone`);
+    changed();
+    return id;
+  }
+  async function removePaper(id: string) {
+    const p = await db.getFirstAsync<{ group_id: string; name: string }>('SELECT group_id, name FROM paper WHERE id = ?', id);
+    if (p) await note(p.group_id, `Took ${p.name} off the list of people without a smartphone`);
+    await db.runAsync("UPDATE paper SET removed = 1, name = '', phone = '', note = '', at = ?, by = '' WHERE id = ?", now(), id);
+    changed();
+  }
+  async function setPaperStatus(id: string, status: 'safe' | 'help' | 'unknown') {
+    await db.runAsync("UPDATE paper SET status = ?, status_at = ?, status_by = '' WHERE id = ?", status, now(), id);
+    changed();
+  }
+
+  /** Adds or changes something a group keeps together, or (with no group) something only on this phone. */
+  async function saveItem(groupId: string, kind: string, data: Record<string, unknown>, id: string = uuid()) {
+    await db.runAsync(
+      `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`, id, groupId, kind, JSON.stringify(data), now(),
+    );
+    changed();
+    return id;
+  }
+  async function removeItem(id: string) {
+    const i = await db.getFirstAsync<{ group_id: string; owner: string; kind: string }>('SELECT group_id, owner, kind FROM items WHERE id = ?', id);
+    if (i?.kind === 'log') return;
+    if (i?.owner && ITEM_RULES[i.kind] !== 'anyone') await note(i.group_id, 'Took down something another person posted');
+    if (i?.group_id) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", now(), id);
+    else await db.runAsync('DELETE FROM items WHERE id = ?', id);
+    await db.runAsync('DELETE FROM files WHERE id = ?', id);
+    changed();
+  }
+  /** "If I have not checked in by then, tell my people." Their phones keep the time, so it works if this one is lost or dead. */
+  async function startTimer(due: number, note: string) {
+    const old = await setting<MyTimer | null>('timer', null);
+    // Each new timer is a new message, because the server lets a message notify people only once.
+    await saveSetting('timer', { id: old && !old.done ? old.id : uuid(), due: Math.min(due, now() + TIMER_MAX), note: note.slice(0, 200), done: false, at: now() } satisfies MyTimer);
+    changed();
+  }
+  async function endTimer() {
+    const t = await setting<MyTimer | null>('timer', null);
+    if (!t || t.done) return;
+    await saveSetting('timer', { ...t, done: true, at: now() });
+    changed();
+  }
+  /** Where this phone is, for the groups that may see it. Pass null to stop and take it back. */
+  async function setLocation(p: { lat: number; lon: number } | null) {
+    if (!p && (await setting<MyLocation | null>('location', null))?.lat == null) return;
+    await saveSetting('location', { lat: p?.lat ?? null, lon: p?.lon ?? null, at: now() } satisfies MyLocation);
+    changed();
+  }
+  /** 0: off, 1: roughly, 2: exactly. */
+  async function shareLocation(groupId: string, level: 0 | 1 | 2) {
+    await db.runAsync('UPDATE groups SET share_location = ? WHERE id = ?', level, groupId);
+    const l = await setting<MyLocation | null>('location', null);
+    if (l && l.lat !== null) await saveSetting('location', { ...l, at: Math.max(now(), l.at + 1) }); // so a change of detail goes out at once
+    changed();
+  }
+
+  // ----------------------------------------------------------- other people
+  /** Remembers someone's keys the first time. A later change is held until the person accepts it. */
+  async function pin(user: string, sign: string, box: string, verified = false) {
+    const p = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT * FROM peers WHERE user_id = ?', user);
+    if (!p) {
+      await db.runAsync('INSERT INTO peers (user_id, sign_pub, box_pub, verified) VALUES (?, ?, ?, ?)', user, sign, box, verified ? 1 : 0);
+    } else if (p.sign_pub === sign && p.box_pub === box) {
+      if (verified) await db.runAsync('UPDATE peers SET verified = 1, new_sign = NULL, new_box = NULL WHERE user_id = ?', user);
+    } else if (verified) {
+      // Seen in person, which beats anything the server said.
+      await db.runAsync('UPDATE peers SET sign_pub = ?, box_pub = ?, verified = 1, new_sign = NULL, new_box = NULL WHERE user_id = ?', sign, box, user);
+    } else {
+      await db.runAsync('UPDATE peers SET new_sign = ?, new_box = ? WHERE user_id = ?', sign, box, user);
+    }
+  }
+  async function acceptNewKeys(user: string) {
+    const p = await db.getFirstAsync<{ new_sign: string | null; new_box: string | null }>('SELECT new_sign, new_box FROM peers WHERE user_id = ?', user);
+    // The person decided these are the right keys, so this phone vouches for them in every group they share.
+    if (p?.new_sign && p.new_box) {
+      for (const m of await db.getAllAsync<{ group_id: string }>('SELECT group_id FROM members WHERE user_id = ?', user)) {
+        await vouch(m.group_id, user, p.new_sign, p.new_box, true);
+      }
+    }
+    await db.runAsync(
+      'UPDATE peers SET sign_pub = new_sign, box_pub = new_box, verified = 0, new_sign = NULL, new_box = NULL WHERE user_id = ? AND new_sign IS NOT NULL', user,
+    );
+    await db.runAsync('UPDATE groups SET cursor = 0');
+    changed();
+  }
+  async function linkPerson(user: string, name: string) {
+    const have = await db.getFirstAsync('SELECT id FROM people WHERE remote_user = ?', user);
+    if (!have) {
+      await db.runAsync("INSERT INTO people (id, name, role, circle, remote_user) VALUES (?, ?, '', 'family', ?)", `p${uuid()}`, name || 'New connection', user);
+    } else if (name) {
+      await db.runAsync("UPDATE people SET name = ? WHERE remote_user = ? AND name = 'New connection'", name, user);
+    }
+  }
+
+  // --------------------------------------------------------- sync: ops first
+  async function runOp(kind: string, g: LocalGroup | null, body: Record<string, any>, uid: string) {
+    if (kind === 'leave') return call('leave_group', { gid: body.remote });
+    if (!g) return;
+    const remote = g.remote_id;
+    switch (kind) {
+      case 'create': {
+        const key = await keyFor(remote!, 1);
+        if (!key) throw new Refused('missing key');
+        return call('create_group', {
+          gid: remote, p_kind: g.kind, p_broadcast: !!g.broadcast, p_meta: sealWith(key, metaOf(g), metaContext(remote!, 1)),
+          p_wrapped: wrapKey(key, me, me.boxPub, { group: remote!, epoch: 1, recipient: uid, sender: uid }),
+        });
+      }
+      case 'invite': {
+        const i = await db.getFirstAsync<{ id: string; secret: string; code: string | null; max_uses: number | null; expires_at: number; cancelled: number }>(
+          'SELECT * FROM invites WHERE id = ?', body.id,
+        );
+        if (!i || i.cancelled) return;
+        const key = await keyFor(remote!, g.epoch);
+        return call('create_invite', {
+          p_id: i.id, gid: remote, p_token_hash: inviteHash(i.secret), p_code_hash: i.code ? codeHash(i.code) : null,
+          p_sealed: key ? sealWith(inviteKey(i.secret), { k: toB64(key) }, `rn/invite/v1|${remote}|${g.epoch}`) : null, p_epoch: g.epoch,
+          p_label: i.code ? g.name.slice(0, 80) : null, // people typing a code need to see what they are joining
+          p_approval: !!body.approval, p_max_uses: i.max_uses, p_expires: new Date(i.expires_at).toISOString(),
+        });
+      }
+      case 'cancel':
+        return call('cancel_invite', { p_id: body.id });
+      case 'accept': {
+        const hello = body.box
+          ? sealTo(body.box, { n: await myName(), p: inviteProof(body.proof, uid, me.signPub, me.boxPub) }, `rn/hello/v1|${uid}`)
+          : null;
+        const r = await call<Accept>('accept_invite', { p_hash: body.hash, p_hello: hello });
+        if (r.problem) {
+          // The inviter's phone may not have been online yet, or we have been too quick.
+          if ((r.problem === 'not_found' || r.problem === 'slow_down') && body.expires > now()) throw new Later(r.problem);
+          throw new Refused(problemText(r.problem));
+        }
+        const dup = await db.getFirstAsync<{ id: string }>('SELECT id FROM groups WHERE remote_id = ? AND id != ?', r.group_id, g.id);
+        // The invitation carried the inviter's keys. If it also named their account, the server must agree; if it did
+        // not, keys we already hold for that account are not replaced on the server's word.
+        if (body.sign && (!body.user || body.user === r.inviter)) {
+          const known = await db.getFirstAsync<{ sign_pub: string }>('SELECT sign_pub FROM peers WHERE user_id = ?', r.inviter);
+          const trusted = !!body.user || !known || known.sign_pub === body.sign;
+          await pin(r.inviter, body.sign, body.box, !!body.inPerson && trusted);
+          if (trusted) await vouch(dup?.id ?? g.id, r.inviter, body.sign, body.box, false);
+          await db.runAsync('UPDATE people SET remote_user = ? WHERE remote_user = ?', r.inviter, `key:${body.sign}`);
+        }
+        if (dup) {
+          await db.runAsync("UPDATE groups SET state = ? WHERE id = ? AND state = 'left'", r.status, dup.id);
+          return forget(g.id);
+        }
+        await db.runAsync('UPDATE groups SET remote_id = ?, state = ?, epoch = ?, broadcast = ? WHERE id = ?', r.group_id, r.status, r.epoch, r.broadcast ? 1 : 0, g.id);
+        if (r.sealed && body.secret && r.sealed_epoch === r.epoch) {
+          const k = openWith<{ k: string }>(inviteKey(body.secret), r.sealed, `rn/invite/v1|${r.group_id}|${r.epoch}`);
+          if (k) {
+            const key = fromB64(k.k);
+            await saveKey(r.group_id, r.epoch, key);
+            await call('share_key', {
+              gid: r.group_id, p_epoch: r.epoch,
+              p_wraps: [{ user: uid, wrapped: wrapKey(key, me, me.boxPub, { group: r.group_id, epoch: r.epoch, recipient: uid, sender: uid }) }],
+            });
+          }
+        }
+        return;
+      }
+      // Noted only once the server has agreed, so the record never lists something that did not happen.
+      case 'remove': {
+        const m = await memberOf(g.id, body.user);
+        await call('remove_member', { gid: remote, uid: body.user, p_ban: !!body.ban });
+        return note(g.id, m.waiting ? 'Turned down a request to join' : `Removed ${m.name}${body.ban ? ' and blocked them from joining again' : ''}`);
+      }
+      case 'approve': {
+        const m = await memberOf(g.id, body.user);
+        await call('approve_member', { gid: remote, uid: body.user });
+        return note(g.id, `Let ${m.name} in`);
+      }
+      case 'organizer': {
+        const m = await memberOf(g.id, body.user);
+        await call('make_organizer', { gid: remote, uid: body.user });
+        return note(g.id, `Made ${m.name} an organizer`);
+      }
+      case 'rekey':
+        await rotate(g, uid);
+        return note(g.id, 'Changed the group’s name or purpose');
+    }
+  }
+
+  async function runOps(uid: string) {
+    const ops = await db.getAllAsync<{ id: number; kind: string; group_id: string; body: string }>(
+      'SELECT * FROM ops WHERE error IS NULL AND next_at <= ? ORDER BY id', now(),
+    );
+    const held = new Set<string>(); // keep each group's changes in order
+    for (const op of ops) {
+      if (held.has(op.group_id)) continue;
+      try {
+        await runOp(op.kind, await group(op.group_id), JSON.parse(op.body), uid);
+        await db.runAsync('DELETE FROM ops WHERE id = ?', op.id);
+      } catch (e) {
+        if (e instanceof Refused) {
+          await db.runAsync('UPDATE ops SET error = ? WHERE id = ?', e.message, op.id);
+          if (op.kind === 'accept') await db.runAsync("UPDATE groups SET state = 'left' WHERE id = ? AND state = 'joining'", op.group_id);
+        } else {
+          held.add(op.group_id);
+          if ((e as Error).message === 'not_found') await db.runAsync('UPDATE ops SET next_at = ? WHERE id = ?', now() + 10 * 60_000, op.id);
+          if ((e as Error).message === 'slow_down') await db.runAsync('UPDATE ops SET next_at = ? WHERE id = ?', now() + 60 * 60_000, op.id);
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------- sync: groups and keys
+  type RemoteGroup = { id: string; name: string | null; kind: string; epoch: number; sealed_meta: string | null; needs_rekey: boolean; broadcast: boolean };
+  type RemoteMember = { group_id: string; user_id: string; role: string; status: string; hello: string | null; invited_by: string | null };
+
+  async function rotate(g: LocalGroup, uid: string) {
+    const remote = g.remote_id!;
+    const s = server();
+    const r = check(await s.from('groups').select('epoch').eq('id', remote).single()) as { epoch: number };
+    const ms = check(await s.from('group_members').select('user_id').eq('group_id', remote).eq('status', 'active')) as { user_id: string }[];
+    const epoch = r.epoch + 1;
+    const key = randomBytes(32);
+    const wraps = await wrapsFor(remote, epoch, key, uid, ms.map((m) => m.user_id));
+    const ok = await call<boolean>('rotate_key', { gid: remote, new_epoch: epoch, p_meta: sealWith(key, metaOf(g), metaContext(remote, epoch)), p_wraps: wraps });
+    if (!ok) return;
+    await saveKey(remote, epoch, key);
+    await db.runAsync('UPDATE groups SET epoch = ? WHERE id = ?', epoch, g.id);
+  }
+  async function wrapsFor(remote: string, epoch: number, key: Uint8Array, uid: string, users: string[]) {
+    const out: { user: string; wrapped: string }[] = [];
+    for (const user of users) {
+      // Only someone shown to be in the group, with the keys they were vouched for. Someone whose keys changed
+      // gets nothing until this person has accepted the change.
+      const box = user === uid ? me.boxPub
+        : (await db.getFirstAsync<{ box_pub: string }>(
+          `SELECT p.box_pub FROM peers p
+           JOIN vouches v ON v.user_id = p.user_id AND v.sign_pub = p.sign_pub AND v.box_pub = p.box_pub
+           JOIN groups g ON g.id = v.group_id
+           WHERE p.user_id = ? AND p.new_sign IS NULL AND g.remote_id = ?`, user, remote,
+        ))?.box_pub;
+      if (box) out.push({ user, wrapped: wrapKey(key, me, box, { group: remote, epoch, recipient: user, sender: uid }) });
+    }
+    return out;
+  }
+  const signerOf = async (user: string, uid: string) =>
+    user === uid ? me.signPub : (await db.getFirstAsync<{ sign_pub: string }>('SELECT sign_pub FROM peers WHERE user_id = ?', user))?.sign_pub;
+
+  async function pullGroups(uid: string) {
+    const s = server();
+    const groups = check(await s.from('groups').select('id, name, kind, epoch, sealed_meta, needs_rekey, broadcast')) as RemoteGroup[];
+    const members = check(await s.from('group_members').select('group_id, user_id, role, status, hello, invited_by').limit(5000)) as RemoteMember[];
+    const users = [...new Set(members.map((m) => m.user_id))].filter((u) => u !== uid);
+    for (let i = 0; i < users.length; i += 100) {
+      const ps = check(await s.from('profiles').select('id, sign_pub, box_pub').in('id', users.slice(i, i + 100))) as { id: string; sign_pub: string | null; box_pub: string | null }[];
+      for (const p of ps) if (p.sign_pub && p.box_pub) await pin(p.id, p.sign_pub, p.box_pub);
+    }
+
+    // Groups we were removed from.
+    const mine = new Map(members.filter((m) => m.user_id === uid).map((m) => [m.group_id, m]));
+    for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id IS NOT NULL AND state IN ('active', 'pending')")) {
+      if (mine.has(g.remote_id!)) continue;
+      if (await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind IN ('create', 'accept') AND error IS NULL", g.id)) continue;
+      await db.runAsync("UPDATE groups SET state = 'left', household = 0 WHERE id = ?", g.id);
+      await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
+      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
+      if (g.kind === CONNECTION) await forget(g.id);
+    }
+
+    for (const r of groups) {
+      const my = mine.get(r.id);
+      if (!my) continue;
+      if (await db.getFirstAsync("SELECT id FROM ops WHERE kind = 'leave' AND json_extract(body, '$.remote') = ?", r.id)) continue;
+      let g = await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id);
+      if (!g) {
+        // After recovering an account on a new phone.
+        await db.runAsync(
+          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast)
+           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?)`,
+          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0,
+        );
+        g = (await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id))!;
+      }
+      await db.runAsync("UPDATE groups SET state = 'active', role = ?, epoch = ?, broadcast = ? WHERE id = ?", my.role, r.epoch, r.broadcast ? 1 : 0, g.id);
+      g = { ...g, epoch: r.epoch, role: my.role, state: 'active' };
+
+      const theirs = members.filter((m) => m.group_id === r.id);
+      const seen = new Set(theirs.map((m) => m.user_id));
+      for (const old of await db.getAllAsync<{ user_id: string }>('SELECT user_id FROM members WHERE group_id = ?', g.id)) {
+        if (seen.has(old.user_id)) continue;
+        await db.runAsync('DELETE FROM members WHERE group_id = ? AND user_id = ?', g.id, old.user_id);
+        for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
+      }
+      for (const m of theirs) {
+        await db.runAsync(
+          `INSERT INTO members (group_id, user_id, role, status) VALUES (?, ?, ?, ?)
+           ON CONFLICT (group_id, user_id) DO UPDATE SET role = excluded.role, status = excluded.status`, g.id, m.user_id, m.role, m.status,
+        );
+        if (m.hello && m.invited_by === uid) await readHello(g, m);
+      }
+      if (g.kind === CONNECTION) {
+        if (theirs.length > 1) for (const m of theirs) {
+          if (m.user_id === uid) continue;
+          const n = await db.getFirstAsync<{ name: string }>('SELECT name FROM members WHERE group_id = ? AND user_id = ?', g.id, m.user_id);
+          await linkPerson(m.user_id, n?.name ?? '');
+        } else if (await db.getFirstAsync("SELECT key FROM published WHERE group_id = ? AND key = 'joined'", g.id)) {
+          await leave(g.id); // the other person ended the connection
+          continue;
+        }
+        if (theirs.length > 1) await db.runAsync("INSERT OR IGNORE INTO published (group_id, key, epoch, at) VALUES (?, 'joined', 0, 0)", g.id);
+      }
+
+      await pullKeys(g, uid);
+      if (g.role === 'organizer' && (r.epoch === 0 || r.needs_rekey)) {
+        await rotate(g, uid);
+        g = (await group(g.id))!;
+      } else {
+        const key = await keyFor(r.id, r.epoch);
+        const meta = key && r.sealed_meta ? openWith<{ name: string; purpose: string }>(key, r.sealed_meta, metaContext(r.id, r.epoch)) : null;
+        const renaming = await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'rekey' AND error IS NULL", g.id);
+        if (meta && !renaming && g.kind !== CONNECTION) await db.runAsync('UPDATE groups SET name = ?, purpose = ? WHERE id = ?', meta.name, meta.purpose, g.id);
+      }
+      const key = await keyFor(r.id, g.epoch);
+      if (!key) continue; // someone in the group will pass it on when their phone connects
+      const have = check(await s.from('group_keys').select('recipient').eq('group_id', r.id).eq('epoch', g.epoch)) as { recipient: string }[];
+      const missing = theirs.filter((m) => m.status === 'active' && !have.some((h) => h.recipient === m.user_id)).map((m) => m.user_id);
+      const wraps = missing.length ? await wrapsFor(r.id, g.epoch, key, uid, missing) : [];
+      if (wraps.length) await call('share_key', { gid: r.id, p_epoch: g.epoch, p_wraps: wraps });
+      await pullMessages(g, uid);
+    }
+  }
+
+  async function readHello(g: LocalGroup, m: RemoteMember) {
+    if (await db.getFirstAsync('SELECT user_id FROM vouches WHERE group_id = ? AND user_id = ? AND mine = 1', g.id, m.user_id)) return;
+    const h = openSealed<{ n: string; p: string }>(me, m.hello!, `rn/hello/v1|${m.user_id}`);
+    const peer = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT * FROM peers WHERE user_id = ?', m.user_id);
+    if (!h || !peer) return;
+    for (const i of await db.getAllAsync<{ secret: string; code: string | null; in_person: number }>('SELECT * FROM invites WHERE group_id = ?', g.id)) {
+      const bySecret = inviteProof(i.secret, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
+      const byCode = !!i.code && inviteProof(i.code, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
+      if (!bySecret && !byCode) continue;
+      await db.runAsync("UPDATE members SET name = ? WHERE group_id = ? AND user_id = ? AND name = ''", String(h.n).slice(0, 60), g.id, m.user_id);
+      // They hold this phone's invitation, with exactly these keys: this phone tells the group so.
+      await vouch(g.id, m.user_id, peer.sign_pub, peer.box_pub, true);
+      if (bySecret && i.in_person) await db.runAsync('UPDATE peers SET verified = 1 WHERE user_id = ?', m.user_id);
+      return;
+    }
+  }
+
+  async function pullKeys(g: LocalGroup, uid: string) {
+    const remote = g.remote_id!;
+    const rows = check(await server().from('group_keys').select('epoch, sender, wrapped').eq('group_id', remote).eq('recipient', uid)) as { epoch: number; sender: string; wrapped: string }[];
+    for (const k of rows) {
+      if (await keyFor(remote, k.epoch)) continue;
+      const sign = await signerOf(k.sender, uid);
+      const key = sign ? unwrapKey(me, sign, { group: remote, epoch: k.epoch, recipient: uid, sender: k.sender }, k.wrapped) : null;
+      if (key) {
+        await saveKey(remote, k.epoch, key);
+        // Messages that arrived before the key are still waiting on the server.
+        await db.runAsync('UPDATE groups SET cursor = 0 WHERE id = ?', g.id);
+      } else if (k.epoch === g.epoch) {
+        // Unusable, for example wrapped for a previous phone: discard it so that another member sends a new one.
+        await server().from('group_keys').delete().eq('group_id', remote).eq('epoch', k.epoch).eq('recipient', uid);
+      }
+    }
+  }
+
+  // --------------------------------------------------------- sync: messages
+  async function pullMessages(g: LocalGroup, uid: string) {
+    const start = (await db.getFirstAsync<{ cursor: number }>('SELECT cursor FROM groups WHERE id = ?', g.id))!.cursor;
+    // Look back a little: a slow write can appear with an earlier number.
+    let from = Math.max(0, start - 50);
+    for (;;) {
+      const rows = check(
+        await server().from('envelopes').select('id, sender, epoch, body, seq, created_at, expires_at').eq('group_id', g.remote_id!).gt('seq', from).order('seq').limit(500),
+      ) as { id: string; sender: string; epoch: number; body: string; seq: number; created_at: string; expires_at: string | null }[];
+      for (const e of rows) {
+        from = e.seq;
+        // Recent news (check-ins, timers, locations: things that expire within a month) is worth passing on to phones with no connection.
+        const sent = Date.parse(e.created_at);
+        if (e.expires_at && sent > now() - CARRY_FOR && Date.parse(e.expires_at) - sent <= CHECKIN_KEPT + DAY) {
+          await keep({ g: g.remote_id!, s: e.sender, i: e.id, e: e.epoch, b: e.body, x: Date.parse(e.expires_at) }, { uploaded: true });
+        }
+        const peer = await db.getFirstAsync<{ blocked: number; new_sign: string | null }>('SELECT * FROM peers WHERE user_id = ?', e.sender);
+        if (peer?.blocked || peer?.new_sign) continue;
+        const [key, sign] = [await keyFor(g.remote_id!, e.epoch), await signerOf(e.sender, uid)];
+        if (!key || !sign) continue;
+        const p = openMessage<Payload>(key, sign, { group: g.remote_id!, epoch: e.epoch, sender: e.sender, id: e.id }, e.body);
+        // One malformed message must not stop the rest from arriving.
+        if (p) await apply(g, e.sender, uid, p).catch(() => {});
+      }
+      if (from > start) await db.runAsync('UPDATE groups SET cursor = ? WHERE id = ?', from, g.id);
+      if (rows.length < 500) return;
+    }
+  }
+
+  async function apply(g: LocalGroup, sender: string, uid: string, p: Payload) {
+    // A wrong clock must not make one person's edits win forever.
+    const at = Math.min(Number(p.at) || 0, now() + 5 * 60_000);
+    const by = sender === uid ? '' : sender;
+    const organizer = !!(await db.getFirstAsync("SELECT user_id FROM members WHERE group_id = ? AND user_id = ? AND role = 'organizer'", g.id, sender));
+    // Newest wins; the same moment is settled by account id, so every phone agrees.
+    const newer = (row: { at: number; by: string } | null) => !row || at > row.at || (at === row.at && sender > (row.by || uid));
+    switch (p.t) {
+      case 'profile': {
+        // Only someone holding the group key can write this, signed with the keys this phone has for them.
+        const peer = by ? await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT sign_pub, box_pub FROM peers WHERE user_id = ?', sender) : null;
+        if (peer && p.box === peer.box_pub) await vouch(g.id, sender, peer.sign_pub, peer.box_pub, false);
+        if (!p.name) return;
+        await db.runAsync('UPDATE members SET name = ?, name_at = ? WHERE group_id = ? AND user_id = ? AND name_at < ?', String(p.name).slice(0, 60), at, g.id, sender, at);
+        if (g.kind === CONNECTION && by) await linkPerson(sender, p.name);
+        return;
+      }
+      case 'vouch': {
+        if (!by || p.user === uid || !isKey(p.user) || !isKey(p.sign) || !isKey(p.box)) return;
+        // A member vouches with the keys they checked. Keys this phone has never seen are taken from them;
+        // different ones are held until the person accepts the change, as with any other change of keys.
+        await pin(p.user, p.sign, p.box);
+        await vouch(g.id, p.user, p.sign, p.box, false);
+        return;
+      }
+      case 'checkin': {
+        if (!['safe', 'help', 'auto'].includes(p.status)) return;
+        const old = await db.getFirstAsync<{ at: number; status: Status }>('SELECT at, status FROM checkins WHERE group_id = ? AND user_id = ?', g.id, sender);
+        if (old && p.status === 'auto' && (old.at >= at || answerHolds(old.status, at - old.at))) return;
+        if (old && p.status !== 'auto' && old.at >= at && !(old.status === 'auto' && answerHolds(p.status, old.at - at))) return;
+        await db.runAsync('INSERT OR REPLACE INTO checkins (group_id, user_id, status, message, at) VALUES (?, ?, ?, ?, ?)', g.id, sender, p.status, String(p.message).slice(0, 500), at);
+        if (by && p.status !== 'auto') {
+          await db.runAsync('UPDATE people SET status = ?, status_at = ? WHERE remote_user = ? AND coalesce(status_at, 0) < ?', p.status, at, sender, at);
+        }
+        return;
+      }
+      case 'rollcall': {
+        if (!organizer) return;
+        const old = await db.getFirstAsync<{ at: number; by: string; group_id: string }>('SELECT at, by, group_id FROM rollcalls WHERE id = ?', p.id);
+        if (!newer(old) || (old && old.group_id !== g.id)) return;
+        await db.runAsync('INSERT OR REPLACE INTO rollcalls (id, group_id, by, started_at, ended, at) VALUES (?, ?, ?, ?, ?, ?)', p.id, g.id, by, Math.min(p.started, now()), p.ended ? 1 : 0, at);
+        return;
+      }
+      case 'assign': {
+        const rc = await db.getFirstAsync('SELECT id FROM rollcalls WHERE id = ? AND group_id = ?', p.rollcall, g.id);
+        const old = await db.getFirstAsync<{ at: number; by: string }>('SELECT at, by FROM assigns WHERE rollcall = ? AND target = ?', p.rollcall, p.target);
+        if (!organizer || !rc || !newer(old)) return;
+        await db.runAsync('INSERT OR REPLACE INTO assigns (rollcall, target, helper, at, by) VALUES (?, ?, ?, ?, ?)', p.rollcall, p.target, p.helper, at, by);
+        return;
+      }
+      case 'paper': {
+        const old = await db.getFirstAsync<{ at: number; by: string; group_id: string }>('SELECT at, by, group_id FROM paper WHERE id = ?', p.id);
+        if (!organizer || !newer(old) || (old && old.group_id !== g.id)) return;
+        await db.runAsync(
+          `INSERT INTO paper (id, group_id, name, phone, buddy, removed, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET name = excluded.name, phone = excluded.phone, buddy = excluded.buddy, removed = excluded.removed, at = excluded.at, by = excluded.by`,
+          p.id, g.id, String(p.name).slice(0, 80), String(p.phone).slice(0, 40), String(p.buddy).slice(0, 80), p.removed ? 1 : 0, at, by,
+        );
+        return;
+      }
+      case 'paperstatus': {
+        const old = await db.getFirstAsync<{ status_at: number; status_by: string }>('SELECT status_at, status_by FROM paper WHERE id = ? AND group_id = ?', p.id, g.id);
+        if (!old || !newer({ at: old.status_at, by: old.status_by }) || !['safe', 'help', 'unknown'].includes(p.status)) return;
+        await db.runAsync('UPDATE paper SET status = ?, status_at = ?, status_by = ? WHERE id = ?', p.status, at, by, p.id);
+        return;
+      }
+      case 'item': {
+        const rule = ITEM_RULES[p.kind];
+        const old = await db.getFirstAsync<{ at: number; by: string; owner: string; group_id: string; kind: string }>('SELECT * FROM items WHERE id = ?', p.id);
+        if (!rule || !newer(old) || (old && (old.group_id !== g.id || old.kind !== p.kind))) return;
+        if (p.kind === 'log' && (old || p.removed)) return;
+        const mine = !old || (old.owner || uid) === sender;
+        // An organizer can take something down, but not put words in someone's mouth.
+        if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
+        const data = p.removed ? {} : (JSON.parse(p.data) as unknown);
+        if (!data || typeof data !== 'object' || Array.isArray(data) || String(p.data).length > 4000) return;
+        await db.runAsync(
+          `INSERT INTO items (id, group_id, kind, data, owner, removed, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET data = excluded.data, removed = excluded.removed, at = excluded.at, by = excluded.by`,
+          p.id, g.id, p.kind, JSON.stringify(data), by, p.removed ? 1 : 0, at, by,
+        );
+        return;
+      }
+      case 'timer':
+        if (!by || !Number.isFinite(p.due)) return;
+        await db.runAsync(
+          `INSERT INTO timers (group_id, user_id, due, note, done, at) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, user_id) DO UPDATE SET due = excluded.due, note = excluded.note, done = excluded.done, at = excluded.at WHERE excluded.at > timers.at`,
+          g.id, sender, Math.min(p.due, at + TIMER_MAX), String(p.note).slice(0, 200), p.done ? 1 : 0, at,
+        );
+        return;
+      case 'seen':
+        // `at` is the time on the timer that arrived, so an old receipt never counts for a new timer.
+        if (by && p.user === uid) await db.runAsync('INSERT OR REPLACE INTO timer_seen (group_id, user_id, at) VALUES (?, ?, ?)', g.id, sender, at);
+        return;
+      case 'location': {
+        if (!by || at < now() - LOCATION_KEPT) return;
+        const real = Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat!) <= 90 && Math.abs(p.lon!) <= 180;
+        if (!real && p.lat !== null) return;
+        await db.runAsync(
+          `INSERT INTO locations (group_id, user_id, lat, lon, exact, at) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, user_id) DO UPDATE SET lat = excluded.lat, lon = excluded.lon, exact = excluded.exact, at = excluded.at WHERE excluded.at > locations.at`,
+          g.id, sender, p.lat, p.lon, p.exact ? 1 : 0, at,
+        );
+        return;
+      }
+      case 'answer': {
+        const on = await db.getFirstAsync('SELECT id FROM groups WHERE id = ? AND household = 1', g.id);
+        if (!on || typeof p.step !== 'string' || typeof p.key !== 'string' || typeof p.value !== 'string') return;
+        if (!shared(p.step) || p.step.length > 100 || p.key.length > 100 || p.value.length > 4000) return;
+        const old = await db.getFirstAsync<{ at: number; by: string }>('SELECT at, by FROM answers WHERE step = ? AND key = ?', p.step, p.key);
+        if (!newer(old)) return;
+        JSON.parse(p.value); // refuse anything the app could not read back
+        await db.runAsync('INSERT OR REPLACE INTO answers (step, key, value, at, by) VALUES (?, ?, ?, ?, ?)', p.step, p.key, p.value, at, by);
+        return;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------- sync: sending
+  async function send(g: LocalGroup, id: string, p: Payload, uid: string, expires: number | null): Promise<boolean> {
+    const key = await keyFor(g.remote_id!, g.epoch);
+    if (!key) return false;
+    const slot = { group: g.remote_id!, epoch: g.epoch, sender: uid, id };
+    const body = sealMessage(key, me, slot, p);
+    const r = await server().from('envelopes').upsert(
+      { group_id: slot.group, sender: uid, id, epoch: slot.epoch, body, expires_at: expires ? new Date(expires).toISOString() : null },
+      { onConflict: 'group_id,sender,id' },
+    );
+    if (!r.error) {
+      if (p.t === 'checkin') await keep({ g: slot.group, s: uid, i: id, e: slot.epoch, b: body, x: expires }, { mine: true, prio: 1, uploaded: true });
+      return true;
+    }
+    if (r.status === 403) return false; // the key has just changed: the next pass uses the new one
+    check(r as Res<unknown>);
+    return false;
+  }
+
+  /** Check-ins go to every group where this person shares their status. */
+  async function flushOutbox(uid: string) {
+    await db.runAsync("UPDATE outbox SET done = 1, via = coalesce(via, 'expired') WHERE done = 0 AND created_at < ?", now() - CHECKIN_FRESH);
+    const waiting = await db.getAllAsync<{ id: number; uid: string | null; kind: string; body: string; created_at: number; delivered: string }>(
+      "SELECT * FROM outbox WHERE done = 0 AND kind IN ('checkin', 'help', 'auto') ORDER BY created_at",
+    );
+    if (!waiting.length) return;
+    const groups = await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE share_status = 1 AND state IN ('active', 'joining', 'pending')");
+    const sent: string[] = [];
+    for (const m of waiting) {
+      const id = m.uid ?? uuid();
+      if (!m.uid) await db.runAsync('UPDATE outbox SET uid = ? WHERE id = ?', id, m.id);
+      const delivered = new Set(JSON.parse(m.delivered) as string[]);
+      const status: Status = m.kind === 'checkin' ? 'safe' : m.kind === 'help' ? 'help' : 'auto';
+      let left = 0;
+      for (const g of groups) {
+        if (delivered.has(g.id)) continue;
+        if (g.state === 'active' && (await send(g, id, { t: 'checkin', status, message: m.body, at: m.created_at }, uid, m.created_at + CHECKIN_KEPT))) {
+          delivered.add(g.id);
+          if (!sent.includes(id)) sent.push(id);
+          await db.runAsync("UPDATE outbox SET delivered = ?, sent_at = coalesce(sent_at, ?), via = 'internet' WHERE id = ?", JSON.stringify([...delivered]), now(), m.id);
+        } else left++;
+      }
+      if (delivered.size && !left) await db.runAsync('UPDATE outbox SET done = 1 WHERE id = ?', m.id);
+    }
+    // Asks for a generic "someone has an update" notification. Never required for delivery.
+    notify(sent);
+  }
+  function notify(envelopes: string[]) {
+    if (envelopes.length) server().functions.invoke('notify', { body: { envelopes } }).then(() => {}, () => {});
+  }
+
+  const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery';
+  /** Sends whatever this phone wrote that a group does not have yet, or has only under an old key. */
+  async function publish(uid: string) {
+    const name = await myName();
+    const nameAt = await setting('myNameAt', 1);
+    const timer = await setting<MyTimer | null>('timer', null);
+    const where = await setting<MyLocation | null>('location', null);
+    for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE state = 'active'")) {
+      const out: [string, Payload, number?][] = [];
+      // Always sent, even without a name: it is how the others know this phone holds the key (see vouch).
+      out.push(['profile|v2', { t: 'profile', name, box: me.boxPub, at: nameAt }]);
+      for (const v of await db.getAllAsync<{ user_id: string; sign_pub: string; box_pub: string }>('SELECT * FROM vouches WHERE group_id = ? AND mine = 1', g.id))
+        out.push([`vouch|${v.user_id}`, { t: 'vouch', user: v.user_id, sign: v.sign_pub, box: v.box_pub, at: 1 }]);
+      for (const r of await db.getAllAsync<{ id: string; started_at: number; ended: number; at: number }>("SELECT * FROM rollcalls WHERE group_id = ? AND by = ''", g.id))
+        out.push([`rollcall|${r.id}`, { t: 'rollcall', id: r.id, started: r.started_at, ended: !!r.ended, at: r.at }]);
+      for (const a of await db.getAllAsync<{ rollcall: string; target: string; helper: string; at: number }>(
+        "SELECT a.* FROM assigns a JOIN rollcalls r ON r.id = a.rollcall WHERE r.group_id = ? AND a.by = ''", g.id))
+        out.push([`assign|${a.rollcall}|${a.target}`, { t: 'assign', rollcall: a.rollcall, target: a.target, helper: a.helper, at: a.at }]);
+      for (const p of await db.getAllAsync<{ id: string; name: string; phone: string; buddy: string; removed: number; at: number; by: string; status: 'safe' | 'help' | 'unknown'; status_at: number; status_by: string }>(
+        'SELECT * FROM paper WHERE group_id = ?', g.id)) {
+        // The private note stays on the phone where it was written.
+        if (!p.by) out.push([`paper|${p.id}`, { t: 'paper', id: p.id, name: p.name, phone: p.phone, buddy: p.buddy, removed: !!p.removed, at: p.at }]);
+        if (!p.status_by && p.status_at) out.push([`paperstatus|${p.id}`, { t: 'paperstatus', id: p.id, status: p.status, at: p.status_at }]);
+      }
+      if (g.household) for (const a of await db.getAllAsync<{ step: string; key: string; value: string; at: number }>("SELECT * FROM answers WHERE by = ''"))
+        if (shared(a.step)) out.push([`answer|${a.step}|${a.key}`, { t: 'answer', step: a.step, key: a.key, value: a.value, at: a.at }]);
+
+      for (const i of await db.getAllAsync<{ id: string; kind: string; data: string; removed: number; at: number }>("SELECT * FROM items WHERE group_id = ? AND by = ''", g.id))
+        out.push([`item|${i.id}`, { t: 'item', id: i.id, kind: i.kind, data: i.data, removed: !!i.removed, at: i.at }]);
+
+      const done = new Map((await db.getAllAsync<{ key: string; epoch: number; at: number }>('SELECT * FROM published WHERE group_id = ?', g.id)).map((r) => [r.key, r]));
+      // A finished timer or a stopped location only goes to a group that had it. Turning sharing off counts as stopping.
+      const latest = (key: string, at: number) => Math.max(at, (done.get(key)?.at ?? 0) + 1);
+      if (timer && !timer.done && g.share_status) out.push(['timer', { t: 'timer', ...timer, at: done.has('timer-off') ? latest('timer', timer.at) : timer.at }, timer.due + CHECKIN_KEPT]);
+      else if (timer && done.has('timer') && !done.has('timer-off')) out.push(['timer', { t: 'timer', ...timer, done: true, at: latest('timer', timer.at) }, now() + CHECKIN_KEPT]);
+      for (const x of await db.getAllAsync<{ user_id: string; at: number }>('SELECT user_id, at FROM timers WHERE group_id = ? AND done = 0 AND due > ?', g.id, now() - DAY))
+        out.push([`seen|${x.user_id}`, { t: 'seen', user: x.user_id, at: x.at }, now() + CHECKIN_KEPT]);
+      if (where && where.lat !== null && where.lon !== null && g.share_location && where.at > now() - LOCATION_KEPT) {
+        const exact = g.share_location === 2;
+        out.push(['location', { t: 'location', lat: exact ? where.lat : rough(where.lat), lon: exact ? where.lon : rough(where.lon), exact, at: done.has('location-off') ? latest('location', where.at) : where.at }, where.at + LOCATION_KEPT]);
+      } else if (where && done.has('location') && !done.has('location-off')) {
+        out.push(['location', { t: 'location', lat: null, lon: null, exact: false, at: latest('location', where.at) }, now() + LOCATION_KEPT]);
+      }
+      for (const [key, p, expires] of out) {
+        const d = done.get(key);
+        if (d && d.epoch === g.epoch && d.at >= p.at) continue;
+        const id = recordId(me, g.remote_id!, p.t === 'timer' ? `timer|${timer!.id}` : key);
+        if (!(await send(g, id, p, uid, expires ?? null))) break;
+        await db.runAsync('INSERT OR REPLACE INTO published (group_id, key, epoch, at) VALUES (?, ?, ?, ?)', g.id, key, g.epoch, p.at);
+        if (p.t === 'timer' || p.t === 'location') {
+          // Remember that the last word was "stopped", so it is said once.
+          if (p.t === 'timer' ? p.done : p.lat === null) await db.runAsync('INSERT OR REPLACE INTO published (group_id, key, epoch, at) VALUES (?, ?, 0, ?)', g.id, `${key}-off`, p.at);
+          else await db.runAsync('DELETE FROM published WHERE group_id = ? AND key = ?', g.id, `${key}-off`);
+        }
+        if ((p.t === 'rollcall' && !p.ended && !d) || (p.t === 'timer' && !p.done)
+          || (p.t === 'item' && !p.removed && !d && (p.kind === 'notice' || p.kind === 'drill'))) notify([id]);
+      }
+      // Stopped sharing the plan: take this phone's answers back.
+      if (!g.household) for (const key of done.keys()) if (key.startsWith('answer|')) {
+        check(await server().from('envelopes').delete().eq('group_id', g.remote_id!).eq('sender', uid).eq('id', recordId(me, g.remote_id!, key)));
+        await db.runAsync('DELETE FROM published WHERE group_id = ? AND key = ?', g.id, key);
+      }
+    }
+  }
+
+  // ------------------------------------------------------- phone to phone
+  // The same sealed envelopes the server holds, carried by phones (docs/phone-to-phone.md).
+
+  /** Holds an envelope to pass on. Returns false when it was already here or is not worth keeping. */
+  async function keep(c: Carried, o: { mine?: boolean; prio?: number; uploaded?: boolean } = {}): Promise<boolean> {
+    if (c.x !== null && c.x < now()) return false;
+    const digest = envelopeDigest(c.g, c.s, c.i, c.e, c.b);
+    const r = await db.runAsync(
+      `INSERT OR IGNORE INTO relay (digest, group_id, sender, id, epoch, body, expires_at, at, prio, mine, uploaded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      digest, c.g, c.s, c.i, c.e, c.b, c.x, now(), o.prio ?? 0, o.mine ? 1 : 0, o.uploaded ? 1 : 0,
+    );
+    if (o.uploaded && !r.changes) await db.runAsync('UPDATE relay SET uploaded = 1 WHERE digest = ?', digest);
+    return r.changes > 0;
+  }
+  /** Drops what has expired or is too old, then the oldest of what this phone only carries for others, to stay within the limits. */
+  async function trimRelay() {
+    await db.runAsync('DELETE FROM relay WHERE (expires_at IS NOT NULL AND expires_at < ?) OR at < ?', now(), now() - CARRY_FOR);
+    const mineGroups = "SELECT remote_id FROM groups WHERE remote_id IS NOT NULL AND state != 'left'";
+    for (;;) {
+      const t = await db.getFirstAsync<{ n: number; size: number }>('SELECT count(*) AS n, coalesce(sum(length(body)), 0) AS size FROM relay');
+      if (!t || (t.n <= CARRY_COUNT && t.size <= CARRY_BYTES)) return;
+      const r = await db.runAsync(
+        `DELETE FROM relay WHERE digest IN (SELECT digest FROM relay ORDER BY mine DESC, group_id IN (${mineGroups}), prio, at LIMIT ?)`,
+        Math.max(1, Math.ceil(t.n / 20)),
+      );
+      if (!r.changes) return;
+    }
+  }
+
+  /** Seals waiting check-ins for phones nearby. Works with no connection; the server later gets the same message, once. */
+  async function relayOutbox() {
+    const uid = await myUser();
+    if (!uid) return; // never online, so no group could have a key yet
+    const waiting = await db.getAllAsync<{ id: number; uid: string | null; kind: string; body: string; created_at: number }>(
+      "SELECT * FROM outbox WHERE done = 0 AND kind IN ('checkin', 'help', 'auto') AND created_at > ?", now() - CHECKIN_FRESH,
+    );
+    const groups = await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE share_status = 1 AND state = 'active' AND remote_id IS NOT NULL");
+    for (const m of waiting) {
+      const id = m.uid ?? uuid();
+      if (!m.uid) await db.runAsync('UPDATE outbox SET uid = ? WHERE id = ?', id, m.id);
+      const status: Status = m.kind === 'checkin' ? 'safe' : m.kind === 'help' ? 'help' : 'auto';
+      for (const g of groups) {
+        if (await db.getFirstAsync('SELECT digest FROM relay WHERE group_id = ? AND sender = ? AND id = ?', g.remote_id, uid, id)) continue;
+        const key = await keyFor(g.remote_id!, g.epoch);
+        if (!key) continue;
+        const slot = { group: g.remote_id!, epoch: g.epoch, sender: uid, id };
+        const body = sealMessage(key, me, slot, { t: 'checkin', status, message: m.body, at: m.created_at } satisfies Payload);
+        await keep({ g: slot.group, s: uid, i: id, e: g.epoch, b: body, x: m.created_at + CHECKIN_KEPT }, { mine: true, prio: 1 });
+      }
+    }
+  }
+
+  /** Step 1 of an exchange: what this phone holds. */
+  async function relayOffer(): Promise<RelayOffer> {
+    await relayOutbox();
+    await trimRelay();
+    const salt = toB64(randomBytes(16));
+    const rows = await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay');
+    return { v: 1, salt, have: rows.map((r) => relayTag(salt, r.digest)) };
+  }
+  /** Step 2: of what the other phone holds, the tags this phone lacks. */
+  async function relayWant(offer: RelayOffer): Promise<string[]> {
+    if (offer?.v !== 1 || typeof offer.salt !== 'string' || !Array.isArray(offer.have)) return [];
+    const mine = new Set((await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay')).map((r) => relayTag(offer.salt, r.digest)));
+    return offer.have.filter((t) => typeof t === 'string' && !mine.has(t)).slice(0, 500);
+  }
+  /** Step 3: the envelopes the other phone asked for, check-ins first, within a size budget. */
+  async function relayGive(salt: string, want: string[], maxBytes = 200_000): Promise<Carried[]> {
+    const asked = new Set(want);
+    const out: Carried[] = [];
+    let size = 0;
+    for (const r of await db.getAllAsync<{ digest: string; group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+      'SELECT * FROM relay ORDER BY prio DESC, at DESC')) {
+      if (!asked.has(relayTag(salt, r.digest))) continue;
+      if (size + r.body.length > maxBytes) break;
+      size += r.body.length;
+      out.push({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at });
+    }
+    return out;
+  }
+  /** Step 4: takes in envelopes from another phone, opens those for this phone's groups, and keeps the rest to pass on. */
+  async function relayTake(items: Carried[], o: { carry?: boolean } = {}): Promise<{ opened: number; kept: number }> {
+    const uid = await myUser();
+    // Scanning someone's code on purpose is agreeing to carry it.
+    const carry = o.carry ?? (await setting('carryForOthers', false));
+    let opened = 0;
+    let kept = 0;
+    for (const c of Array.isArray(items) ? items.slice(0, 500) : []) {
+      if (!c || !UUID.test(String(c.g)) || !UUID.test(String(c.s)) || !UUID.test(String(c.i))) continue;
+      if (!Number.isInteger(c.e) || c.e < 1 || typeof c.b !== 'string' || c.b.length > 24000) continue;
+      if (c.x !== null && (!Number.isFinite(c.x) || c.x < now())) continue;
+      const g = await db.getFirstAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id = ? AND state = 'active'", c.g);
+      if (!g && !carry) continue;
+      const isNew = await keep(c);
+      if (isNew) kept++;
+      if (!g || !isNew || c.s === uid) continue;
+      const peer = await db.getFirstAsync<{ blocked: number; new_sign: string | null }>('SELECT blocked, new_sign FROM peers WHERE user_id = ?', c.s);
+      if (peer?.blocked || peer?.new_sign) continue;
+      const [key, sign] = [await keyFor(c.g, c.e), await signerOf(c.s, uid)];
+      if (!key || !sign) continue;
+      const p = openMessage<Payload>(key, sign, { group: c.g, epoch: c.e, sender: c.s, id: c.i }, c.b);
+      if (!p) continue;
+      if (p.t === 'checkin') await db.runAsync('UPDATE relay SET prio = 1 WHERE digest = ?', envelopeDigest(c.g, c.s, c.i, c.e, c.b));
+      await apply(g, c.s, uid, p).catch(() => {});
+      opened++;
+    }
+    if (kept) {
+      await trimRelay();
+      refreshed();
+      changed(); // hand them in at the next connection
+    }
+    return { opened, kept };
+  }
+  /** For a QR code: this phone's own waiting check-ins first, then other calls for help, within `maxChars`. */
+  async function relayPack(maxChars = 2000): Promise<Carried[]> {
+    await relayOutbox();
+    const out: Carried[] = [];
+    let size = 0;
+    for (const r of await db.getAllAsync<{ group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+      'SELECT * FROM relay WHERE prio = 1 AND (expires_at IS NULL OR expires_at > ?) ORDER BY mine DESC, at DESC', now())) {
+      if (size + r.body.length + 120 > maxChars) continue;
+      size += r.body.length + 120;
+      out.push({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at });
+    }
+    return out;
+  }
+
+  /** Hands in what other phones gave this one, so people online hear it too. */
+  async function uploadRelay() {
+    for (;;) {
+      const rows = await db.getAllAsync<{ digest: string; group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+        'SELECT * FROM relay WHERE uploaded = 0 ORDER BY prio DESC, at LIMIT 100');
+      if (!rows.length) return;
+      await call('relay_envelopes', { p: rows.map((r) => ({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at })) });
+      for (const r of rows) await db.runAsync('UPDATE relay SET uploaded = 1 WHERE digest = ?', r.digest);
+      if (rows.length < 100) return;
+    }
+  }
+
+  let running: Promise<boolean> | null = null;
+  let again = false;
+  async function pass(): Promise<boolean> {
+    if (!sb || !online()) return false;
+    // Someone who has not joined, shared or connected anything never touches the server.
+    const needed = await db.getFirstAsync("SELECT 1 FROM ops WHERE error IS NULL UNION SELECT 1 FROM groups WHERE remote_id IS NOT NULL AND state != 'left' UNION SELECT 1 FROM settings WHERE key = 'account' UNION SELECT 1 FROM relay WHERE uploaded = 0");
+    if (!needed) return true;
+    await db.runAsync('DELETE FROM locations WHERE at < ?', now() - LOCATION_KEPT);
+    try {
+      const uid = await ensureUser();
+      await runOps(uid);
+      await uploadRelay();
+      await flushOutbox(uid); // first, with the key we have: a check-in should not wait for everything else
+      await pullGroups(uid);
+      await flushOutbox(uid);
+      await publish(uid);
+      await saveSetting('lastSync', now());
+      return true;
+    } catch (e) {
+      await saveSetting('lastSyncError', (e as Error).message);
+      return false;
+    } finally {
+      refreshed();
+    }
+  }
+  function sync(): Promise<boolean> {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      let ok = false;
+      do {
+        again = false;
+        ok = await pass();
+      } while (again);
+      return ok;
+    })().finally(() => {
+      running = null;
+    });
+    return running;
+  }
+
+  return {
+    me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
+    approve, makeOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, startTimer, endTimer, setLocation, shareLocation,
+    relayOffer, relayWant, relayGive, relayTake, relayPack,
+  };
+}
+export type Engine = ReturnType<typeof createEngine>;
+
+/** Envelopes as the text of a QR code. Short field names keep it small. */
+const RELAY_PREFIX = 'rn-relay:1:';
+export const encodeCarried = (items: Carried[]) => RELAY_PREFIX + JSON.stringify(items.map((c) => [c.g, c.s, c.i, c.e, c.b, c.x]));
+/** null when the text is not one of ours. */
+export function decodeCarried(text: string): Carried[] | null {
+  if (!text.startsWith(RELAY_PREFIX)) return null;
+  try {
+    const a = JSON.parse(text.slice(RELAY_PREFIX.length)) as unknown[];
+    if (!Array.isArray(a)) return null;
+    return a.filter(Array.isArray).map(([g, s, i, e, b, x]) => ({ g, s, i, e, b, x: x ?? null }) as Carried);
+  } catch {
+    return null;
+  }
+}

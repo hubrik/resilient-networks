@@ -1,0 +1,51 @@
+// Official alerts on the home screen: only what is active, with a way in.
+import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Pressable, Text, View } from 'react-native';
+import { getSetting, setSetting, useQuery } from '../db';
+import { useAlerts } from '../lib/alerts';
+import { enqueue } from '../lib/outbox';
+import { useTheme } from '../lib/theme';
+import { Button, Card, P } from './ui';
+
+export function AlertsCard() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const { alerts, sources } = useAlerts();
+  const answered = useQuery((d) => getSetting<string[]>(d, 'alertAnswered', []), []);
+  if (!sources.length) return null;
+  const top = alerts[0];
+  const unsure = sources.some((s) => s.failed || !s.at);
+  if (!top) {
+    return (
+      <Pressable onPress={() => router.push('/alerts')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginVertical: -8 }}>
+        <P mute size={14}>{unsure ? 'Official alerts could not be checked. Tap for details.' : 'No active official alerts found. Tap for details.'}</P>
+      </Pressable>
+    );
+  }
+  // Ask once per evacuation order or alert that covers where this phone is.
+  const ask = alerts.find((a) => a.here && a.id.startsWith('evac:') && !answered.includes(a.id));
+  const answer = (kind: 'checkin' | 'help') => {
+    void enqueue(db, kind, kind === 'checkin' ? "I'm safe." : 'I need help.');
+    void setSetting(db, 'alertAnswered', [...answered, ask!.id].slice(-50));
+  };
+  const red = top.level === 'order' || (top.here && top.level === 'alert');
+  return (
+    <Card style={{ borderWidth: 2, borderColor: red ? t.red : t.fire }}>
+      <Pressable onPress={() => router.push('/alerts')} accessibilityRole="button" style={{ gap: 4 }}>
+        <Text style={{ color: red ? t.redText : t.fireText, fontWeight: '800' }}>{top.here ? 'Official alert where you are' : 'Official alert in your region'}</Text>
+        <Text style={{ color: t.ink, fontWeight: '800', fontSize: 18 }}>{top.title}</Text>
+        <P mute size={14}>{top.agency}{alerts.length > 1 ? ` · ${alerts.length - 1} more` : ''} · Tap to read</P>
+      </Pressable>
+      {ask && (
+        <>
+          <P>Are you okay? Your answer goes to every group you share your status with.</P>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button label="I'm safe" color={t.safe} style={{ flex: 1 }} onPress={() => answer('checkin')} />
+            <Button label="I need help" color={t.red} style={{ flex: 1 }} onPress={() => answer('help')} />
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}

@@ -1,75 +1,63 @@
-// My people: the personal resilience network. Check-ins happen automatically.
+// People: my network, my groups, and settings about them.
+import { router, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { LockGate, unlock } from '../components/LockGate';
+import { Row, Toggle } from '../components/Page';
+import { LateCard } from '../components/LateCard';
 import { PersonRow } from '../components/PersonRow';
+import { RollcallPrompt } from '../components/RollcallPrompt';
 import { Button, Card, Chip, Field, H, P, Screen } from '../components/ui';
-import { router } from 'expo-router';
 import { ORGANIZE } from '../content/organize';
-import { progress } from '../content/steps';
 import { CIRCLES, type Circle } from '../content/recover';
-import { GROUP_KINDS, addGroup, addPerson, getAnswers, getGroups, getPeople, getSetting, removePerson, setSetting, useQuery } from '../db';
+import { progress } from '../content/steps';
+import { GROUP_KINDS, addGroup, getAnswers, getGroups, getPeople, getSetting, setSetting, useQuery, type Group } from '../db';
+import { confirmOwner } from '../lib/account';
+import { disablePush, enablePush, pushPossible, type PushState } from '../lib/push';
+import { enableReminders, remindersPossible } from '../lib/reminders';
+import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
-import { joinGroup, setDisplayName, syncConfigured } from '../lib/sync';
 
 export default function People() {
+  return (
+    <Screen>
+      <RollcallPrompt />
+      <LateCard />
+      <LockGate><Network /></LockGate>
+    </Screen>
+  );
+}
+
+const STATE: Record<Group['state'], string> = {
+  local: 'only on this phone', joining: 'joining when connected', pending: 'waiting for an organizer', active: 'shared', left: 'no longer a member',
+};
+const PUSH: Record<PushState, string> = {
+  on: '', later: 'On. This finishes when you have a connection.', unavailable: 'Notifications are not available in this version of the app.',
+  denied: "Notifications are turned off in your phone's settings for this app.",
+};
+
+function Network() {
   const db = useSQLiteContext();
   const t = useTheme();
+  const engine = useEngine();
   const people = useQuery(getPeople, []);
-  const answers = useQuery(getAnswers, {});
-  const orgDone = ORGANIZE.filter((s) => progress(s, answers).complete).length;
-  const auto = useQuery((d) => getSetting(d, 'autoCheckin', true), true);
-  const [name, setName] = useState('');
-  const [role, setRole] = useState('');
-  const [circle, setCircle] = useState<Circle>('family');
-  const [checkOn, setCheckOn] = useState(false);
-  const [noPhone, setNoPhone] = useState(false);
   const groups = useQuery(getGroups, []);
-  const lowPower = useQuery((d) => getSetting(d, 'lowPower', false), false);
-  const voice = useQuery((d) => getSetting(d, 'voice', false), false);
-  const [gName, setGName] = useState('');
-  const [gKind, setGKind] = useState<string>('Family');
-  const [code, setCode] = useState('');
-  const [myName, setMyName] = useState('');
-  const [joinMsg, setJoinMsg] = useState('');
-  const join = async () => {
-    try {
-      if (myName.trim()) await setDisplayName(myName.trim());
-      await joinGroup(db, code.trim());
-      setJoinMsg('Joined. Your check-ins will now reach this group.');
-      setCode('');
-    } catch (e) {
-      setJoinMsg((e as Error).message);
-    }
-  };
-  const newGroup = async () => {
-    if (!gName.trim()) return;
-    const id = await addGroup(db, gName.trim(), gKind);
-    setGName('');
-    router.push(`/group/${id}`);
-  };
-
-  const add = async () => {
-    if (!name.trim()) return;
-    await addPerson(db, { name: name.trim(), role: role.trim(), circle, iCheckOn: checkOn, noPhone });
-    setName('');
-    setRole('');
-    setCheckOn(false);
-    setNoPhone(false);
+  const answers = useQuery(getAnswers, {});
+  const set = useQuery(async (d) => ({
+    auto: await getSetting(d, 'autoCheckin', true), lowPower: await getSetting(d, 'lowPower', false), voice: await getSetting(d, 'voice', false),
+    lock: await getSetting(d, 'appLock', false), push: await getSetting(d, 'push', false), hood: await getSetting(d, 'neighbourhood', ''),
+    remind: await getSetting(d, 'reminders', false), seasonal: await getSetting(d, 'seasonal', true),
+  }), { remind: false, seasonal: true, auto: true, lowPower: false, voice: false, lock: false, push: false, hood: '' });
+  const [note, setNote] = useState('');
+  const orgDone = ORGANIZE.filter((s) => progress(s, answers).complete).length;
+  const setPush = async (on: boolean) => {
+    if (!on) return disablePush(db).catch(() => {});
+    setNote(engine ? PUSH[await enablePush(db, engine.ensureUser).catch(() => 'later' as const)] : PUSH.unavailable);
   };
 
   return (
-    <Screen>
-      <View style={{ backgroundColor: t.lake, borderRadius: 16, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>Automatic check-in</Text>
-          <Text style={{ color: '#d7e6f0', fontSize: 14 }}>
-            When you press Emergency, your people are told where you are and how you're doing. Nothing to type.
-          </Text>
-        </View>
-        <Switch value={auto} onValueChange={(v) => setSetting(db, 'autoCheckin', v)} accessibilityLabel="Automatic check-in" />
-      </View>
-
+    <>
       <H>My people</H>
       {people.length === 0 && <P mute>Add the people you'd want to reach in an emergency: household, family, your out-of-area contact, neighbours, and local places like a muster point.</P>}
       {(Object.keys(CIRCLES) as Circle[]).map((c) => {
@@ -78,54 +66,25 @@ export default function People() {
         return (
           <View key={c} style={{ gap: 6 }}>
             <P mute size={13}>{CIRCLES[c]}</P>
-            {list.map((p) => <PersonRow key={p.id} p={p} onLongPress={() => removePerson(db, p.id)} />)}
+            {list.map((p) => <PersonRow key={p.id} p={p} onPress={() => router.push(`/person/${p.id}`)} />)}
           </View>
         );
       })}
+      <Button label="Add from my contacts" color={t.fire} onPress={() => router.push('/person/new?pick=1')} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label="Add by hand" ghost style={{ flex: 1 }} onPress={() => router.push('/person/new')} />
+        <Button label="Connect phones" ghost style={{ flex: 1 }} onPress={() => router.push('/connect')} />
+      </View>
 
-      <Card style={{ gap: 10 }}>
-        <H size={17}>Add someone</H>
-        <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Jordan" />
-        <Field label="How you know them" value={role} onChangeText={setRole} placeholder="e.g. Neighbour, 2 doors down" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {(Object.keys(CIRCLES) as Circle[]).map((c) => <Chip key={c} label={CIRCLES[c]} on={circle === c} onPress={() => setCircle(c)} />)}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip label="I'll check on them" on={checkOn} onPress={() => setCheckOn(!checkOn)} />
-          <Chip label="No smartphone" on={noPhone} onPress={() => setNoPhone(!noPhone)} />
-        </View>
-        <Button label="Add" onPress={add} />
-      </Card>
-
-      <H>Your groups</H>
-      <P mute size={14}>Any size: your family, extended family, your street, Heddlestone, all the way up to a city or region. You choose what each group can see.</P>
+      <H>My groups</H>
+      <P mute size={14}>Any size: your household, your street, Heddlestone, all the way up to a city or region. You choose what each group can see.</P>
       {groups.map((g) => (
         <Pressable key={g.id} onPress={() => router.push(`/group/${g.id}`)} accessibilityRole="button">
-          <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: t.ink }}>{g.name}</Text>
-              <P mute size={13}>{g.kind} · {g.members} people</P>
-            </View>
-            <Text style={{ color: t.fire, fontWeight: '700' }}>Open</Text>
-          </Card>
+          <Row title={g.name} detail={`${g.kind} · ${STATE[g.state]}`} right={<Text style={{ color: t.fireText, fontWeight: '700' }}>Open</Text>} />
         </Pressable>
       ))}
-      <Card style={{ gap: 10 }}>
-        <Field label="New group name" value={gName} onChangeText={setGName} placeholder="e.g. Heddlestone" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {GROUP_KINDS.map((k) => <Chip key={k} label={k} on={gKind === k} onPress={() => setGKind(k)} />)}
-        </View>
-        <Button label="Create group" onPress={newGroup} />
-      </Card>
-      {syncConfigured() && (
-        <Card style={{ gap: 10 }}>
-          <H size={17}>Join a group</H>
-          <Field label="Your name, as the group will see it" value={myName} onChangeText={setMyName} placeholder="e.g. Rik" />
-          <Field label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="e.g. 7F3A9C" />
-          <Button label="Join" onPress={join} />
-          {!!joinMsg && <P mute size={13}>{joinMsg}</P>}
-        </Card>
-      )}
+      <Button label="Join a group" onPress={() => router.push('/join')} />
+      <NewGroup hood={set.hood} />
       <Button label="Practice a scenario together" color={t.lake2} onPress={() => router.push('/practice')} />
 
       <View style={{ backgroundColor: t.fire, borderRadius: 20, padding: 16, gap: 6 }}>
@@ -153,27 +112,46 @@ export default function People() {
       })}
 
       <H>Settings</H>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: t.ink }}>Battery saver</Text>
-          <P mute size={13}>Black screens and no animation in an emergency, to make your battery last.</P>
-        </View>
-        <Switch value={lowPower} onValueChange={(v) => setSetting(db, 'lowPower', v)} accessibilityLabel="Battery saver" />
-      </Card>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: t.ink }}>Voice guidance</Text>
-          <P mute size={13}>Read every emergency screen out loud, hands-free.</P>
-        </View>
-        <Switch value={voice} onValueChange={(v) => setSetting(db, 'voice', v)} accessibilityLabel="Voice guidance" />
-      </Card>
+      {([['/sharing', "What I'm sharing"], ['/account', 'Account, backup and new phone'], ['/privacy', 'Privacy']] as [Href, string][]).map(([href, label]) => (
+        <Button key={label} label={label} ghost onPress={() => router.push(href)} />
+      ))}
+      <Toggle label="Automatic check-in" hint="When you open Emergency, your groups and connected people see that you did, and when." value={set.auto} onChange={(v) => setSetting(db, 'autoCheckin', v)} />
+      {pushPossible && <Toggle label="Notifications" hint="When someone checks in, needs help or starts a roll call. The alert never says who or what." value={set.push} onChange={setPush} />}
+      {remindersPossible && <Toggle label="Reminders" hint="Your timed check-ins, someone who is late to check in, meetings, and things in your kit that expire. Set by this phone, so they work offline." value={set.remind} onChange={async (v) => {
+        if (!v) return setSetting(db, 'reminders', false);
+        if (!(await enableReminders(db).catch(() => false))) setNote(PUSH.denied);
+      }} />}
+      {remindersPossible && set.remind && <Toggle label="Seasonal check-ups" hint="Four a year: spring, wildfire season, before winter, and a privacy check in January." value={set.seasonal} onChange={(v) => setSetting(db, 'seasonal', v)} />}
+      {!!note && <P mute size={14}>{note}</P>}
+      <Toggle label="App lock" hint="Face, fingerprint or passcode to open your people and records. Emergency never asks, and still shows your people's names and status." value={set.lock} onChange={async (v) => {
+        if (!(await confirmOwner(v ? 'Turn on app lock' : 'Turn off app lock'))) return;
+        unlock();
+        await setSetting(db, 'appLock', v);
+      }} />
+      <Toggle label="Battery saver" hint="Black screens in an emergency and fewer updates, to make your battery last." value={set.lowPower} onChange={(v) => setSetting(db, 'lowPower', v)} />
+      <Toggle label="Voice guidance" hint="Read every emergency screen out loud, hands-free." value={set.voice} onChange={(v) => setSetting(db, 'voice', v)} />
+    </>
+  );
+}
 
-      <Card>
-        <H size={17}>Be someone's buddy</H>
-        <P mute size={14}>
-          Some people nearby are new to the area or live alone and have no local network. When your community joins, you'll be able to offer to be their check-in buddy here.
-        </P>
-      </Card>
-    </Screen>
+/** Its own component, so typing redraws only this. */
+function NewGroup({ hood }: { hood: string }) {
+  const db = useSQLiteContext();
+  const [gName, setGName] = useState('');
+  const [gKind, setGKind] = useState<string>('Family');
+  const newGroup = async () => {
+    if (!gName.trim()) return;
+    const id = await addGroup(db, gName.trim(), gKind);
+    setGName('');
+    router.push(`/group/${id}`);
+  };
+  return (
+    <Card style={{ gap: 10 }}>
+      <Field label="Or start one" value={gName} onChangeText={setGName} placeholder={`e.g. ${hood || 'Our street'}`} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {GROUP_KINDS.map((k) => <Chip key={k} label={k} on={gKind === k} onPress={() => setGKind(k)} />)}
+      </View>
+      <Button label="Create group" onPress={newGroup} />
+    </Card>
   );
 }

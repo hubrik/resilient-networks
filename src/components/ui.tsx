@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, usePathname } from 'expo-router';
 import { useNetworkState } from 'expo-network';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Help, Link } from '../content/steps';
@@ -19,16 +19,16 @@ export function Header({ title }: { title?: string }) {
   return (
     <View style={[styles.header, { backgroundColor: t.lake }]}>
       {title ? (
-        <Text style={styles.headerTitle}>{title}</Text>
+        <Text maxFontSizeMultiplier={1.5} style={styles.headerTitle}>{title}</Text>
       ) : (
         <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="Resilient Networks">
           <Logo size={48} />
-          <Text style={styles.brandText} numberOfLines={1}>Resilient Networks</Text>
+          <Text style={styles.brandText} numberOfLines={1} maxFontSizeMultiplier={1.3}>Resilient Networks</Text>
         </View>
       )}
-      <View style={styles.pill} accessibilityLabel={online ? 'Online' : 'Offline, everything still works'}>
+      <View style={styles.pill} accessible accessibilityLabel={online ? 'Online' : 'Offline, everything still works'}>
         <View style={[styles.dot, { backgroundColor: online ? '#4ade80' : '#fbbf24' }]} />
-        <Text style={styles.pillText}>{online ? 'Online' : 'Offline'}</Text>
+        <Text style={styles.pillText} maxFontSizeMultiplier={1.3}>{online ? 'Online' : 'Offline'}</Text>
       </View>
     </View>
   );
@@ -60,7 +60,7 @@ export function BottomBar() {
               >
                 <Ionicons name="warning" size={30} color="#fff" />
               </Pressable>
-              <Text numberOfLines={1} style={[styles.tabText, { color: t.red }]}>Emergency</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.tabText, { color: t.redText }]}>Emergency</Text>
             </View>
           );
         }
@@ -74,8 +74,8 @@ export function BottomBar() {
             accessibilityState={{ selected: on }}
             style={styles.tab}
           >
-            <Ionicons name={on ? tab.on : tab.icon} size={24} color={on ? t.fire : t.mute} />
-            <Text numberOfLines={1} style={[styles.tabText, { color: on ? t.fire : t.mute }]}>{tab.label}</Text>
+            <Ionicons name={on ? tab.on : tab.icon} size={24} color={on ? t.fireText : t.mute} />
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.tabText, { color: on ? t.fireText : t.mute }]}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -83,12 +83,15 @@ export function BottomBar() {
   );
 }
 
+/** Keeps fields and buttons above the keyboard, and lets a drag put it away. */
+export const KEYBOARD = { keyboardShouldPersistTaps: 'handled', keyboardDismissMode: 'on-drag', automaticallyAdjustKeyboardInsets: true } as const;
+
 export function Screen({ title, children }: { title?: string; children: ReactNode }) {
   const t = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }} edges={['top']}>
       <Header title={title} />
-      <ScrollView style={{ flex: 1, backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1, backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} {...KEYBOARD}>
         {children}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.card }}>
@@ -98,16 +101,17 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
   );
 }
 
-export function H({ children, size = 20 }: { children: ReactNode; size?: number }) {
+/** `max` limits how far a title grows with the phone's text size, where it must share a bar with a button. */
+export function H({ children, size = 20, max }: { children: ReactNode; size?: number; max?: number }) {
   const t = useTheme();
-  return <Text style={{ fontSize: size, fontWeight: '800', color: t.ink }}>{children}</Text>;
+  return <Text accessibilityRole="header" maxFontSizeMultiplier={max} style={{ fontSize: size, fontWeight: '800', color: t.ink }}>{children}</Text>;
 }
 export function P({ children, mute, size = 16 }: { children: ReactNode; mute?: boolean; size?: number }) {
   const t = useTheme();
   return <Text style={{ fontSize: size, lineHeight: size * 1.4, color: mute ? t.mute : t.ink }}>{children}</Text>;
 }
 
-export function Button({ label, onPress, color, ghost, style }: { label: string; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
+export function Button({ label, onPress, color, ghost, style, max }: { max?: number; label: string; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
   const t = useTheme();
   return (
     <Pressable
@@ -120,7 +124,7 @@ export function Button({ label, onPress, color, ghost, style }: { label: string;
         style,
       ]}
     >
-      <Text style={[styles.btnText, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={max} style={[styles.btnText, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -158,10 +162,10 @@ export function LinkButton({ link }: { link: Link }) {
       <Pressable
         onPress={() => Linking.openURL(link.url).catch(() => {})}
         accessibilityRole="link"
-        style={({ pressed }) => [styles.link, { borderColor: t.lake, opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.link, { borderColor: t.lakeText, opacity: pressed ? 0.7 : 1 }]}
       >
-        <Ionicons name="open-outline" size={18} color={t.lake} />
-        <Text style={{ color: t.lake, fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{link.label}</Text>
+        <Ionicons name="open-outline" size={18} color={t.lakeText} />
+        <Text style={{ color: t.lakeText, fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{link.label}</Text>
       </Pressable>
       {!online && <P mute size={13}>This page needs internet. It will open when you are back online.</P>}
     </View>
@@ -185,11 +189,11 @@ export function WithHelp({ help, label, children }: { help: Help; label: string;
           hitSlop={6}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={28} color={t.lake} />
+          <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={28} color={t.lakeText} />
         </Pressable>
       </View>
       {open && (
-        <View style={{ borderLeftWidth: 3, borderColor: t.lake, paddingLeft: 12, paddingVertical: 4, gap: 10, marginRight: 48 }}>
+        <View style={{ borderLeftWidth: 3, borderColor: t.lakeText, paddingLeft: 12, paddingVertical: 4, gap: 10, marginRight: 48 }}>
           {help.info && <P size={15}>{help.info}</P>}
           {help.link && <LinkButton link={help.link} />}
         </View>
@@ -198,13 +202,33 @@ export function WithHelp({ help, label, children }: { help: Help; label: string;
   );
 }
 
-export function Field(props: TextInputProps & { label: string }) {
+/**
+ * The phone's own text field keeps the text while someone types. Sending each
+ * keystroke back to it (a "controlled" field) loses letters when typing fast.
+ * It is set again only when the value changes from outside: a picked contact,
+ * or a cleared form.
+ */
+export function Field({ value, defaultValue, onChangeText, ...props }: TextInputProps & { label: string }) {
   const t = useTheme();
+  const typed = useRef(value);
+  const [set, setSet] = useState({ text: value ?? defaultValue, n: 0 });
+  useEffect(() => {
+    if (value === undefined || value === typed.current) return;
+    typed.current = value;
+    setSet((s) => ({ text: value, n: s.n + 1 }));
+  }, [value]);
   return (
     <View style={{ gap: 4 }}>
       <Text style={{ fontWeight: '700', color: t.ink }}>{props.label}</Text>
       <TextInput
         placeholderTextColor={t.mute}
+        accessibilityLabel={props.label}
+        key={set.n}
+        defaultValue={set.text}
+        onChangeText={(x) => {
+          typed.current = x;
+          onChangeText?.(x);
+        }}
         {...props}
         style={[{ fontSize: 16, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg, color: t.ink }, props.style]}
       />
@@ -219,7 +243,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={[styles.chip, { borderColor: on ? t.lake : t.line, backgroundColor: on ? t.lake : t.bg }]}
+      style={[styles.chip, { borderColor: on ? t.lakeText : t.line, backgroundColor: on ? t.lake : t.bg }]}
     >
       <Text style={{ color: on ? '#fff' : t.ink }}>{label}</Text>
     </Pressable>
@@ -242,7 +266,7 @@ const styles = StyleSheet.create({
     borderWidth: 4, borderColor: '#fff', shadowColor: '#d62828', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, minHeight: 44 },
-  btn: { minHeight: 52, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  btn: { paddingVertical: 8, minHeight: 52, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 17, fontWeight: '700' },
   check: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 14, minHeight: 52 },
   box: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

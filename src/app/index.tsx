@@ -1,11 +1,19 @@
 // Prepare: a guided path, one next step at a time.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
+import { AlertsCard } from '../components/AlertsCard';
+import { DrillCards } from '../components/DrillCard';
+import { FreshNotices } from '../components/Notices';
+import { LateCard } from '../components/LateCard';
+import { RollcallPrompt } from '../components/RollcallPrompt';
+import { Fixes } from '../components/Fixes';
 import { Card, H, P, Screen } from '../components/ui';
 import { progress } from '../content/steps';
-import { getAnswers, useQuery } from '../db';
+import { getAnswers, getSetting, useQuery } from '../db';
+import { when } from '../components/PersonRow';
+import type { MyTimer } from '../lib/core/engine.ts';
 import { useRegion } from '../lib/region';
 import { useTheme } from '../lib/theme';
 
@@ -34,30 +42,36 @@ export default function Prepare() {
   const t = useTheme();
   const answers = useQuery(getAnswers, {});
   const region = useRegion();
+  const timer = useQuery((d) => getSetting<MyTimer | null>(d, 'timer', null), null);
   const STEPS = region.steps;
   const states = STEPS.map((s) => ({ s, p: progress(s, answers) }));
   const done = states.filter((x) => x.p.complete).length;
   const next = states.find((x) => !x.p.complete);
   const pct = done / STEPS.length;
 
-  if (region.ready && !region.id) return <Redirect href="/region?welcome=1" />;
+  if (region.ready && !region.id) return <Redirect href="/welcome" />;
 
   return (
     <Screen>
+      <RollcallPrompt />
+      <LateCard />
+      <AlertsCard />
+      <DrillCards />
+      <FreshNotices />
       <Pressable
         onPress={() => router.push('/region')}
         accessibilityRole="button"
         accessibilityLabel={`Guidance for ${region.name}. Change region`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginVertical: -8 }}
       >
-        <Ionicons name="location" size={18} color={t.lake} />
+        <Ionicons name="location" size={18} color={t.lakeText} />
         <Text style={{ flex: 1, color: t.ink }} numberOfLines={1}>
           <Text style={{ fontWeight: '700' }}>{region.name}</Text>
           {region.auto ? ' · following your location' : ''}
         </Text>
-        <Text style={{ color: t.lake, fontWeight: '700' }}>Change</Text>
+        <Text style={{ color: t.lakeText, fontWeight: '700' }}>Change</Text>
       </Pressable>
-      <View style={{ height: 240, borderRadius: 20, overflow: 'hidden', backgroundColor: t.lake2, padding: 18 }}>
+      <View style={{ minHeight: 240, borderRadius: 20, overflow: 'hidden', backgroundColor: t.lake2, padding: 18 }}>
         <Trail pct={pct} />
         <View style={{ maxWidth: '62%' }}>
           <Text style={{ color: '#fff', opacity: 0.9 }}>Your readiness</Text>
@@ -83,6 +97,18 @@ export default function Prepare() {
         </Pressable>
       )}
 
+      <Pressable onPress={() => router.push('/timer')} accessibilityRole="button">
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name="timer-outline" size={28} color={t.lakeText} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: t.ink }}>Timed check-in</Text>
+            <P mute size={14}>{timer && !timer.done ? `Check in by ${when(timer.due)}` : 'For a drive, a hike or working alone'}</P>
+          </View>
+        </Card>
+      </Pressable>
+
+      <Fixes />
+
       <H>Your path</H>
       {states.map(({ s, p }, i) => (
         <Pressable key={s.id} onPress={() => router.push(`/step/${s.id}`)} accessibilityRole="button">
@@ -93,7 +119,7 @@ export default function Prepare() {
                 borderColor: p.complete ? t.safe : p.done ? t.fire : t.line, backgroundColor: p.complete ? t.safe : t.card,
               }}
             >
-              <Text style={{ fontWeight: '700', color: p.complete ? '#fff' : p.done ? t.fire : t.ink }}>{p.complete ? '✓' : i + 1}</Text>
+              <Text style={{ fontWeight: '700', color: p.complete ? '#fff' : p.done ? t.fireText : t.ink }}>{p.complete ? '✓' : i + 1}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '700', fontSize: 16, color: t.ink }}>{s.title}</Text>
@@ -101,6 +127,13 @@ export default function Prepare() {
             </View>
             <P mute size={13}>{s.minutes} min</P>
           </Card>
+        </Pressable>
+      ))}
+
+      <H>Keep safe on this phone</H>
+      {([['/card', 'Emergency card', 'Conditions, medication and who to call'], ['/keep?kind=doc', 'Document safe', 'Photos of ID, insurance and prescriptions'], ['/keep?kind=home', 'Home inventory', 'Proof of what you own, before you need it'], ['/keep?kind=kit', 'Kit dates', 'A reminder before things expire'], ['/kids', "Kids' corner", 'Where we meet, who we call, and a bag of my own']] as [Href, string, string][]).map(([href, title, sub]) => (
+        <Pressable key={title} onPress={() => router.push(href)} accessibilityRole="button">
+          <Card><Text style={{ fontWeight: '700', fontSize: 16, color: t.ink }}>{title}</Text><P mute size={14}>{sub}</P></Card>
         </Pressable>
       ))}
     </Screen>

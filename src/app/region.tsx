@@ -27,7 +27,7 @@ export default function RegionScreen() {
     listRegions(db).then(setRows).catch(() => {});
   }, [db, online, region.packs]);
 
-  const close = () => (welcome ? router.replace('/') : router.back());
+  const close = () => (welcome ? router.replace('/welcome?step=home') : router.back());
 
   const pick = async (r: Row) => {
     setBusy(r.id);
@@ -90,10 +90,10 @@ export default function RegionScreen() {
                 {busy === r.id ? (
                   <ActivityIndicator color={t.lake} />
                 ) : current ? (
-                  <Ionicons name="checkmark-circle" size={28} color={t.lake} />
+                  <Ionicons name="checkmark-circle" size={28} color={t.lakeText} />
                 ) : !r.saved && online ? (
                   <Pressable onPress={() => save(r)} accessibilityRole="button" accessibilityLabel={`Save ${r.name} for offline use`} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="cloud-download-outline" size={26} color={t.lake} />
+                    <Ionicons name="cloud-download-outline" size={26} color={t.lakeText} />
                   </Pressable>
                 ) : null}
               </Card>

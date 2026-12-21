@@ -1,0 +1,454 @@
+[
+ {
+  "src": "Call 911 now",
+  "text": "Tell them where you are and what is happening."
+ },
+ {
+  "src": "Call 911 now",
+  "text": "Stay on the line and follow their instructions."
+ },
+ {
+  "src": "Call 911 now",
+  "text": "If it is safe, keep the person warm and stay with them."
+ },
+ {
+  "src": "Stop the bleeding",
+  "text": "Press hard on the wound with a clean cloth."
+ },
+ {
+  "src": "Stop the bleeding",
+  "text": "Keep pressing. Do not lift it to check."
+ },
+ {
+  "src": "Stop the bleeding",
+  "text": "If blood soaks through, add more cloth on top."
+ },
+ {
+  "src": "Stop the bleeding",
+  "text": "Raise the limb if you can."
+ },
+ {
+  "src": "Start CPR",
+  "text": "Call 911 and put the phone on speaker."
+ },
+ {
+  "src": "Start CPR",
+  "text": "Push hard and fast in the centre of the chest, 100 to 120 times a minute."
+ },
+ {
+  "src": "Start CPR",
+  "text": "Do not stop until help arrives or they start breathing."
+ },
+ {
+  "src": "Cool the burn",
+  "text": "Cool it with cool running water for 20 minutes."
+ },
+ {
+  "src": "Cool the burn",
+  "text": "Remove rings and anything tight near the burn."
+ },
+ {
+  "src": "Cool the burn",
+  "text": "Cover loosely with clean plastic wrap."
+ },
+ {
+  "src": "Cool the burn",
+  "text": "Call 911 for large burns or burns to the face."
+ },
+ {
+  "src": "Leave now",
+  "text": "Take your grab-and-go kit, medication, pets and ID."
+ },
+ {
+  "src": "Leave now",
+  "text": "Close windows and doors. Leave the lights on."
+ },
+ {
+  "src": "Leave now",
+  "text": "Go by the route officials give."
+ },
+ {
+  "src": "Leave now",
+  "text": "Your people are told where you are going."
+ },
+ {
+  "src": "Leave now",
+  "text": "Register with Emergency Support Services when you arrive."
+ },
+ {
+  "src": "Get ready to leave",
+  "text": "Put your kit, medication and pets in the car, facing out."
+ },
+ {
+  "src": "Get ready to leave",
+  "text": "Fill the gas tank if it is safe."
+ },
+ {
+  "src": "Get ready to leave",
+  "text": "Close all windows and doors."
+ },
+ {
+  "src": "Get ready to leave",
+  "text": "Check on the neighbours on your list."
+ },
+ {
+  "src": "Get ready to leave",
+  "text": "Keep listening for an Order."
+ },
+ {
+  "src": "Protect yourself from smoke",
+  "text": "Stay inside with windows and doors closed."
+ },
+ {
+  "src": "Protect yourself from smoke",
+  "text": "Run an air cleaner, or a box fan with a furnace filter."
+ },
+ {
+  "src": "Protect yourself from smoke",
+  "text": "Wear an N95 mask if you go out."
+ },
+ {
+  "src": "Protect yourself from smoke",
+  "text": "Report a new fire: 1-800-663-5555, or *5555 on a cell."
+ },
+ {
+  "src": "Find out your status",
+  "text": "Check the latest alert saved on this phone."
+ },
+ {
+  "src": "Find out your status",
+  "text": "Tune your radio to local news."
+ },
+ {
+  "src": "Find out your status",
+  "text": "Ask a neighbour who has signal."
+ },
+ {
+  "src": "Find out your status",
+  "text": "If in doubt, get ready to leave now."
+ },
+ {
+  "src": "Get to higher ground",
+  "text": "Leave now for higher ground."
+ },
+ {
+  "src": "Get to higher ground",
+  "text": "Never walk or drive through moving water."
+ },
+ {
+  "src": "Get to higher ground",
+  "text": "Take your kit, medication and pets."
+ },
+ {
+  "src": "Get to higher ground",
+  "text": "Your people are told where you are."
+ },
+ {
+  "src": "Get ready for a flood",
+  "text": "Move valuables and chemicals upstairs."
+ },
+ {
+  "src": "Get ready for a flood",
+  "text": "Put your kit by the door."
+ },
+ {
+  "src": "Get ready for a flood",
+  "text": "Turn off power at the main breaker if the area is dry."
+ },
+ {
+  "src": "Get ready for a flood",
+  "text": "Watch for an Evacuation Order."
+ },
+ {
+  "src": "Drop, cover, hold on",
+  "text": "Drop to your hands and knees."
+ },
+ {
+  "src": "Drop, cover, hold on",
+  "text": "Cover your head under a sturdy table."
+ },
+ {
+  "src": "Drop, cover, hold on",
+  "text": "Hold on until the shaking stops."
+ },
+ {
+  "src": "Drop, cover, hold on",
+  "text": "Stay away from windows."
+ },
+ {
+  "src": "Get out safely",
+  "text": "Leave the building carefully. Watch for falling debris."
+ },
+ {
+  "src": "Get out safely",
+  "text": "Do not use light switches or flames if you smell gas."
+ },
+ {
+  "src": "Get out safely",
+  "text": "Go to your meeting place."
+ },
+ {
+  "src": "Get out safely",
+  "text": "Expect aftershocks. Stay away from slopes."
+ },
+ {
+  "src": "Check and stay alert",
+  "text": "Check everyone for injuries."
+ },
+ {
+  "src": "Check and stay alert",
+  "text": "Put on shoes. There may be broken glass."
+ },
+ {
+  "src": "Check and stay alert",
+  "text": "Expect aftershocks."
+ },
+ {
+  "src": "Check and stay alert",
+  "text": "Text instead of calling to keep lines free."
+ },
+ {
+  "src": "Protect medical equipment",
+  "text": "Switch to the backup battery."
+ },
+ {
+  "src": "Protect medical equipment",
+  "text": "Call your health provider, or 8-1-1, for advice."
+ },
+ {
+  "src": "Protect medical equipment",
+  "text": "If the battery will run out, go to a place with power."
+ },
+ {
+  "src": "Protect medical equipment",
+  "text": "Call 911 if someone is in danger."
+ },
+ {
+  "src": "Ride out the outage",
+  "text": "Use flashlights, not candles."
+ },
+ {
+  "src": "Ride out the outage",
+  "text": "Keep the fridge and freezer closed."
+ },
+ {
+  "src": "Ride out the outage",
+  "text": "Never run a generator or barbecue indoors."
+ },
+ {
+  "src": "Ride out the outage",
+  "text": "Check on neighbours who live alone."
+ },
+ {
+  "src": "You can still do everything here",
+  "text": "This app works with no internet. Your plan, guides and contacts are on this phone."
+ },
+ {
+  "src": "You can still do everything here",
+  "text": "Turn on a battery or crank radio for official news."
+ },
+ {
+  "src": "You can still do everything here",
+  "text": "Messages you send wait, and go out as soon as any connection returns."
+ },
+ {
+  "src": "You can still do everything here",
+  "text": "Go to your meeting place if you planned to."
+ },
+ {
+  "src": "You can still do everything here",
+  "text": "Check on the neighbours on your list."
+ },
+ {
+  "src": "Stay safe and get information",
+  "text": "If anyone is in danger, call 911."
+ },
+ {
+  "src": "Stay safe and get information",
+  "text": "Check the latest alert and your radio."
+ },
+ {
+  "src": "Stay safe and get information",
+  "text": "Follow your household plan."
+ },
+ {
+  "src": "Stay safe and get information",
+  "text": "Ask the assistant for help."
+ },
+ {
+  "src": "Your household",
+  "text": "This shapes everything else: your kit, your plan and what the app shows you in an emergency."
+ },
+ {
+  "src": "Your household",
+  "text": "How many people live here?"
+ },
+ {
+  "src": "Your household",
+  "text": "Any pets?"
+ },
+ {
+  "src": "Your household",
+  "text": "Does anyone need extra help?"
+ },
+ {
+  "src": "Get the warnings",
+  "text": "Warnings can come fast and cell signal can drop. Have more than one way to hear them."
+ },
+ {
+  "src": "Get the warnings",
+  "text": "Sign up for your local government's emergency alerts. Most local governments send evacuation alerts and orders by text, phone call or app. Search for your town or district name plus \"emergency alerts\" and register every phone in the house."
+ },
+ {
+  "src": "Get the warnings",
+  "text": "Save your official emergency information page. Find the government page that posts verified emergency updates for your area and add it to your home screen, so you are not relying on social media."
+ },
+ {
+  "src": "Get the warnings",
+  "text": "Know your local radio station for updates. Radio keeps working when cell towers and internet are down. Write the frequency on your kit and keep a battery or crank radio in it."
+ },
+ {
+  "src": "Get the warnings",
+  "text": "Download this area's offline maps and guides. In your maps app, search for your area and choose \"Download offline map\". This app already keeps its guides on your phone."
+ },
+ {
+  "src": "Grab-and-go kit",
+  "text": "If you are told to leave, you may have minutes. One bag by the door means nothing to think about."
+ },
+ {
+  "src": "Household plan",
+  "text": "Phones may not work. Agree now on where you will meet and who everyone checks in with."
+ },
+ {
+  "src": "Household plan",
+  "text": "Meeting place near home"
+ },
+ {
+  "src": "Household plan",
+  "text": "Meeting place outside your area. Pick somewhere everyone knows that is unlikely to be affected by the same event, such as a relative's home or a library in the next town."
+ },
+ {
+  "src": "Household plan",
+  "text": "Out-of-area contact (name and number). Long-distance calls and texts often get through when local lines are jammed. Choose someone far away who everyone in the household can check in with."
+ },
+ {
+  "src": "Household plan",
+  "text": "Who picks up the kids or pets if you can't?"
+ },
+ {
+  "src": "Two ways out",
+  "text": "Many communities have one main road. Know a second way, and travel it once."
+ },
+ {
+  "src": "Two ways out",
+  "text": "Main route out"
+ },
+ {
+  "src": "Two ways out",
+  "text": "Second route out"
+ },
+ {
+  "src": "Two ways out",
+  "text": "I have driven or walked the second route"
+ },
+ {
+  "src": "Two ways out",
+  "text": "Keep the gas tank at least half full in fire season"
+ },
+ {
+  "src": "Fire-safe home",
+  "text": "Most homes lost to wildfire are lit by embers. Small jobs near the house make the biggest difference."
+ },
+ {
+  "src": "Fire-safe home",
+  "text": "Clear leaves and needles from roof and gutters"
+ },
+ {
+  "src": "Fire-safe home",
+  "text": "Move firewood and propane 10 m from the house"
+ },
+ {
+  "src": "Fire-safe home",
+  "text": "Nothing that burns within 1.5 m of the walls. Swap bark mulch for gravel, move planters, brooms, doormats and stacked wood away from the walls, and trim plants that touch the house."
+ },
+ {
+  "src": "Fire-safe home",
+  "text": "Screen vents and under decks. Use 3 mm metal mesh over vents and around the open space under decks so embers cannot blow in."
+ },
+ {
+  "src": "Your people",
+  "text": "In a disaster, neighbours reach you long before responders do. Add them in My people so check-ins happen by themselves."
+ },
+ {
+  "src": "Your people",
+  "text": "Add family and your out-of-area contact to My people"
+ },
+ {
+  "src": "Your people",
+  "text": "Add at least 3 neighbours"
+ },
+ {
+  "src": "Your people",
+  "text": "Know who nearby may need help leaving"
+ },
+ {
+  "src": "Your people",
+  "text": "Agree who checks on whom"
+ },
+ {
+  "src": "Grab-and-go kit",
+  "text": "Your kit: Water: 12 L (4 L per person per day); Food that needs no cooking, 3 days; Flashlight and spare batteries; Battery or crank radio; First aid kit; Copies of ID and insurance papers; Cash in small bills; Phone charger and power bank; N95 masks for smoke; Change of clothes and sturdy shoes."
+ },
+ {
+  "src": "Recovery",
+  "text": "Photograph damage before you clean up"
+ },
+ {
+  "src": "Recovery",
+  "text": "Call your insurer and note the claim number"
+ },
+ {
+  "src": "Recovery",
+  "text": "Register with Emergency Support Services if you are out of your home"
+ },
+ {
+  "src": "Recovery",
+  "text": "Throw out food that was above 4°C for 4 hours or more"
+ },
+ {
+  "src": "Recovery",
+  "text": "Check on the people in your network"
+ },
+ {
+  "src": "Recovery",
+  "text": "Talk to someone about how you are doing"
+ },
+ {
+  "src": "Support",
+  "text": "Emergency Support Services (ESS): Food, a place to stay, clothing and other help if you had to leave home. Register online or at a reception centre."
+ },
+ {
+  "src": "Support",
+  "text": "Your insurance company: Start a claim early. Your damage record makes it faster."
+ },
+ {
+  "src": "Support",
+  "text": "Disaster Financial Assistance (BC): Help for losses insurance could not cover, after declared disasters."
+ },
+ {
+  "src": "Support",
+  "text": "Canadian Red Cross: Registration, family reunification and financial help in major events."
+ },
+ {
+  "src": "Support",
+  "text": "bc211: Dial 2-1-1 to find local services: food, housing, counselling and more."
+ },
+ {
+  "src": "Support",
+  "text": "9-8-8: Call or text any time if you are struggling. Free and confidential."
+ },
+ {
+  "src": "Gas leak",
+  "text": "If you smell gas, leave the building now. Do not use light switches, phones or flames inside. From outside, call 911 or the FortisBC gas emergency line, 1-800-663-9911."
+ }
+]

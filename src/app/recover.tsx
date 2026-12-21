@@ -1,13 +1,17 @@
 // Recover: steps, a damage record, support and reconnecting with people.
 import * as Clipboard from 'expo-clipboard';
-import * as ImagePicker from 'expo-image-picker';
+import * as Crypto from 'expo-crypto';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Button, Card, CheckRow, Field, H, P, Screen } from '../components/ui';
 import { RECOVERY_STEPS, SUPPORT } from '../content/recover';
 import { addRecord, getAnswers, getPeople, getRecord, setAnswer, useQuery } from '../db';
+import { getPhotos, savePhoto, uri, type Photo } from '../lib/files';
 import { useTheme } from '../lib/theme';
+import { StoredPhoto } from '../components/Photo';
+import { LockGate } from '../components/LockGate';
 import { PersonRow } from '../components/PersonRow';
 
 const PARTS = [['steps', 'Steps'], ['record', 'Record'], ['support', 'Support'], ['people', 'People']] as const;
@@ -34,8 +38,8 @@ export default function Recover() {
           </Pressable>
         ))}
       </View>
-      {part === 'steps' && <Steps />}
-      {part === 'record' && <RecordPart />}
+      {part === 'steps' && <><Steps /><Button label="What we learned" ghost onPress={() => router.push('/lessons')} /></>}
+      {part === 'record' && <LockGate><RecordPart /></LockGate>}
       {part === 'support' && (
         <>
           <H>Help you can get</H>
@@ -48,7 +52,7 @@ export default function Recover() {
           ))}
         </>
       )}
-      {part === 'people' && <Reconnect />}
+      {part === 'people' && <LockGate><Reconnect /></LockGate>}
       <P mute size={13}>Struggling? Call or text 9-8-8 any time, or call 8-1-1 to talk to a nurse.</P>
     </Screen>
   );
@@ -75,17 +79,28 @@ function RecordPart() {
   const t = useTheme();
   const entries = useQuery(getRecord, []);
   const [text, setText] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
 
   const pick = async (camera: boolean) => {
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsMultipleSelection: !camera };
-    const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!res.canceled) setPhotos((p) => [...p, ...res.assets.map((x) => x.uri)]);
+    try {
+      setNote('');
+      const got = await getPhotos(camera, true);
+      setPhotos((p) => [...p, ...got]);
+    } catch (e) {
+      setNote((e as Error).message);
+    }
   };
   const save = async () => {
     if (!text.trim() && !photos.length) return;
-    await addRecord(db, text.trim() || 'Photos', photos);
+    const refs: string[] = [];
+    for (const p of photos) {
+      const id = Crypto.randomUUID();
+      await savePhoto(db, id, p);
+      refs.push(`db:${id}`);
+    }
+    await addRecord(db, text.trim() || 'Photos', refs);
     setText('');
     setPhotos([]);
   };
@@ -103,20 +118,21 @@ function RecordPart() {
       <Field label="What happened or what did you find?" value={text} onChangeText={setText} multiline placeholder="e.g. Smoke damage in the kitchen" style={{ minHeight: 80 }} />
       {photos.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 64, height: 64, borderRadius: 8 }} />)}
+          {photos.map((p, i) => <Image key={i} source={{ uri: uri(p) }} style={{ width: 64, height: 64, borderRadius: 8 }} accessibilityLabel={`Photo ${i + 1}, not saved yet`} />)}
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button ghost label="Take photo" onPress={() => pick(true)} style={{ flex: 1 }} />
         <Button ghost label="Choose photos" onPress={() => pick(false)} style={{ flex: 1 }} />
       </View>
+      {!!note && <P>{note}</P>}
       <Button label="Add to record" color={t.fire} onPress={save} />
       {entries.map((e) => (
         <Card key={e.id}>
           <P mute size={13}>{when(e.created_at)}</P>
           <P>{e.text}</P>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {(JSON.parse(e.photos) as string[]).map((u) => <Image key={u} source={{ uri: u }} style={{ width: 56, height: 56, borderRadius: 8 }} />)}
+            {(JSON.parse(e.photos) as string[]).map((u, i) => <StoredPhoto key={u} source={u} size={56} label={`Photo ${i + 1} of ${e.text}. Tap to enlarge`} />)}
           </View>
         </Card>
       ))}
@@ -143,10 +159,10 @@ function Reconnect() {
         {people.length === 0
           ? 'Add people in My people so you can see how they are doing.'
           : waiting.length
-            ? `${waiting.length} of your people haven't checked in. The app keeps trying and tells you when they do.`
+            ? `${waiting.length} of your people haven't checked in. Connected people update here by themselves; for everyone else, try a call or text.`
             : 'Everyone in your network has checked in.'}
       </P>
-      {people.map((p) => <PersonRow key={p.id} p={p} />)}
+      {people.map((p) => <PersonRow key={p.id} p={p} onPress={() => router.push(`/person/${p.id}`)} />)}
     </>
   );
 }
