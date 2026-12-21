@@ -135,7 +135,8 @@
           "bluetoothBackground": false,
           "multipeerServiceTypes": false
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "scheme": "resilientnetworks"
   }

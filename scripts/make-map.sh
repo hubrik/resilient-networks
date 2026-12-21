@@ -1,0 +1,86 @@
+#!/bin/sh
+# Makes the offline map of one area and uploads it to the project's storage
+# (bucket "maps"), where the app downloads it from. Run on a computer with
+# internet access, from the repository folder:
+#
+#   sh scripts/make-map.sh                       # the Kootenays (RDCK)
+#   PROJECT=<ref> sh scripts/make-map.sh         # another Supabase project
+#   UPLOAD=0 sh scripts/make-map.sh              # make the files only
+#
+# Needs: curl, unzip, node, and `npx supabase@3.7.0 login` once, on its own (for the upload).
+# Map data: OpenStreetMap, via the Protomaps daily build (ODbL).
+set -e
+ID=${ID:-ca-bc-rdck}
+NAME=${NAME:-Kootenays (RDCK)}
+BBOX=${BBOX:--118.4,49.0,-116.0,50.95}
+MAXZOOM=${MAXZOOM:-14}
+PROJECT=${PROJECT:-pikrboawcutdgprcktaq}
+PMTILES_VERSION=1.31.2
+FONTS="Noto Sans Regular|Noto Sans Medium|Noto Sans Italic"
+RANGES="0-255 256-511 8192-8447"
+OUT=${OUT:-build/maps}
+mkdir -p "$OUT" build/bin
+
+# The pmtiles tool (protomaps/go-pmtiles).
+PM=build/bin/pmtiles
+if [ ! -x "$PM" ]; then
+  case "$(uname -s)_$(uname -m)" in
+    Darwin_arm64) A=Darwin_arm64 ;; Darwin_x86_64) A=Darwin_x86_64 ;; Linux_x86_64) A=Linux_x86_64 ;; Linux_aarch64) A=Linux_arm64 ;;
+    *) echo "Get pmtiles from https://github.com/protomaps/go-pmtiles/releases and put it at $PM"; exit 1 ;;
+  esac
+  if [ "${A#Linux}" != "$A" ]; then
+    curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION/go-pmtiles_${PMTILES_VERSION}_$A.tar.gz" | tar -xz -C build/bin pmtiles
+  else
+    curl -fsSL -o build/bin/pmtiles.zip "https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION/go-pmtiles-${PMTILES_VERSION}_$A.zip"
+    unzip -o -q build/bin/pmtiles.zip pmtiles -d build/bin && rm build/bin/pmtiles.zip
+  fi
+fi
+
+# The newest daily world map, cut down to the area.
+for back in 0 1 2 3 4 5 6 7; do
+  DAY=$(date -u -v-${back}d +%Y%m%d 2>/dev/null || date -u -d "$back days ago" +%Y%m%d)
+  if curl -fsI "https://build.protomaps.com/$DAY.pmtiles" >/dev/null 2>&1; then break; fi
+  DAY=
+done
+[ -n "$DAY" ] || { echo "No recent build found at build.protomaps.com"; exit 1; }
+FILE="$ID-$DAY.pmtiles"
+if [ -s "$OUT/$FILE" ]; then
+  echo "Using $OUT/$FILE, made earlier today."
+else
+  echo "Cutting $NAME from the $DAY world map (zoom 0 to $MAXZOOM)..."
+  "$PM" extract "https://build.protomaps.com/$DAY.pmtiles" "$OUT/$FILE" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+fi
+
+# Letters for labels (protomaps/basemaps-assets, SIL Open Font License).
+IFS='|'
+for F in $FONTS; do
+  mkdir -p "$OUT/fonts/$F"
+  for R in $(echo "$RANGES" | tr ' ' '|'); do
+    curl -fsSL -o "$OUT/fonts/$F/$R.pbf" "https://raw.githubusercontent.com/protomaps/basemaps-assets/main/fonts/$(echo "$F" | sed 's/ /%20/g')/$R.pbf"
+  done
+done
+unset IFS
+
+# The list the app reads. Keeps other areas already listed.
+OUT="$OUT" ID="$ID" NAME="$NAME" FILE="$FILE" BBOX="$BBOX" DAY="$DAY" MAXZOOM="$MAXZOOM" FONTS="$FONTS" RANGES="$RANGES" PROJECT="$PROJECT" node -e '
+const fs = require("fs"), e = process.env;
+let m = { v: 1, maps: [], fonts: e.FONTS.split("|"), ranges: e.RANGES.split(" ") };
+try {
+  const r = require("child_process").execSync(`curl -fsS https://${e.PROJECT}.supabase.co/storage/v1/object/public/maps/index.json`, { stdio: ["ignore", "pipe", "ignore"] });
+  m.maps = JSON.parse(r).maps || [];
+} catch {}
+m.maps = m.maps.filter((x) => x.id !== e.ID);
+m.maps.push({ id: e.ID, name: e.NAME, file: e.FILE, bytes: fs.statSync(`${e.OUT}/${e.FILE}`).size, bbox: e.BBOX.split(",").map(Number),
+  date: `${e.DAY.slice(0, 4)}-${e.DAY.slice(4, 6)}-${e.DAY.slice(6)}`, maxzoom: Number(e.MAXZOOM) });
+fs.writeFileSync(`${e.OUT}/index.json`, JSON.stringify(m, null, 2));
+console.log(`${e.FILE}: ${(m.maps.at(-1).bytes / 1e6).toFixed(0)} MB`);
+'
+
+if [ "${UPLOAD:-1}" = 1 ]; then
+  echo "Uploading to the maps bucket of $PROJECT..."
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" -r "$OUT/fonts" ss:///maps/ --jobs 4
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/$FILE" "ss:///maps/$FILE" --content-type application/octet-stream
+  # Last, so phones only see the new map once all of it is there.
+  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/index.json" ss:///maps/index.json --content-type application/json --cache-control max-age=300
+  echo "Done. Phones can now download the map from Map, in Places."
+fi
