@@ -11,6 +11,7 @@ import { when } from '../components/PersonRow';
 import { Button, CheckRow, P, useOnline } from '../components/ui';
 import { CALM, TREE, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
+import { useBluetoothWhileOpen } from '../lib/bluetooth';
 import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
 import { AlwaysDark, useTheme } from '../lib/theme';
@@ -47,6 +48,7 @@ export default function Emergency() {
   const outbox = useQuery(pending, []);
   const reach = useQuery(reachable, 0);
   const [said, setSaid] = useState<'checkin' | 'help' | null>(null);
+  useBluetoothWhileOpen(!practice);
   const announced = useRef(false);
   const card = useQuery((d) => getSetting(d, 'card', EMPTY_CARD), EMPTY_CARD);
   const [showCard, setShowCard] = useState(false);

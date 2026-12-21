@@ -2,7 +2,7 @@
 
 Phase 4 of the [plan](implementation-plan.md). Draft for review. **Nothing here has been tried on real phones yet.**
 
-**Status (2026-12-21):** step 1 is built: the relay store, the exchange protocol and the QR fallback (Emergency, then "No signal: pass it on by phone"), with tests in `tests/relay.test.ts`. Bluetooth is next.
+**Status (2026-12-21):** step 1 is built: the relay store, the exchange protocol and the QR fallback (Emergency, then "No signal: pass it on by phone"), with tests in `tests/relay.test.ts`. Step 2, Bluetooth, is written but not yet tried on real phones: framing and the exchange in `src/lib/core/nearby.ts` (tested in `tests/nearby.test.ts`), the radio in `src/lib/bluetooth.tsx` using munim-bluetooth. It is off until the person turns on "Pass check-ins by Bluetooth" in Sharing, and then runs only while the app is open and there is no signal, or Emergency is open. It looks for 10 seconds every minute (every 3 minutes in battery saver) and tries each phone at most once every 2 minutes. Envelopes go over in batches of about 8 KB, each kept as it lands, so a dropped link loses little and the next meeting sends the rest. A swap ends after 20 seconds with nothing moving, or 3 minutes in all.
 
 ## Goal
 
@@ -29,7 +29,7 @@ So phone-to-phone messaging is a second way to move envelopes, not a second mess
 
 ## What it reveals, and the limits
 
-- Nearby phones can see that a Resilient Networks phone is there. The Bluetooth advertisement uses an identifier that changes every 15 minutes, so a phone cannot be tracked across days.
+- Nearby phones can see that a Resilient Networks phone is there: the advertisement carries one fixed service identifier and no name. The phone's Bluetooth address is randomized by iOS and Android and changes every few minutes, so the advertisement alone does not say which person it is.
 - The summary of held envelopes uses salted hashes that change with each exchange, so a stranger's phone cannot tell which groups you are in.
 - Carrying for others is **off by default** for people outside a group, and on for your own groups. It costs battery and storage, and the screen says so.
 - iPhones limit Bluetooth when the app is in the background. Expect exchanges mostly while the app is open, as during an emergency. Field tests in the valleys will show how far this goes (decision 8).
