@@ -92,7 +92,36 @@
         }
       ],
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "Emergency",
+              "displayName": "Emergency",
+              "description": "Opens Emergency with one tap.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "./src/widgets/Emergency.ios.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 50,
+                "targetCellWidth": 2,
+                "targetCellHeight": 1,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/Emergency.android.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "resilientnetworks"
   }

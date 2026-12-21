@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { close as leave } from '../components/Page';
 import { when } from '../components/PersonRow';
 import { Button, CheckRow, P, useOnline } from '../components/ui';
 import { CALM, TREE, type Node } from '../content/tree';
@@ -77,7 +78,7 @@ export default function Emergency() {
   const back = () => setPath((p) => (p.length > 1 ? p.slice(0, -1) : p));
   const close = () => {
     void Speech.stop();
-    router.back();
+    leave();
   };
   const checkIn = (kind: 'checkin' | 'help') => {
     if (practice) {

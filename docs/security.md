@@ -27,6 +27,7 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 - **Group readiness.** Off until someone turns it on. Each person's share, to the nearest 10%, goes encrypted to the group's phones. The app shows only the average of three or more people, but a modified app could read one person's number.
 - **Online assistant.** Off until someone turns it on, and only in builds where it is set up. Questions go in readable form to our server and to Anthropic, without the account id. We keep only a daily count for each account. Danger and questions about current orders are answered on the phone and never sent. An answer that cites none of the app's guides, or that claims to know about an order, is thrown away.
 - **Official alerts.** Fetched directly from the agencies over HTTPS for the whole region, never for a precise place. Whether an alert covers the phone is worked out on the phone. There is no way for a person or organizer to post one.
+- **Home screen widget.** Only opens Emergency. It holds and shows nothing about the person.
 - **Notifications.** Always the same sentence. Reminders the phone sets for itself never name another person.
 
 ## Threat model
@@ -59,4 +60,4 @@ To be reviewed at each phase.
 
 ## Running the checks
 
-`npm test` runs the crypto, backup and migration tests. `npm run test:server` also runs simulated phones against a local Supabase.
+`npm test` runs the crypto, backup and migration tests. `npm run test:server` also runs simulated phones against a local Supabase. GitHub runs both on every pull request and every change to `main`, with a throwaway server and no secrets.

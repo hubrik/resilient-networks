@@ -117,7 +117,7 @@ Not yet built: real accounts, contact import, invitations by link or QR code, no
 
 **Operations**
 
-- Row-level access rules on every table (in place today), tested automatically on every change.
+- Row-level access rules on every table (in place today), tested automatically on every change (`.github/workflows/checks.yml`).
 - No third-party advertising or analytics code. Crash reports are opt-in and scrubbed of personal data.
 - A written threat model (lost phone, curious organizer, abusive ex-partner, server breach, fake alerts, government request) reviewed each phase.
 - An independent security review before the app goes beyond Heddlestone, and a public page describing what we store and how to report a problem.
@@ -214,7 +214,7 @@ In build order, each item shippable on its own:
 | Built | Not built, and why |
 | --- | --- |
 | **Phase 2:** official alerts (BC evacuation orders and alerts, Environment Canada); location sharing; timed check-ins; evacuation screen; emergency card with a printable wallet card; document safe; practice drills on everyone's phones; what we learned; accessibility fixes (readable colours in light and dark mode, checked by a test; labels for screen readers; Emergency fits the largest text size) | Offline maps (needs a place to host map packs); French (safety wording needs a human translator, decision 6); content review (decision 7); independent accessibility testing with people who use screen readers; evacuation orders for other provinces (weather warnings already cover all of Canada; orders need a region pack and a confirmed official feed for each province) |
-| **Phase 3:** skills and equipment; shared pantry; meetings with agendas; needs and offers; buddy matching; automatic check-in tree; kit dates; seasonal check-ups; home inventory; group readiness; kids' corner | Organizer dashboard on the web (a website that could read the encrypted groups needs its own security design); text messages for people without smartphones (needs a paid text service) |
+| **Phase 3:** skills and equipment; shared pantry; meetings with agendas; needs and offers; buddy matching; automatic check-in tree; kit dates; seasonal check-ups; home inventory; group readiness; kids' corner; Emergency button for the home screen and the iPhone lock screen (it does not show readiness, which would mean keeping personal data outside the encrypted database) | Organizer dashboard on the web (a website that could read the encrypted groups needs its own security design); text messages for people without smartphones (needs a paid text service) |
 | **Phase 4:** the online assistant's server code and safety rules, tried only with a stand-in for the AI | An AI account and key to turn it on; phone-to-phone messaging (needs real phones and field tests, decision 8); on-device AI; radio |
 | **Phase 5:** messages from organizers, including in regional groups; a log of what organizers did, which every member can see; export of what a group shares; [self-hosting guide](self-hosting.md); [draft data charter](data-charter.md); [threat model](security.md#threat-model) | An admin console for content; choosing a server inside the app (a person's groups could then be on several servers, each with its own account; for now a community builds its own copy of the app); named stewards, deleting a whole group and how long things are kept (who may decide this is a governance question, decision 2); adopting the charter (decision 2); the security review (decision 4); more regions |
 
