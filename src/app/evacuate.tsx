@@ -52,6 +52,7 @@ export default function Evacuate() {
             {line('Take this route', s('routes', 'main'))}
             {line('If it is blocked', s('routes', 'second'))}
             {line('Go to', s('plan', 'meetFar') || s('plan', 'meet'))}
+            <Button label="Which way to my places" ghost onPress={() => router.push('/places')} />
             {row('bag', 'Grab-and-go kit, medication, glasses')}
             {row('fuel', 'Enough fuel or charge to get there')}
             {pets && row('pets', 'Pets, leash or carrier')}

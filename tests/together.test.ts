@@ -227,3 +227,17 @@ test('everyone sees what organizers did, nobody can rewrite it, and a group can 
   assert.match(out, /250 555 0100/);
   assert.doesNotMatch(out, /Private need|private note|Rude words/);
 });
+
+test("organizers share the group's meeting places; nobody else can add or move one", opts, async () => {
+  const { a, b, c, g, ids } = await three();
+  const hall = await a.engine.saveItem(g, 'place', { what: 'Community hall', type: 'meet', lat: 49.4928, lon: -117.2948 });
+  await b.engine.saveItem(ids[0], 'place', { what: 'Over here instead', type: 'meet', lat: 49, lon: -117 });
+  await b.engine.saveItem(ids[0], 'place', { what: 'Community hall', type: 'meet', lat: 49, lon: -117 }, hall);
+  await all(a, b, a, c);
+  const seen = await items(c, 'place');
+  assert.deepEqual(seen.map((i) => [i.data.what, i.data.lat]), [['Community hall', 49.4928]]);
+  // Places kept only on this phone go nowhere.
+  await c.engine.saveItem('', 'place', { what: 'My sister', type: 'meet', lat: 49.3, lon: -117.6 });
+  await all(c, a);
+  assert.equal((await items(a, 'place')).length, 1);
+});
