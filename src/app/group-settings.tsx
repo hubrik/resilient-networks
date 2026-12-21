@@ -1,0 +1,77 @@
+// What you share with one group, and the things about it that rarely change.
+import { useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { LeaveGroup } from '../components/LeaveGroup';
+import { Links } from '../components/List';
+import { LocationShare } from '../components/LocationShare';
+import { LockGate } from '../components/LockGate';
+import { Page, Toggle } from '../components/Page';
+import { ReadyToggle } from '../components/Readiness';
+import { Button, Card, Chip, Field, H, P } from '../components/ui';
+import { getGroup, getPeople, setGroupShare, toggleMember, useQuery } from '../db';
+import { useEngine } from '../lib/sync';
+
+export default function GroupSettings() {
+  const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
+  const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
+  return <Page title="Group settings" sub={group?.name}><LockGate><Body id={id} /></LockGate></Page>;
+}
+
+function Body({ id }: { id: string }) {
+  const db = useSQLiteContext();
+  const engine = useEngine();
+  const { group, members } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
+  const people = useQuery(getPeople, []).filter((p) => p.circle !== 'resources');
+  const [edit, setEdit] = useState<{ name: string; purpose: string } | null>(null);
+  if (!group) return null;
+  const on = group.state === 'active';
+  const local = group.state === 'local';
+  const small = !group.broadcast && group.kind !== 'Community' && group.kind !== 'Neighbourhood';
+
+  return (
+    <>
+      {!local && group.state !== 'left' && (
+        <>
+          <H size={17}>What this group can see</H>
+          <P mute size={14}>Your name, and what you turn on here.</P>
+          <Toggle label="My check-ins" hint="“I'm safe”, “I need help”, and when you open Emergency." value={!!group.share_status} onChange={(v) => setGroupShare(db, id, 'share_status', v)} />
+          {engine && !group.broadcast && <LocationShare id={id} level={group.share_location} />}
+          {engine && on && small && (
+            <Toggle label="We live together" hint="Shares your household plan and kit list, so everyone at home sees and edits the same one. Every member of this group can see it." value={!!group.household} onChange={(v) => engine.setHousehold(id, v)} />
+          )}
+          {on && !group.broadcast && <ReadyToggle id={id} />}
+        </>
+      )}
+
+      {(local || members.length > 0) && (
+        <>
+          <H size={17}>For practice on this phone</H>
+          <P mute size={14}>{people.length ? 'Choose who from My people to include when you practice. This does not invite them.' : 'Add people in My people to include them when you practice.'}</P>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {people.map((p) => {
+              const picked = members.some((m) => m.id === p.id);
+              return <Chip key={p.id} label={p.name} on={picked} onPress={() => toggleMember(db, id, p.id, !picked)} />;
+            })}
+          </View>
+        </>
+      )}
+
+      <H size={17}>About this group</H>
+      {on && <Links rows={[{ href: `/log?group=${id}`, title: 'What organizers did', detail: 'Everyone in the group can see this', icon: 'list-outline' }]} />}
+      {((group.role === 'organizer' && on) || local) && engine && (edit ? (
+        <Card style={{ gap: 10 }}>
+          <Field label="Group name" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={80} />
+          <Field label="What it is for (optional)" value={edit.purpose} onChangeText={(purpose) => setEdit({ ...edit, purpose })} multiline maxLength={300} placeholder="e.g. Checking on each other on our street" />
+          <Button label="Save" onPress={async () => {
+            if (edit.name.trim()) await engine.setGroupInfo(id, edit.name.trim(), edit.purpose.trim());
+            setEdit(null);
+          }} />
+          <Button label="Cancel" ghost onPress={() => setEdit(null)} />
+        </Card>
+      ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: group.purpose })} />)}
+      <LeaveGroup group={group} />
+    </>
+  );
+}

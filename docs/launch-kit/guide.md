@@ -16,7 +16,7 @@
 - Press the red **Emergency** button. Answer one question at a time.
 - Tap **I'm safe** or **I need help**. Your groups see it when your phone has a connection.
 - **No internet?** The app opens a text to your key contacts, ready for you to send. Your check-in also waits on the phone, for up to two days.
-- When an organizer starts a **roll call**, answer with one tap.
+- When an organizer **checks on everyone**, answer with one tap.
 
 ## What others can see
 
@@ -26,7 +26,7 @@
 | "I'm safe", "I need help", and that you opened Emergency (you can turn this off) | Your emergency card |
 | Where you are, **only if you turn it on** for that group, and only during an emergency or a timed check-in | |
 
-Check-ins are encrypted between phones, so the server cannot read them. See **People, What I'm sharing** at any time.
+Check-ins are encrypted between phones, so the server cannot read them. See **What I'm sharing** in Settings (the gear on Home) at any time.
 
 ## No smartphone?
 

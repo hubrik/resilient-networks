@@ -7,12 +7,6 @@ const HOME_ROUTES: Record<string, HomeHref> = { index: '/', people: '/people', p
 /** These cover the whole screen, bar included. */
 export const FULL_SCREEN = ['emergency', 'practice', 'evacuate', 'pass-on'];
 
-/** Opens one of the four parts, and closes anything on top of the current one. */
-export function goHome(href: HomeHref) {
-  if (router.canDismiss()) router.dismissAll();
-  router.replace(href);
-}
-
 type State = { routes: { name: string; state?: unknown }[] };
 /** `home` is the part the person is in, or null during setup. `covered` is true once a full-screen page is open. */
 export function useWhere(): { home: HomeHref | null; covered: boolean } {
@@ -27,4 +21,14 @@ export function useIsBottom(): boolean {
   const navigation = useNavigation();
   const { key } = useRoute();
   return navigation.getState()?.routes[0]?.key === key;
+}
+
+/** Opens one of the four parts, and closes anything on top of the current one. */
+export function useGoHome() {
+  const { home } = useWhere();
+  return (href: HomeHref) => {
+    if (router.canDismiss()) router.dismissAll();
+    // Already the bottom page: replacing it with itself can leave a second copy on top.
+    if (href !== home) router.replace(href);
+  };
 }

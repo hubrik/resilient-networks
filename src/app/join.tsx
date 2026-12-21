@@ -8,7 +8,7 @@ import { Scanner } from '../components/Qr';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
 import type { InvitePreview } from '../lib/core/engine.ts';
 import { CONNECTION, decodeInvite } from '../lib/core/invite.ts';
-import { goHome } from '../lib/nav';
+import { useGoHome } from '../lib/nav';
 import { markScanned, wasScanned } from '../lib/invites';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -17,6 +17,7 @@ export default function Join() {
   const params = useLocalSearchParams<{ i?: string; '#'?: string }>();
   const t = useTheme();
   const engine = useEngine();
+  const goHome = useGoHome();
   const online = useOnline();
   const name = useMyName();
   const [scan, setScan] = useState(false);

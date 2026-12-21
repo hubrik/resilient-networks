@@ -32,8 +32,21 @@ export function ReadyBridge() {
   return null;
 }
 
-export function GroupReady({ id }: { id: string }) {
+/** The group's average, once enough people are counted. */
+export function ReadyScore({ id }: { id: string }) {
   const t = useTheme();
+  const all = groupReady(useQuery((d) => getItems(d, id, 'ready'), [], id));
+  if (all.pct === null) return null;
+  return (
+    <Card>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: t.ink }}>{all.pct}% ready together</Text>
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: t.line, overflow: 'hidden' }}><View style={{ height: 10, width: `${all.pct}%`, backgroundColor: t.safeText }} /></View>
+      <P mute size={14}>The average of {all.people} people. {all.pct >= 80 ? 'That deserves a potluck.' : 'Pick one step to do together at the next meeting.'}</P>
+    </Card>
+  );
+}
+
+export function ReadyToggle({ id }: { id: string }) {
   const engine = useEngine();
   const pct = useMyReady();
   const items = useQuery((d) => getItems(d, id, 'ready'), [], id);
@@ -41,16 +54,7 @@ export function GroupReady({ id }: { id: string }) {
   const all = groupReady(items);
   if (!engine) return null;
   return (
-    <>
-      {all.pct !== null && (
-        <Card>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: t.ink }}>{all.pct}% ready together</Text>
-          <View style={{ height: 10, borderRadius: 5, backgroundColor: t.line, overflow: 'hidden' }}><View style={{ height: 10, width: `${all.pct}%`, backgroundColor: t.safeText }} /></View>
-          <P mute size={14}>The average of {all.people} people. {all.pct >= 80 ? 'That deserves a potluck.' : 'Pick one step to do together at the next meeting.'}</P>
-        </Card>
-      )}
-      <Toggle label="Count me in the group's readiness" hint={`Sends how far along you are, to the nearest 10%. The app shows the average once ${READY_MIN} people are counted${all.pct === null && all.people ? ` (${all.people} so far)` : ''}.`} value={!!mine}
-        onChange={(v) => void (v ? engine.saveItem(id, 'ready', { pct: pct ?? 0 }) : mine && engine.removeItem(mine.id))} />
-    </>
+    <Toggle label="Count me in the group's readiness" hint={`Sends how far along you are, to the nearest 10%. The app shows the average once ${READY_MIN} people are counted${all.pct === null && all.people ? ` (${all.people} so far)` : ''}.`} value={!!mine}
+      onChange={(v) => void (v ? engine.saveItem(id, 'ready', { pct: pct ?? 0 }) : mine && engine.removeItem(mine.id))} />
   );
 }
