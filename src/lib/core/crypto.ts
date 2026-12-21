@@ -189,6 +189,13 @@ export const codeHash = (c: string) => sha256Hex(`rn/code/v1|${cleanCode(c)}`);
 export const inviteProof = (secretOrCode: string, user: string, signPub: string, boxPub: string) =>
   toB64(hmac(sha256, utf8ToBytes(secretOrCode), utf8ToBytes(`rn/proof/v1|${user}|${signPub}|${boxPub}`)));
 
+// --- phone to phone ---
+/** Names one sealed envelope, whoever carries it. */
+export const envelopeDigest = (group: string, sender: string, id: string, epoch: number, body: string) =>
+  sha256Hex(`rn/relay/v1|${group}|${sender}|${id}|${epoch}|${body}`);
+/** A short tag for a digest that changes with every exchange, so two exchanges cannot be linked. */
+export const relayTag = (salt: string, digest: string) => toB64(hmac(sha256, fromB64(salt), utf8ToBytes(digest)).slice(0, 9));
+
 // --- compare the pictures ---
 const EMOJI = [
   '🐶', '🐱', '🦊', '🐻', '🐼', '🐸', '🐵', '🐔', '🦉', '🐝', '🐢', '🐟', '🐳', '🦋', '🐌', '🐞',

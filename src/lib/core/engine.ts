@@ -8,8 +8,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Db } from '../../db/schema.ts';
 import {
-  codeHash, fromB64, inviteHash, inviteKey, inviteProof, newCode, openMessage, openSealed, openWith, randomBytes, recordId,
-  sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
+  codeHash, envelopeDigest, fromB64, inviteHash, inviteKey, inviteProof, newCode, openMessage, openSealed, openWith, randomBytes, recordId,
+  relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
 
@@ -18,6 +18,15 @@ const CHECKIN_FRESH = 2 * DAY; // an old "I need help" must never go out as if i
 const CHECKIN_KEPT = 30 * DAY;
 export const LOCATION_KEPT = 3 * DAY;
 const TIMER_MAX = 14 * DAY;
+/** Phone to phone: how long and how much this phone carries (docs/phone-to-phone.md). */
+const CARRY_FOR = CHECKIN_FRESH;
+const CARRY_COUNT = 2000;
+const CARRY_BYTES = 2_000_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A sealed envelope as it travels between phones: group, sender, id, epoch, body, expires. */
+export type Carried = { g: string; s: string; i: string; e: number; b: string; x: number | null };
+/** What one phone tells another it holds. The tags change with each exchange. */
+export type RelayOffer = { v: 1; salt: string; have: string[] };
 /** Who may change each kind of shared item. Everyone's phone checks this, so a changed app cannot get around it. */
 const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   skill: 'owner', need: 'owner', offer: 'owner', reply: 'owner', buddy: 'owner', pantry: 'anyone', meeting: 'organizer', match: 'organizer',
@@ -726,10 +735,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     let from = Math.max(0, start - 50);
     for (;;) {
       const rows = check(
-        await server().from('envelopes').select('id, sender, epoch, body, seq').eq('group_id', g.remote_id!).gt('seq', from).order('seq').limit(500),
-      ) as { id: string; sender: string; epoch: number; body: string; seq: number }[];
+        await server().from('envelopes').select('id, sender, epoch, body, seq, created_at, expires_at').eq('group_id', g.remote_id!).gt('seq', from).order('seq').limit(500),
+      ) as { id: string; sender: string; epoch: number; body: string; seq: number; created_at: string; expires_at: string | null }[];
       for (const e of rows) {
         from = e.seq;
+        // Recent news (check-ins, timers, locations: things that expire within a month) is worth passing on to phones with no connection.
+        const sent = Date.parse(e.created_at);
+        if (e.expires_at && sent > now() - CARRY_FOR && Date.parse(e.expires_at) - sent <= CHECKIN_KEPT + DAY) {
+          await keep({ g: g.remote_id!, s: e.sender, i: e.id, e: e.epoch, b: e.body, x: Date.parse(e.expires_at) }, { uploaded: true });
+        }
         const peer = await db.getFirstAsync<{ blocked: number; new_sign: string | null }>('SELECT * FROM peers WHERE user_id = ?', e.sender);
         if (peer?.blocked || peer?.new_sign) continue;
         const [key, sign] = [await keyFor(g.remote_id!, e.epoch), await signerOf(e.sender, uid)];
@@ -867,11 +881,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const key = await keyFor(g.remote_id!, g.epoch);
     if (!key) return false;
     const slot = { group: g.remote_id!, epoch: g.epoch, sender: uid, id };
+    const body = sealMessage(key, me, slot, p);
     const r = await server().from('envelopes').upsert(
-      { group_id: slot.group, sender: uid, id, epoch: slot.epoch, body: sealMessage(key, me, slot, p), expires_at: expires ? new Date(expires).toISOString() : null },
+      { group_id: slot.group, sender: uid, id, epoch: slot.epoch, body, expires_at: expires ? new Date(expires).toISOString() : null },
       { onConflict: 'group_id,sender,id' },
     );
-    if (!r.error) return true;
+    if (!r.error) {
+      if (p.t === 'checkin') await keep({ g: slot.group, s: uid, i: id, e: slot.epoch, b: body, x: expires }, { mine: true, prio: 1, uploaded: true });
+      return true;
+    }
     if (r.status === 403) return false; // the key has just changed: the next pass uses the new one
     check(r as Res<unknown>);
     return false;
@@ -974,17 +992,157 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     }
   }
 
+  // ------------------------------------------------------- phone to phone
+  // The same sealed envelopes the server holds, carried by phones (docs/phone-to-phone.md).
+
+  /** Holds an envelope to pass on. Returns false when it was already here or is not worth keeping. */
+  async function keep(c: Carried, o: { mine?: boolean; prio?: number; uploaded?: boolean } = {}): Promise<boolean> {
+    if (c.x !== null && c.x < now()) return false;
+    const digest = envelopeDigest(c.g, c.s, c.i, c.e, c.b);
+    const r = await db.runAsync(
+      `INSERT OR IGNORE INTO relay (digest, group_id, sender, id, epoch, body, expires_at, at, prio, mine, uploaded) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      digest, c.g, c.s, c.i, c.e, c.b, c.x, now(), o.prio ?? 0, o.mine ? 1 : 0, o.uploaded ? 1 : 0,
+    );
+    if (o.uploaded && !r.changes) await db.runAsync('UPDATE relay SET uploaded = 1 WHERE digest = ?', digest);
+    return r.changes > 0;
+  }
+  /** Drops what has expired or is too old, then the oldest of what this phone only carries for others, to stay within the limits. */
+  async function trimRelay() {
+    await db.runAsync('DELETE FROM relay WHERE (expires_at IS NOT NULL AND expires_at < ?) OR at < ?', now(), now() - CARRY_FOR);
+    const mineGroups = "SELECT remote_id FROM groups WHERE remote_id IS NOT NULL AND state != 'left'";
+    for (;;) {
+      const t = await db.getFirstAsync<{ n: number; size: number }>('SELECT count(*) AS n, coalesce(sum(length(body)), 0) AS size FROM relay');
+      if (!t || (t.n <= CARRY_COUNT && t.size <= CARRY_BYTES)) return;
+      const r = await db.runAsync(
+        `DELETE FROM relay WHERE digest IN (SELECT digest FROM relay ORDER BY mine DESC, group_id IN (${mineGroups}), prio, at LIMIT ?)`,
+        Math.max(1, Math.ceil(t.n / 20)),
+      );
+      if (!r.changes) return;
+    }
+  }
+
+  /** Seals waiting check-ins for phones nearby. Works with no connection; the server later gets the same message, once. */
+  async function relayOutbox() {
+    const uid = await myUser();
+    if (!uid) return; // never online, so no group could have a key yet
+    const waiting = await db.getAllAsync<{ id: number; uid: string | null; kind: string; body: string; created_at: number }>(
+      "SELECT * FROM outbox WHERE done = 0 AND kind IN ('checkin', 'help', 'auto') AND created_at > ?", now() - CHECKIN_FRESH,
+    );
+    const groups = await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE share_status = 1 AND state = 'active' AND remote_id IS NOT NULL");
+    for (const m of waiting) {
+      const id = m.uid ?? uuid();
+      if (!m.uid) await db.runAsync('UPDATE outbox SET uid = ? WHERE id = ?', id, m.id);
+      const status: Status = m.kind === 'checkin' ? 'safe' : m.kind === 'help' ? 'help' : 'auto';
+      for (const g of groups) {
+        if (await db.getFirstAsync('SELECT digest FROM relay WHERE group_id = ? AND sender = ? AND id = ?', g.remote_id, uid, id)) continue;
+        const key = await keyFor(g.remote_id!, g.epoch);
+        if (!key) continue;
+        const slot = { group: g.remote_id!, epoch: g.epoch, sender: uid, id };
+        const body = sealMessage(key, me, slot, { t: 'checkin', status, message: m.body, at: m.created_at } satisfies Payload);
+        await keep({ g: slot.group, s: uid, i: id, e: g.epoch, b: body, x: m.created_at + CHECKIN_KEPT }, { mine: true, prio: 1 });
+      }
+    }
+  }
+
+  /** Step 1 of an exchange: what this phone holds. */
+  async function relayOffer(): Promise<RelayOffer> {
+    await relayOutbox();
+    await trimRelay();
+    const salt = toB64(randomBytes(16));
+    const rows = await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay');
+    return { v: 1, salt, have: rows.map((r) => relayTag(salt, r.digest)) };
+  }
+  /** Step 2: of what the other phone holds, the tags this phone lacks. */
+  async function relayWant(offer: RelayOffer): Promise<string[]> {
+    if (offer?.v !== 1 || typeof offer.salt !== 'string' || !Array.isArray(offer.have)) return [];
+    const mine = new Set((await db.getAllAsync<{ digest: string }>('SELECT digest FROM relay')).map((r) => relayTag(offer.salt, r.digest)));
+    return offer.have.filter((t) => typeof t === 'string' && !mine.has(t)).slice(0, 500);
+  }
+  /** Step 3: the envelopes the other phone asked for, check-ins first, within a size budget. */
+  async function relayGive(salt: string, want: string[], maxBytes = 200_000): Promise<Carried[]> {
+    const asked = new Set(want);
+    const out: Carried[] = [];
+    let size = 0;
+    for (const r of await db.getAllAsync<{ digest: string; group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+      'SELECT * FROM relay ORDER BY prio DESC, at DESC')) {
+      if (!asked.has(relayTag(salt, r.digest))) continue;
+      if (size + r.body.length > maxBytes) break;
+      size += r.body.length;
+      out.push({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at });
+    }
+    return out;
+  }
+  /** Step 4: takes in envelopes from another phone, opens those for this phone's groups, and keeps the rest to pass on. */
+  async function relayTake(items: Carried[], o: { carry?: boolean } = {}): Promise<{ opened: number; kept: number }> {
+    const uid = await myUser();
+    // Scanning someone's code on purpose is agreeing to carry it.
+    const carry = o.carry ?? (await setting('carryForOthers', false));
+    let opened = 0;
+    let kept = 0;
+    for (const c of Array.isArray(items) ? items.slice(0, 500) : []) {
+      if (!c || !UUID.test(String(c.g)) || !UUID.test(String(c.s)) || !UUID.test(String(c.i))) continue;
+      if (!Number.isInteger(c.e) || c.e < 1 || typeof c.b !== 'string' || c.b.length > 24000) continue;
+      if (c.x !== null && (!Number.isFinite(c.x) || c.x < now())) continue;
+      const g = await db.getFirstAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id = ? AND state = 'active'", c.g);
+      if (!g && !carry) continue;
+      const isNew = await keep(c);
+      if (isNew) kept++;
+      if (!g || !isNew || c.s === uid) continue;
+      const peer = await db.getFirstAsync<{ blocked: number; new_sign: string | null }>('SELECT blocked, new_sign FROM peers WHERE user_id = ?', c.s);
+      if (peer?.blocked || peer?.new_sign) continue;
+      const [key, sign] = [await keyFor(c.g, c.e), await signerOf(c.s, uid)];
+      if (!key || !sign) continue;
+      const p = openMessage<Payload>(key, sign, { group: c.g, epoch: c.e, sender: c.s, id: c.i }, c.b);
+      if (!p) continue;
+      if (p.t === 'checkin') await db.runAsync('UPDATE relay SET prio = 1 WHERE digest = ?', envelopeDigest(c.g, c.s, c.i, c.e, c.b));
+      await apply(g, c.s, uid, p).catch(() => {});
+      opened++;
+    }
+    if (kept) {
+      await trimRelay();
+      refreshed();
+      changed(); // hand them in at the next connection
+    }
+    return { opened, kept };
+  }
+  /** For a QR code: this phone's own waiting check-ins first, then other calls for help, within `maxChars`. */
+  async function relayPack(maxChars = 2000): Promise<Carried[]> {
+    await relayOutbox();
+    const out: Carried[] = [];
+    let size = 0;
+    for (const r of await db.getAllAsync<{ group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+      'SELECT * FROM relay WHERE prio = 1 AND (expires_at IS NULL OR expires_at > ?) ORDER BY mine DESC, at DESC', now())) {
+      if (size + r.body.length + 120 > maxChars) continue;
+      size += r.body.length + 120;
+      out.push({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at });
+    }
+    return out;
+  }
+
+  /** Hands in what other phones gave this one, so people online hear it too. */
+  async function uploadRelay() {
+    for (;;) {
+      const rows = await db.getAllAsync<{ digest: string; group_id: string; sender: string; id: string; epoch: number; body: string; expires_at: number | null }>(
+        'SELECT * FROM relay WHERE uploaded = 0 ORDER BY prio DESC, at LIMIT 100');
+      if (!rows.length) return;
+      await call('relay_envelopes', { p: rows.map((r) => ({ g: r.group_id, s: r.sender, i: r.id, e: r.epoch, b: r.body, x: r.expires_at })) });
+      for (const r of rows) await db.runAsync('UPDATE relay SET uploaded = 1 WHERE digest = ?', r.digest);
+      if (rows.length < 100) return;
+    }
+  }
+
   let running: Promise<boolean> | null = null;
   let again = false;
   async function pass(): Promise<boolean> {
     if (!sb || !online()) return false;
     // Someone who has not joined, shared or connected anything never touches the server.
-    const needed = await db.getFirstAsync("SELECT 1 FROM ops WHERE error IS NULL UNION SELECT 1 FROM groups WHERE remote_id IS NOT NULL AND state != 'left' UNION SELECT 1 FROM settings WHERE key = 'account'");
+    const needed = await db.getFirstAsync("SELECT 1 FROM ops WHERE error IS NULL UNION SELECT 1 FROM groups WHERE remote_id IS NOT NULL AND state != 'left' UNION SELECT 1 FROM settings WHERE key = 'account' UNION SELECT 1 FROM relay WHERE uploaded = 0");
     if (!needed) return true;
     await db.runAsync('DELETE FROM locations WHERE at < ?', now() - LOCATION_KEPT);
     try {
       const uid = await ensureUser();
       await runOps(uid);
+      await uploadRelay();
       await flushOutbox(uid); // first, with the key we have: a check-in should not wait for everything else
       await pullGroups(uid);
       await flushOutbox(uid);
@@ -1020,6 +1178,22 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
     approve, makeOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, startTimer, endTimer, setLocation, shareLocation,
+    relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
 }
 export type Engine = ReturnType<typeof createEngine>;
+
+/** Envelopes as the text of a QR code. Short field names keep it small. */
+const RELAY_PREFIX = 'rn-relay:1:';
+export const encodeCarried = (items: Carried[]) => RELAY_PREFIX + JSON.stringify(items.map((c) => [c.g, c.s, c.i, c.e, c.b, c.x]));
+/** null when the text is not one of ours. */
+export function decodeCarried(text: string): Carried[] | null {
+  if (!text.startsWith(RELAY_PREFIX)) return null;
+  try {
+    const a = JSON.parse(text.slice(RELAY_PREFIX.length)) as unknown[];
+    if (!Array.isArray(a)) return null;
+    return a.filter(Array.isArray).map(([g, s, i, e, b, x]) => ({ g, s, i, e, b, x: x ?? null }) as Carried);
+  } catch {
+    return null;
+  }
+}

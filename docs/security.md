@@ -29,6 +29,7 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 - **Online assistant.** Off until someone turns it on, and only in builds where it is set up. Questions go in readable form to our server and to Anthropic, without the account id. We keep only a daily count for each account. Danger and questions about current orders are answered on the phone and never sent. An answer that cites none of the app's guides, or that claims to know about an order, is thrown away.
 - **Official alerts.** Fetched directly from the agencies over HTTPS for the whole region, never for a precise place. Whether an alert covers the phone is worked out on the phone. There is no way for a person or organizer to post one.
 - **Home screen widget.** Only opens Emergency. It holds and shows nothing about the person.
+- **Phone to phone.** With no signal, phones can pass on the same sealed envelopes the server holds, by QR code for now ([design](phone-to-phone.md)). A carrier outside the group cannot read or change them. Carrying for strangers is off unless the person turns it on, or scans someone's code on purpose. The list of envelopes a phone offers uses tags that change with every exchange. When a carrier reaches the server, it can only add envelopes from active members, never replace one.
 - **Notifications.** Each account can wake its groups' phones at most 30 times an hour. Always the same sentence. Reminders the phone sets for itself never name another person.
 
 ## Threat model

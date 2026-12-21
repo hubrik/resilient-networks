@@ -24,6 +24,7 @@ function Body() {
   const groups = useQuery(getGroups, []).filter((g) => g.state !== 'local' && g.state !== 'left');
   const connections = useQuery(getConnections, []);
   const auto = useQuery((d) => getSetting(d, 'autoCheckin', true), true);
+  const carry = useQuery((d) => getSetting(d, 'carryForOthers', false), false);
   const last = useQuery((d) => getSetting(d, 'lastSync', 0), 0);
   const none = !groups.length && !connections.length;
   return (
@@ -51,6 +52,7 @@ function Body() {
       ))}
       <H size={17}>Everywhere</H>
       <Toggle label="Automatic check-in" hint="When you open Emergency, the groups and people above see that you did, and when." value={auto} onChange={(v) => setSetting(db, 'autoCheckin', v)} />
+      <Toggle label="Carry sealed check-ins for others" hint="With no signal, this phone holds other people's sealed check-ins and sends them on when it can. It cannot read them. Uses a little storage." value={carry} onChange={(v) => setSetting(db, 'carryForOthers', v)} />
       <H size={17}>Never shared</H>
       <P>Your contacts and their numbers, your private notes, your emergency card, your documents and inventory, and your damage record. Your location goes only to groups where you turn it on, and only while Emergency or a timed check-in is open.</P>
       <P mute size={14}>Check-ins already sent stay with the people who received them, and are deleted from the server after 30 days. A location is taken back when you close Emergency, and is deleted everywhere after three days.{last ? ` Last update: ${when(last)}.` : ''}</P>

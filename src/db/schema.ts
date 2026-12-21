@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 7;
+const VERSION = 8;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -113,6 +113,14 @@ export async function migrate(db: Db) {
       mine INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (group_id, user_id));
     -- Read every group again, so members who already wrote are recognised.
     UPDATE groups SET cursor = 0;
+  `);
+  if (v < 8) await db.execAsync(`
+    -- Sealed envelopes this phone passes on to other phones nearby (docs/phone-to-phone.md). Opaque unless it is in the group.
+    -- prio: 1 for check-ins and calls for help. uploaded: the server has it, so there is no need to hand it in.
+    CREATE TABLE relay (digest TEXT PRIMARY KEY, group_id TEXT NOT NULL, sender TEXT NOT NULL, id TEXT NOT NULL, epoch INTEGER NOT NULL,
+      body TEXT NOT NULL, expires_at INTEGER, at INTEGER NOT NULL, prio INTEGER NOT NULL DEFAULT 0, mine INTEGER NOT NULL DEFAULT 0,
+      uploaded INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX relay_at ON relay (at);
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }

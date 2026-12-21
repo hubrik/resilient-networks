@@ -2,6 +2,8 @@
 
 Phase 4 of the [plan](implementation-plan.md). Draft for review. **Nothing here has been tried on real phones yet.**
 
+**Status (2026-12-21):** step 1 is built: the relay store, the exchange protocol and the QR fallback (Emergency, then "No signal: pass it on by phone"), with tests in `tests/relay.test.ts`. Bluetooth is next.
+
 ## Goal
 
 When the internet and the cell network are both down, phones near each other still pass on check-ins ("I'm safe", "I need help"), timed check-ins, roll calls and group notices. Messages hop from phone to phone, so a message can cross a neighbourhood by being carried, even if no two phones are ever in range of the sender and the recipient at the same time.
