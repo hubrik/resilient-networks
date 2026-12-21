@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 6;
+const VERSION = 7;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -104,6 +104,15 @@ export async function migrate(db: Db) {
       at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
     -- Photos of documents and belongings, inside the encrypted database.
     CREATE TABLE files (id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL);
+  `);
+  if (v < 7) await db.execAsync(`
+    -- Members this phone will hand the group key to, with the keys it saw for them. The server's member list alone is
+    -- not enough: someone must show they hold the key (a signed message), or a member must vouch for them.
+    -- mine = 1 when this phone checked them itself (the invitation it made), so it tells the rest of the group.
+    CREATE TABLE vouches (group_id TEXT NOT NULL, user_id TEXT NOT NULL, sign_pub TEXT NOT NULL, box_pub TEXT NOT NULL,
+      mine INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (group_id, user_id));
+    -- Read every group again, so members who already wrote are recognised.
+    UPDATE groups SET cursor = 0;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }

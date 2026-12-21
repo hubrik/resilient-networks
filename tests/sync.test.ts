@@ -289,7 +289,8 @@ test('household plan: offline edits on two phones settle the same way on both', 
   }
   await a.engine.setHousehold(g, false);
   await a.sync();
-  assert.equal(Number(sql(`select count(*) from public.envelopes where sender = '${await a.uid()}'`)), 1, 'only the name is left');
+  // Left: the name, and Ana's word that Ben (whom she invited) is in the group.
+  assert.equal(Number(sql(`select count(*) from public.envelopes where sender = '${await a.uid()}'`)), 2, 'only the name and the vouch are left');
 });
 
 test('sharing choices are kept on the phone: a group set to "no status" gets none', opts, async () => {
@@ -341,6 +342,22 @@ test('if the server swaps someone\'s keys, nothing is shared with the new ones u
   await a.engine.acceptNewKeys(uid);
   await a.sync();
   assert.ok(open(), 'accepted by the person, so now it is shared');
+});
+
+test('if the server adds someone to a group, no phone hands them the key', opts, async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const { g, rid } = await together(a, [b]);
+  const evil = await phone('Evil');
+  await evil.engine.ensureUser();
+  const eid = await evil.uid();
+  sql(`insert into public.group_members (group_id, user_id, role, status) values ('${rid}', '${eid}', 'member', 'active')`);
+  await rounds(a, b);
+  const keys = () => Number(sql(`select count(*) from public.group_keys where group_id = '${rid}' and recipient = '${eid}'`));
+  assert.equal(keys(), 0, 'listed by the server, but nobody vouched for them');
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'new key please');
+  await rounds(a, b);
+  assert.equal(keys(), 0, 'not even with a new key');
+  assert.ok(Number(sql(`select count(*) from public.group_keys where group_id = '${rid}' and recipient = '${await b.uid()}' and epoch = 2`)), 'Ben still gets it');
 });
 
 test('recovery: the same account and words on a new phone get the groups back', opts, async () => {

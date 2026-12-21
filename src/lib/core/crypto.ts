@@ -176,11 +176,12 @@ export const inviteKey = (secret: string) => derive(fromB64(secret), 'rn/invite/
 const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0 or 1
 export function newCode(): string {
   let s = '';
-  while (s.length < 8) {
+  // Ten characters, about 50 bits: too many to guess even across many accounts (the server also limits tries).
+  while (s.length < 10) {
     const b = random(1)[0];
     if (b < 248) s += CODE[b % 31]; // 248 = 31 * 8, so every letter is equally likely
   }
-  return `${s.slice(0, 4)}-${s.slice(4)}`;
+  return `${s.slice(0, 5)}-${s.slice(5)}`;
 }
 export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const codeHash = (c: string) => sha256Hex(`rn/code/v1|${cleanCode(c)}`);

@@ -5,10 +5,10 @@ import type { Db } from '../../db/schema.ts';
 const TABLES = [
   'answers', 'people', 'groups', 'group_members', 'drills', 'record', 'settings', 'outbox', 'members', 'checkins', 'rollcalls', 'assigns', 'paper',
   'region_packs', 'peers', 'invites', 'published', 'ops', 'group_keys',
-  'items', 'timers', 'timer_seen', 'locations', 'files',
+  'items', 'timers', 'timer_seen', 'locations', 'files', 'vouches',
 ] as const;
 /** Holds keys or invitation secrets, or can be downloaded again. */
-const NOT_EXPORTED = new Set(['group_keys', 'invites', 'ops', 'published', 'region_packs', 'peers', 'files']);
+const NOT_EXPORTED = new Set(['vouches', 'group_keys', 'invites', 'ops', 'published', 'region_packs', 'peers', 'files']);
 const NOT_MOVED = new Set(['region_packs', 'files']);
 /** Belongs to one phone. */
 const PHONE_SETTINGS = ['pushToken', 'lastSync', 'lastSyncError', 'region_index'];

@@ -35,5 +35,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx -y supabase@latest start
+      - run: npx -y supabase@3.7.0 start
       - run: npm run test:server

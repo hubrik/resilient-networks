@@ -84,7 +84,7 @@ export default function Join() {
       ) : (
         <Button label="Scan a code" color={t.fire} onPress={() => setScan(true)} />
       )}
-      <Field label="Or type a short code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="e.g. 7F3A-9CKM" />
+      <Field label="Or type a short code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="e.g. 7F3AK-9CKMP" />
       <Button label="Find the group" onPress={() => run(async () => {
         if (!online) throw new Error('Short codes need a connection. Scanning a code works without one.');
         setPreview(await engine.previewCode(code));

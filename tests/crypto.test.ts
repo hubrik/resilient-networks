@@ -76,7 +76,7 @@ test('both phones show the same pictures', () => {
 
 test('short codes ignore case and punctuation', () => {
   const code = c.newCode();
-  assert.match(code, /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+  assert.match(code, /^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$/);
   assert.equal(c.codeHash(code), c.codeHash(` ${code.toLowerCase().replace('-', ' ')}`));
 });
 

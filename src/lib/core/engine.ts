@@ -38,7 +38,8 @@ const answerHolds = (status: Status, gap: number) => (status === 'help' ? gap < 
 
 export type Status = 'safe' | 'help' | 'auto';
 type Payload =
-  | { t: 'profile'; name: string; at: number }
+  | { t: 'profile'; name: string; box?: string; at: number }
+  | { t: 'vouch'; user: string; sign: string; box: string; at: number }
   | { t: 'checkin'; status: Status; message: string; at: number }
   | { t: 'rollcall'; id: string; started: number; ended: boolean; at: number }
   | { t: 'assign'; rollcall: string; target: string; helper: string; at: number }
@@ -121,6 +122,18 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const m = await db.getFirstAsync<{ name: string; status: string }>('SELECT name, status FROM members WHERE group_id = ? AND user_id = ?', groupId, user);
     return { name: m?.name || 'a member', waiting: m?.status === 'pending' };
   };
+
+  /**
+   * Records that `user` really is in the group with these keys, so this phone may hand them the group key.
+   * The server's member list is never enough on its own: a server that adds an account must not get the key.
+   */
+  const vouch = (groupId: string, user: string, sign: string, box: string, mine: boolean) =>
+    db.runAsync(
+      `INSERT INTO vouches (group_id, user_id, sign_pub, box_pub, mine) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (group_id, user_id) DO UPDATE SET sign_pub = excluded.sign_pub, box_pub = excluded.box_pub, mine = max(vouches.mine, excluded.mine)`,
+      groupId, user, sign, box, mine ? 1 : 0,
+    );
+  const isKey = (k: unknown): k is string => typeof k === 'string' && k.length > 0 && k.length <= 64;
 
   type Res<T> = { data: T; error: { message: string; code?: string } | null; status: number };
   function check<T>(r: Res<T>): T {
@@ -235,7 +248,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (p.u) await pin(p.u, p.v, p.b, inPerson);
     // Someone who has never been online has no account id yet: use their key until the server tells us.
     if (p.k === CONNECTION) await linkPerson(p.u || `key:${p.v}`, p.n);
-    await addOp('accept', id, { hash: inviteHash(p.s), secret: p.s, proof: p.s, box: p.b, sign: p.v, inPerson, expires: p.e * 1000 });
+    await addOp('accept', id, { hash: inviteHash(p.s), secret: p.s, proof: p.s, box: p.b, sign: p.v, user: p.u, inPerson, expires: p.e * 1000 });
     return id;
   }
 
@@ -261,7 +274,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   async function forget(groupId: string) {
     const g = await group(groupId);
-    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
+    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
@@ -296,6 +309,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (on) {
       for (const t of ['checkins', 'timers', 'timer_seen', 'locations']) await db.runAsync(`DELETE FROM ${t} WHERE user_id = ?`, user);
       await disconnect(user);
+    } else {
+      // Their messages were skipped while blocked: read every group again to pick them up.
+      await db.runAsync('UPDATE groups SET cursor = 0');
     }
     changed();
   }
@@ -414,6 +430,13 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     }
   }
   async function acceptNewKeys(user: string) {
+    const p = await db.getFirstAsync<{ new_sign: string | null; new_box: string | null }>('SELECT new_sign, new_box FROM peers WHERE user_id = ?', user);
+    // The person decided these are the right keys, so this phone vouches for them in every group they share.
+    if (p?.new_sign && p.new_box) {
+      for (const m of await db.getAllAsync<{ group_id: string }>('SELECT group_id FROM members WHERE user_id = ?', user)) {
+        await vouch(m.group_id, user, p.new_sign, p.new_box, true);
+      }
+    }
     await db.runAsync(
       'UPDATE peers SET sign_pub = new_sign, box_pub = new_box, verified = 0, new_sign = NULL, new_box = NULL WHERE user_id = ? AND new_sign IS NOT NULL', user,
     );
@@ -468,11 +491,16 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
           if ((r.problem === 'not_found' || r.problem === 'slow_down') && body.expires > now()) throw new Later(r.problem);
           throw new Refused(problemText(r.problem));
         }
-        if (body.sign) {
-          await pin(r.inviter, body.sign, body.box, !!body.inPerson);
+        const dup = await db.getFirstAsync<{ id: string }>('SELECT id FROM groups WHERE remote_id = ? AND id != ?', r.group_id, g.id);
+        // The invitation carried the inviter's keys. If it also named their account, the server must agree; if it did
+        // not, keys we already hold for that account are not replaced on the server's word.
+        if (body.sign && (!body.user || body.user === r.inviter)) {
+          const known = await db.getFirstAsync<{ sign_pub: string }>('SELECT sign_pub FROM peers WHERE user_id = ?', r.inviter);
+          const trusted = !!body.user || !known || known.sign_pub === body.sign;
+          await pin(r.inviter, body.sign, body.box, !!body.inPerson && trusted);
+          if (trusted) await vouch(dup?.id ?? g.id, r.inviter, body.sign, body.box, false);
           await db.runAsync('UPDATE people SET remote_user = ? WHERE remote_user = ?', r.inviter, `key:${body.sign}`);
         }
-        const dup = await db.getFirstAsync<{ id: string }>('SELECT id FROM groups WHERE remote_id = ? AND id != ?', r.group_id, g.id);
         if (dup) {
           await db.runAsync("UPDATE groups SET state = ? WHERE id = ? AND state = 'left'", r.status, dup.id);
           return forget(g.id);
@@ -556,9 +584,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   async function wrapsFor(remote: string, epoch: number, key: Uint8Array, uid: string, users: string[]) {
     const out: { user: string; wrapped: string }[] = [];
     for (const user of users) {
-      // Someone whose keys changed gets nothing until this person has accepted the change.
+      // Only someone shown to be in the group, with the keys they were vouched for. Someone whose keys changed
+      // gets nothing until this person has accepted the change.
       const box = user === uid ? me.boxPub
-        : (await db.getFirstAsync<{ box_pub: string }>('SELECT box_pub FROM peers WHERE user_id = ? AND new_sign IS NULL', user))?.box_pub;
+        : (await db.getFirstAsync<{ box_pub: string }>(
+          `SELECT p.box_pub FROM peers p
+           JOIN vouches v ON v.user_id = p.user_id AND v.sign_pub = p.sign_pub AND v.box_pub = p.box_pub
+           JOIN groups g ON g.id = v.group_id
+           WHERE p.user_id = ? AND p.new_sign IS NULL AND g.remote_id = ?`, user, remote,
+        ))?.box_pub;
       if (box) out.push({ user, wrapped: wrapKey(key, me, box, { group: remote, epoch, recipient: user, sender: uid }) });
     }
     return out;
@@ -583,7 +617,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind IN ('create', 'accept') AND error IS NULL", g.id)) continue;
       await db.runAsync("UPDATE groups SET state = 'left', household = 0 WHERE id = ?", g.id);
       await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
-      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
+      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
       if (g.kind === CONNECTION) await forget(g.id);
     }
 
@@ -609,7 +643,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       for (const old of await db.getAllAsync<{ user_id: string }>('SELECT user_id FROM members WHERE group_id = ?', g.id)) {
         if (seen.has(old.user_id)) continue;
         await db.runAsync('DELETE FROM members WHERE group_id = ? AND user_id = ?', g.id, old.user_id);
-        for (const t of ['checkins', 'timers', 'timer_seen', 'locations']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
+        for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
       }
       for (const m of theirs) {
         await db.runAsync(
@@ -651,8 +685,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   async function readHello(g: LocalGroup, m: RemoteMember) {
-    const known = await db.getFirstAsync<{ name: string }>('SELECT name FROM members WHERE group_id = ? AND user_id = ?', g.id, m.user_id);
-    if (known?.name) return;
+    if (await db.getFirstAsync('SELECT user_id FROM vouches WHERE group_id = ? AND user_id = ? AND mine = 1', g.id, m.user_id)) return;
     const h = openSealed<{ n: string; p: string }>(me, m.hello!, `rn/hello/v1|${m.user_id}`);
     const peer = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT * FROM peers WHERE user_id = ?', m.user_id);
     if (!h || !peer) return;
@@ -660,7 +693,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       const bySecret = inviteProof(i.secret, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
       const byCode = !!i.code && inviteProof(i.code, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
       if (!bySecret && !byCode) continue;
-      await db.runAsync('UPDATE members SET name = ? WHERE group_id = ? AND user_id = ?', String(h.n).slice(0, 60), g.id, m.user_id);
+      await db.runAsync("UPDATE members SET name = ? WHERE group_id = ? AND user_id = ? AND name = ''", String(h.n).slice(0, 60), g.id, m.user_id);
+      // They hold this phone's invitation, with exactly these keys: this phone tells the group so.
+      await vouch(g.id, m.user_id, peer.sign_pub, peer.box_pub, true);
       if (bySecret && i.in_person) await db.runAsync('UPDATE peers SET verified = 1 WHERE user_id = ?', m.user_id);
       return;
     }
@@ -716,10 +751,23 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // Newest wins; the same moment is settled by account id, so every phone agrees.
     const newer = (row: { at: number; by: string } | null) => !row || at > row.at || (at === row.at && sender > (row.by || uid));
     switch (p.t) {
-      case 'profile':
+      case 'profile': {
+        // Only someone holding the group key can write this, signed with the keys this phone has for them.
+        const peer = by ? await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT sign_pub, box_pub FROM peers WHERE user_id = ?', sender) : null;
+        if (peer && p.box === peer.box_pub) await vouch(g.id, sender, peer.sign_pub, peer.box_pub, false);
+        if (!p.name) return;
         await db.runAsync('UPDATE members SET name = ?, name_at = ? WHERE group_id = ? AND user_id = ? AND name_at < ?', String(p.name).slice(0, 60), at, g.id, sender, at);
         if (g.kind === CONNECTION && by) await linkPerson(sender, p.name);
         return;
+      }
+      case 'vouch': {
+        if (!by || p.user === uid || !isKey(p.user) || !isKey(p.sign) || !isKey(p.box)) return;
+        // A member vouches with the keys they checked. Keys this phone has never seen are taken from them;
+        // different ones are held until the person accepts the change, as with any other change of keys.
+        await pin(p.user, p.sign, p.box);
+        await vouch(g.id, p.user, p.sign, p.box, false);
+        return;
+      }
       case 'checkin': {
         if (!['safe', 'help', 'auto'].includes(p.status)) return;
         const old = await db.getFirstAsync<{ at: number; status: Status }>('SELECT at, status FROM checkins WHERE group_id = ? AND user_id = ?', g.id, sender);
@@ -751,7 +799,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await db.runAsync(
           `INSERT INTO paper (id, group_id, name, phone, buddy, removed, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET name = excluded.name, phone = excluded.phone, buddy = excluded.buddy, removed = excluded.removed, at = excluded.at, by = excluded.by`,
-          p.id, g.id, String(p.name).slice(0, 80), String(p.phone).slice(0, 40), String(p.buddy), p.removed ? 1 : 0, at, by,
+          p.id, g.id, String(p.name).slice(0, 80), String(p.phone).slice(0, 40), String(p.buddy).slice(0, 80), p.removed ? 1 : 0, at, by,
         );
         return;
       }
@@ -803,7 +851,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       }
       case 'answer': {
         const on = await db.getFirstAsync('SELECT id FROM groups WHERE id = ? AND household = 1', g.id);
-        if (!on || !shared(p.step)) return;
+        if (!on || typeof p.step !== 'string' || typeof p.key !== 'string' || typeof p.value !== 'string') return;
+        if (!shared(p.step) || p.step.length > 100 || p.key.length > 100 || p.value.length > 4000) return;
         const old = await db.getFirstAsync<{ at: number; by: string }>('SELECT at, by FROM answers WHERE step = ? AND key = ?', p.step, p.key);
         if (!newer(old)) return;
         JSON.parse(p.value); // refuse anything the app could not read back
@@ -869,7 +918,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const where = await setting<MyLocation | null>('location', null);
     for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE state = 'active'")) {
       const out: [string, Payload, number?][] = [];
-      if (name) out.push(['profile', { t: 'profile', name, at: nameAt }]);
+      // Always sent, even without a name: it is how the others know this phone holds the key (see vouch).
+      out.push(['profile|v2', { t: 'profile', name, box: me.boxPub, at: nameAt }]);
+      for (const v of await db.getAllAsync<{ user_id: string; sign_pub: string; box_pub: string }>('SELECT * FROM vouches WHERE group_id = ? AND mine = 1', g.id))
+        out.push([`vouch|${v.user_id}`, { t: 'vouch', user: v.user_id, sign: v.sign_pub, box: v.box_pub, at: 1 }]);
       for (const r of await db.getAllAsync<{ id: string; started_at: number; ended: number; at: number }>("SELECT * FROM rollcalls WHERE group_id = ? AND by = ''", g.id))
         out.push([`rollcall|${r.id}`, { t: 'rollcall', id: r.id, started: r.started_at, ended: !!r.ended, at: r.at }]);
       for (const a of await db.getAllAsync<{ rollcall: string; target: string; helper: string; at: number }>(
