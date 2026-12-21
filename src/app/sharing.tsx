@@ -1,6 +1,7 @@
 // "What I'm sharing": every group and person, and exactly what each one gets.
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { useMyName } from '../components/MyName';
@@ -9,6 +10,7 @@ import { when } from '../components/PersonRow';
 import { Button, Card, H, P } from '../components/ui';
 import { getConnections, getGroups, getSetting, setGroupShare, setSetting, useQuery } from '../db';
 import { LocationShare } from '../components/LocationShare';
+import { bluetoothPossible, enableBluetooth } from '../lib/bluetooth';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
@@ -25,6 +27,8 @@ function Body() {
   const connections = useQuery(getConnections, []);
   const auto = useQuery((d) => getSetting(d, 'autoCheckin', true), true);
   const carry = useQuery((d) => getSetting(d, 'carryForOthers', false), false);
+  const bt = useQuery((d) => getSetting(d, 'nearbyBluetooth', false), false);
+  const [btNote, setBtNote] = useState('');
   const last = useQuery((d) => getSetting(d, 'lastSync', 0), 0);
   const none = !groups.length && !connections.length;
   return (
@@ -53,6 +57,21 @@ function Body() {
       <H size={17}>Everywhere</H>
       <Toggle label="Automatic check-in" hint="When you open Emergency, the groups and people above see that you did, and when." value={auto} onChange={(v) => setSetting(db, 'autoCheckin', v)} />
       <Toggle label="Carry sealed check-ins for others" hint="With no signal, this phone holds other people's sealed check-ins and sends them on when it can. It cannot read them. Uses a little storage." value={carry} onChange={(v) => setSetting(db, 'carryForOthers', v)} />
+      {bluetoothPossible() && (
+        <Toggle
+          label="Pass check-ins by Bluetooth"
+          hint="With no signal, or while Emergency is open, this phone swaps sealed check-ins with nearby phones that have this on. Only while the app is open. Uses some battery."
+          value={bt}
+          onChange={async (v) => {
+            setBtNote('');
+            if (!v) return setSetting(db, 'nearbyBluetooth', false);
+            const r = await enableBluetooth();
+            if (r === 'ok' || r === 'off') await setSetting(db, 'nearbyBluetooth', true);
+            setBtNote(r === 'off' ? 'Turn Bluetooth on in your phone settings for this to work.' : r === 'denied' ? 'Bluetooth was not allowed. You can allow it in your phone settings.' : r === 'unavailable' ? 'Bluetooth is not available on this phone.' : '');
+          }}
+        />
+      )}
+      {!!btNote && <P mute size={14}>{btNote}</P>}
       <H size={17}>Never shared</H>
       <P>Your contacts and their numbers, your private notes, your emergency card, your documents and inventory, and your damage record. Your location goes only to groups where you turn it on, and only while Emergency or a timed check-in is open.</P>
       <P mute size={14}>Check-ins already sent stay with the people who received them, and are deleted from the server after 30 days. A location is taken back when you close Emergency, and is deleted everywhere after three days.{last ? ` Last update: ${when(last)}.` : ''}</P>

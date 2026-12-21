@@ -5,7 +5,11 @@ import { useEffect, useState } from 'react';
 import { Page } from '../components/Page';
 import { Qr, Scanner } from '../components/Qr';
 import { Button, P } from '../components/ui';
+import { when } from '../components/PersonRow';
+import { getSetting, useQuery } from '../db';
+import { bluetoothPossible, useLastSwap } from '../lib/bluetooth';
 import { decodeCarried, encodeCarried } from '../lib/core/engine.ts';
+import { router } from 'expo-router';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
@@ -16,6 +20,8 @@ export default function PassOn() {
   const [text, setText] = useState<string | null>(null);
   const [count, setCount] = useState(0);
   const [note, setNote] = useState('');
+  const bt = useQuery((d) => getSetting(d, 'nearbyBluetooth', false), false);
+  const swap = useLastSwap();
   useEffect(() => {
     if (!engine || mode !== 'show') return;
     void engine.relayPack().then((items) => {
@@ -27,6 +33,12 @@ export default function PassOn() {
   return (
     <Page title="Pass it on">
       <P>No signal? Another phone can carry your check-in. It stays sealed: only your groups can read it. Whoever gets a connection first sends it on.</P>
+      {bluetoothPossible() &&
+        (bt ? (
+          <P mute size={14}>Bluetooth passing is on: nearby phones with it on swap check-ins by themselves.{swap ? ` Last swap ${when(swap.at)}.` : ''}</P>
+        ) : (
+          <Button ghost label="Pass on by Bluetooth instead" onPress={() => router.push('/sharing')} />
+        ))}
       {mode === 'show' ? (
         <>
           {text ? (

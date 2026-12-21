@@ -121,6 +121,20 @@
             }
           ]
         }
+      ],
+      [
+        "munim-bluetooth",
+        {
+          "bluetoothAlwaysUsageDescription": "Only if you turn it on: passes sealed check-ins to nearby phones when there is no signal. No one can read them on the way.",
+          "bluetoothPeripheralUsageDescription": "Only if you turn it on: passes sealed check-ins to nearby phones when there is no signal. No one can read them on the way.",
+          "androidBluetoothPermissions": [
+            "scan",
+            "connect",
+            "advertise"
+          ],
+          "bluetoothBackground": false,
+          "multipeerServiceTypes": false
+        }
       ]
     ],
     "scheme": "resilientnetworks"

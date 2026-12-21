@@ -143,3 +143,66 @@ export function exchange(engine: RelayEngine, send: (m: NearbyMessage) => Promis
 
 /** A session id for one link, chosen by the phone that connects. */
 export const newSession = (random: (n: number) => Uint8Array) => new DataView(random(4).buffer).getUint32(0);
+
+/**
+ * The phone being connected to. Each phone that connects picks its own
+ * session; this runs one exchange per session. Replies go out to every
+ * connected phone at once, and each keeps only frames for its own session.
+ * Replies use the largest frame size that phone has written with.
+ */
+export function host(
+  engine: RelayEngine,
+  notify: (frame: Uint8Array) => Promise<void>,
+  o: { maxSessions?: number; timeoutMs?: number; maxBytes?: number; onDone?: (r: ExchangeResult) => void } = {},
+) {
+  const sessions = new Map<number, { put: (f: Uint8Array) => void; size: number }>();
+  let out: Promise<void> = Promise.resolve();
+  return (frame: Uint8Array) => {
+    if (frame.length < HEADER) return;
+    const id = new DataView(frame.buffer, frame.byteOffset, frame.byteLength).getUint32(0);
+    let s = sessions.get(id);
+    if (!s) {
+      if (sessions.size >= (o.maxSessions ?? 4)) return;
+      let seq = 0;
+      const entry = { put: (_: Uint8Array) => {}, size: MIN_FRAME };
+      const ex = exchange(
+        engine,
+        (m) => {
+          const frames = toFrames(id, seq++, m, entry.size);
+          const sent = out.then(async () => {
+            for (const f of frames) await notify(f);
+          });
+          out = sent.catch(() => {});
+          return sent;
+        },
+        { timeoutMs: o.timeoutMs ?? 60_000, maxBytes: o.maxBytes },
+      );
+      entry.put = reassembler(id, ex.handle);
+      sessions.set(id, entry);
+      s = entry;
+      ex.start()
+        .then((r) => o.onDone?.(r), () => {})
+        .finally(() => sessions.delete(id));
+    }
+    s.size = Math.min(512, Math.max(s.size, frame.length));
+    s.put(frame);
+  };
+}
+
+/** The phone that connects: writes its frames, and reads replies for its own session only. */
+export function guest(
+  engine: RelayEngine,
+  write: (frame: Uint8Array) => Promise<void>,
+  o: { session: number; frameSize: number; timeoutMs?: number; maxBytes?: number },
+) {
+  let seq = 0;
+  const size = Math.min(512, Math.max(MIN_FRAME, o.frameSize));
+  const ex = exchange(
+    engine,
+    async (m) => {
+      for (const f of toFrames(o.session, seq++, m, size)) await write(f);
+    },
+    { timeoutMs: o.timeoutMs ?? 60_000, maxBytes: o.maxBytes },
+  );
+  return { onFrame: reassembler(o.session, ex.handle), run: ex.start };
+}

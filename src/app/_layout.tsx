@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ReadyBridge } from '../components/Readiness';
 import { DatabaseProvider } from '../db/provider';
 import { AlertsBridge } from '../lib/alerts';
+import { BluetoothBridge } from '../lib/bluetooth';
 import { PushBridge } from '../lib/push';
 import { RegionBridge } from '../lib/region';
 import { RemindersBridge } from '../lib/reminders';
@@ -25,6 +26,7 @@ export default function RootLayout() {
           <RemindersBridge />
           <WhereaboutsBridge />
           <ReadyBridge />
+          <BluetoothBridge />
           <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light' }}>
             <Stack.Screen name="welcome" options={plain} />
             <Stack.Screen name="emergency" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { exchange, MIN_FRAME, reassembler, toFrames, type NearbyMessage } from '../src/lib/core/nearby.ts';
+import { exchange, guest, host, MIN_FRAME, reassembler, toFrames, type NearbyMessage } from '../src/lib/core/nearby.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const offer: NearbyMessage = { t: 'offer', offer: { v: 1, salt: 'c2FsdA', have: Array.from({ length: 40 }, (_, i) => `tag-${i}-é🙂`) } };
@@ -68,4 +68,36 @@ test('two phones trade check-ins over a slow link with no server', opts, async (
   assert.equal((await b.one('SELECT message FROM checkins WHERE user_id = ?', await a.uid()))!.message, 'Safe at the hall');
   const [again] = await overTheAir(a, b, 180);
   assert.equal(again.gave, 0, 'meeting again sends nothing new');
+});
+
+test('one phone hosts two others at once; replies reach only the phone they are for', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const g = await a.group('Heddlestone');
+  for (const p of [b, c]) {
+    const inv = await a.engine.invite(g, { inPerson: true });
+    await a.sync();
+    await p.engine.acceptPayload(decodeInvite((await a.engine.invitePayload(inv))!)!, true);
+    await rounds(p, a, p, a);
+  }
+  await rounds(a, b, c);
+  a.net.on = b.net.on = c.net.on = false;
+  await a.say('checkin', 'Safe at the hall');
+  await b.say('help', 'Need a ride');
+  await c.say('checkin', 'At home');
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  // Notifications from the host go to every connected phone.
+  const listeners: ((f: Uint8Array) => void)[] = [];
+  const hostDone: unknown[] = [];
+  const onWrite = host(a.engine, async (f) => { await tick(); for (const l of listeners) l(f); }, { onDone: (r) => hostDone.push(r), timeoutMs: 20_000 });
+  const toHost = async (f: Uint8Array) => { await tick(); onWrite(f); };
+  const gb = guest(b.engine, toHost, { session: 1, frameSize: MIN_FRAME, timeoutMs: 20_000 });
+  const gc = guest(c.engine, toHost, { session: 2, frameSize: 185, timeoutMs: 20_000 });
+  listeners.push(gb.onFrame, gc.onFrame);
+  const [rb, rc] = await Promise.all([gb.run(), gc.run()]);
+  assert.equal(rb.opened, 1, 'Ben got Ana');
+  assert.equal(rc.opened, 1, 'Cy got Ana');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(hostDone.length, 2);
+  const statuses = await a.all('SELECT status FROM checkins WHERE user_id IN (?, ?) ORDER BY status', await b.uid(), await c.uid());
+  assert.deepEqual(statuses.map((r) => r.status), ['help', 'safe']);
 });
