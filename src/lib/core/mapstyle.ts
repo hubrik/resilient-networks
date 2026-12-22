@@ -10,7 +10,17 @@ export type MapManifest = {
   fonts: string[];
   ranges: string[];
 };
-export type MapPack = MapManifest['maps'][number] & { dir: string; fonts: string[]; ranges: string[] };
+/** A downloaded map, as saved in the phone's settings. */
+export type SavedPack = MapManifest['maps'][number] & { fonts: string[]; ranges: string[] };
+/** A downloaded map and the folder it is in right now. */
+export type MapPack = SavedPack & { dir: string };
+
+/**
+ * Saved maps with the folder each is in now. The folder is worked out every
+ * time and never read from what was saved: an iPhone moves the app's files to
+ * a new path whenever the app is installed again or updated.
+ */
+export const locatePacks = (saved: SavedPack[], folder: (id: string) => string): MapPack[] => saved.map((p) => ({ ...p, dir: folder(p.id) }));
 
 export type MapPlace = Point & { id: string; name: string; type: string };
 

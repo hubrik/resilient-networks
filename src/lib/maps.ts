@@ -5,7 +5,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { changed, getSetting, setSetting } from '../db';
-import { packFiles, readManifest, type MapManifest, type MapPack } from './core/mapstyle.ts';
+import { locatePacks, packFiles, readManifest, type MapManifest, type MapPack, type SavedPack } from './core/mapstyle.ts';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const BASE = URL ? `${URL}/storage/v1/object/public/maps/` : null;
@@ -22,9 +22,11 @@ export async function listMaps(): Promise<MapManifest | null> {
   }
 }
 
-export const getMapPacks = (db: SQLiteDatabase) => getSetting<MapPack[]>(db, 'mapPacks', []);
-
 const folder = (id: string) => new Directory(Paths.document, 'maps', id);
+const savedPacks = (db: SQLiteDatabase) => getSetting<SavedPack[]>(db, 'mapPacks', []);
+
+/** The maps on this phone. */
+export const getMapPacks = async (db: SQLiteDatabase): Promise<MapPack[]> => locatePacks(await savedPacks(db), (id) => folder(id).uri);
 const encode = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
 /** Downloads one map and its letters. Replaces an older version only once the new one is complete. */
@@ -45,10 +47,11 @@ export async function downloadMap(db: SQLiteDatabase, m: MapManifest, id: string
   } catch {
     return false;
   }
-  const pack: MapPack = { ...entry, dir: dir.uri, fonts: m.fonts, ranges: m.ranges };
-  const old = (await getMapPacks(db)).filter((p) => p.id !== id);
+  const pack: SavedPack = { ...entry, fonts: m.fonts, ranges: m.ranges };
+  const saved = await savedPacks(db);
+  const old = saved.filter((p) => p.id !== id);
   // An older map file for this area is no longer needed.
-  for (const p of await getMapPacks(db)) {
+  for (const p of saved) {
     if (p.id === id && p.file !== entry.file) {
       try {
         new File(dir, p.file).delete();
@@ -64,7 +67,7 @@ export async function removeMap(db: SQLiteDatabase, id: string) {
   try {
     folder(id).delete();
   } catch {}
-  await setSetting(db, 'mapPacks', (await getMapPacks(db)).filter((p) => p.id !== id));
+  await setSetting(db, 'mapPacks', (await savedPacks(db)).filter((p) => p.id !== id));
   changed();
 }
 
