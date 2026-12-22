@@ -1,6 +1,7 @@
 // Checks the emergency tree: every link resolves, no question has more than
 // 4 answers, and every path from 'start' reaches an action screen.
 import { existsSync } from 'node:fs';
+import { AID, SOURCES } from '../src/content/aid.ts';
 import { TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
@@ -19,9 +20,13 @@ for (const [id, n] of Object.entries(TREE)) {
     if ('url' in go && !go.url.startsWith('https://')) errors.push(`${id}: "${text}" must link to https`);
     if (page.startsWith('/step/') ? !STEPS.some((s) => s.id === page.slice(6)) : page && !existsSync(new URL(`../src/app${page}.tsx`, import.meta.url))) errors.push(`${id}: "${text}" opens a missing page "${page}"`);
   }
+  if (n.kind === 'action' && n.steps.length > 6) errors.push(`${id} has ${n.steps.length} steps (max 6)`);
   if (n.kind === 'question' && n.answers.length > 4) errors.push(`${id} has ${n.answers.length} answers (max 4)`);
   if (n.kind === 'question' && n.answers.length < 2) errors.push(`${id} has fewer than 2 answers`);
 }
+// First aid says where every screen of steps comes from, and no source is left behind.
+for (const [id, n] of Object.entries(AID)) if (n.kind === 'action' && !n.from?.length) errors.push(`${id} names no source`);
+for (const s of Object.keys(SOURCES)) if (!Object.values(AID).some((n) => n.kind === 'action' && n.from?.some((f) => f === s))) errors.push(`source "${s}" is not used`);
 // every reachable question must be able to reach an action
 const reach = (id: string, seen = new Set<string>()): boolean => {
   const n = TREE[id];
@@ -38,7 +43,7 @@ const walk = (id: string) => {
   if (n.kind === 'question') {
     if (!reach(id)) errors.push(`${id} cannot reach an action`);
     n.answers.forEach((a) => walk(a.to));
-  } else (n.links ?? []).forEach((l) => walk(l.to));
+  } else [...(n.links ?? []).map((l) => l.to), ...n.steps.flatMap((s) => (s.go && 'to' in s.go ? [s.go.to] : []))].forEach(walk);
 };
 walk('start');
 for (const id of Object.keys(TREE)) if (!visited.has(id)) errors.push(`${id} is unreachable from start`);

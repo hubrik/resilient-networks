@@ -75,20 +75,21 @@ export function Badge({ icon, size = 44, color, fill }: { icon: IconName; size?:
   );
 }
 
-/** The question, in the middle of the screen, with a calm word above it. */
-export function Ask({ icon, calm, text }: { icon: IconName; calm: string; text: string }) {
+/** The question, in the middle of the screen, with a calm word above it. `note` says how to tell. */
+export function Ask({ icon, calm, text, note }: { icon: IconName; calm: string; text: string; note?: string }) {
   const t = useTheme();
   return (
     <View style={styles.ask}>
       <View style={[styles.ring, { backgroundColor: `${t.lakeText}0f` }]}><Badge icon={icon} size={88} /></View>
       <Text maxFontSizeMultiplier={1.3} style={[styles.calm, { color: t.safeText, textAlign: 'center' }]}>{calm}</Text>
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: t.ink, textAlign: 'center' }]}>{text}</Text>
+      {!!note && <Text style={[styles.note, { color: t.ink, textAlign: 'center' }]}>{note}</Text>}
     </View>
   );
 }
 
 /** What to do now. Smaller than a question, so the first steps are on screen at once. */
-export function Head({ icon, calm, text }: { icon: IconName; calm?: string; text: string }) {
+export function Head({ icon, calm, text, note }: { icon: IconName; calm?: string; text: string; note?: string }) {
   const t = useTheme();
   return (
     <View style={{ gap: 10, paddingBottom: 4 }}>
@@ -97,6 +98,7 @@ export function Head({ icon, calm, text }: { icon: IconName; calm?: string; text
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { flex: 1, color: t.ink }]}>{text}</Text>
       </View>
       {!!calm && <Text maxFontSizeMultiplier={1.3} style={[styles.calm, { color: t.safeText }]}>{calm}</Text>}
+      {!!note && <Text style={[styles.note, { color: t.ink }]}>{note}</Text>}
     </View>
   );
 }
@@ -212,6 +214,7 @@ const styles = StyleSheet.create({
   ask: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 8 },
   ring: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center' },
   calm: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  note: { fontSize: 17, lineHeight: 24 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14 },
   panel: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },

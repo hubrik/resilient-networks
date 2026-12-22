@@ -25,7 +25,7 @@ const toks = (s: string) =>
 
 export function searchGuides(question: string): Reply {
   const qt = toks(question);
-  const scored = DOCS.map((d) => ({ d, n: toks(`${d.text} ${d.src}`).filter((w) => qt.includes(w)).length }))
+  const scored = DOCS.map((d) => ({ d, n: toks(`${d.text} ${d.src}`).filter((w) => qt.includes(w)).length + 2 * toks(d.words ?? '').filter((w) => qt.includes(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
   if (!scored.length) {

@@ -2,9 +2,11 @@
 // - every answer points at a node that exists
 // - no question offers more than 4 answers
 // - every path from 'start' ends at an action screen
+// What follows Yes to the first question is in aid.ts.
 // Content must be reviewed by local emergency professionals before release.
 
 import type Ionicons from '@expo/vector-icons/Ionicons';
+import { AID, type SourceId } from './aid.ts';
 
 /** Pictures help people who are stressed or do not read English well. They sit beside the words and never replace them. */
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -18,6 +20,8 @@ export type Question = {
   kind: 'question';
   text: string;
   icon: IconName;
+  /** How to tell, in a sentence or two. */
+  note?: string;
   showAlert?: boolean;
   answers: Answer[];
 };
@@ -26,6 +30,10 @@ export type Action = {
   kind: 'action';
   title: string;
   icon: IconName;
+  /** Who or what this is for, in a sentence or two. */
+  note?: string;
+  /** What the steps were checked against. */
+  from?: SourceId[];
   steps: Step[];
   call911?: boolean;
   showPlan?: boolean;
@@ -49,34 +57,7 @@ export const TREE: Record<string, Node> = {
     { label: 'Yes', icon: 'alert', to: 'danger', urgent: true },
     { label: 'No', icon: 'close', to: 'what' },
   ]),
-  danger: a('Call 911 now', 'call', [
-    'Tell them where you are and what is happening.',
-    'Stay on the line and follow their instructions.',
-    'If it is safe, keep the person warm and stay with them.',
-  ], { call911: true, links: [{ label: 'First aid steps', icon: 'medkit', to: 'aid' }] }),
-  aid: q('What is the problem?', 'medkit', [
-    { label: 'Heavy bleeding', icon: 'water', to: 'bleed' },
-    { label: 'Not breathing', icon: 'fitness', to: 'cpr' },
-    { label: 'Burn', icon: 'flame', to: 'burn' },
-    { label: 'Something else', icon: 'ellipsis-horizontal', to: 'danger' },
-  ]),
-  bleed: a('Stop the bleeding', 'bandage', [
-    'Press hard on the wound with a clean cloth.',
-    'Keep pressing. Do not lift it to check.',
-    'If blood soaks through, add more cloth on top.',
-    'Raise the limb if you can.',
-  ], { call911: true }),
-  cpr: a('Start CPR', 'fitness', [
-    'Call 911 and put the phone on speaker.',
-    'Push hard and fast in the centre of the chest, 100 to 120 times a minute.',
-    'Do not stop until help arrives or they start breathing.',
-  ], { call911: true }),
-  burn: a('Cool the burn', 'thermometer', [
-    'Cool it with cool running water for 20 minutes.',
-    'Remove rings and anything tight near the burn.',
-    'Cover loosely with clean plastic wrap.',
-    ['Call 911 for large burns or burns to the face.', CALL],
-  ]),
+  ...AID,
   what: q('What is happening?', 'help-buoy', [
     { label: 'Wildfire or smoke', icon: 'flame', to: 'fire' },
     { label: 'Flooding', icon: 'water', to: 'flood' },

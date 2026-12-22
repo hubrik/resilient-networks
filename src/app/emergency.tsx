@@ -9,6 +9,7 @@ import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Stat
 import { close as leave } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
+import { SOURCES } from '../content/aid';
 import { CALM, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
@@ -20,8 +21,8 @@ import { CardView, EMPTY_CARD } from './card';
 
 function spoken(n: Node) {
   return n.kind === 'question'
-    ? `${n.text} ${n.answers.map((a) => a.label).join('. Or, ')}.`
-    : `${n.title}. ${n.steps.map((s) => s.text).join(' ')}`;
+    ? `${n.text} ${n.note ? `${n.note} ` : ''}${n.answers.map((a) => a.label).join('. Or, ')}.`
+    : `${n.title}. ${n.note ? `${n.note} ` : ''}${n.steps.map((s) => s.text).join(' ')}`;
 }
 
 const TEXTED: Record<TextResult, string> = {
@@ -143,12 +144,12 @@ export default function Emergency() {
     >
       {node.kind === 'question' ? (
         <>
-          <Ask icon={node.icon} calm={path.length === 1 ? CALM.first : CALM.next} text={node.text} />
+          <Ask icon={node.icon} calm={path.length === 1 ? CALM.first : CALM.next} text={node.text} note={node.note} />
           {node.answers.map((a) => <Pick key={a.to + a.label} icon={a.icon} label={a.label} urgent={a.urgent} onPress={() => go(a.to)} />)}
         </>
       ) : (
         <>
-          <Head icon={node.icon} calm={CALM.action} text={node.title} />
+          <Head icon={node.icon} calm={CALM.action} text={node.title} note={node.note} />
           {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => call('911')} style={{ minHeight: 72, borderRadius: 20 }} />}
           <Panel>
             {node.steps.map((s, i) => (
@@ -164,6 +165,7 @@ export default function Emergency() {
             </Panel>
           )}
           {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} onPress={() => go(l.to)} />)}
+          {node.call911 && !online && id !== 'danger' && id !== 'nocall' && <Pick icon="cloud-offline" label="The call will not go through" onPress={() => go('nocall')} />}
           {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
           {card.show && !practice && <Button ghost icon="medkit" label={showCard ? 'Hide my medical details' : 'My medical details, for a responder'} onPress={() => setShowCard(!showCard)} />}
           {showCard && <CardView c={card} />}
@@ -183,6 +185,7 @@ export default function Emergency() {
                 : 'No connection. Check-ins wait on this phone and go out when a connection returns, within two days. Try a text too.'}
           </Status>
           {!online && reach > 0 && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
+          {!!node.from && <Status icon="book">{`Checked against: ${[...new Set(node.from.map((s) => SOURCES[s].name))].join(', ')}. This does not replace first aid training.`}</Status>}
           <Status icon="location">{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</Status>
           {outbox.slice(0, 3).map((m) => (
             <Status key={m.id} icon="send">{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</Status>

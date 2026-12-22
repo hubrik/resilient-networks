@@ -63,6 +63,7 @@
     "typecheck": "tsc --noEmit",
     "check-content": "node --experimental-strip-types scripts/check-content.ts",
     "assistant-guides": "node --experimental-strip-types --no-warnings scripts/assistant-guides.ts",
+    "first-aid-review": "node --experimental-strip-types --no-warnings scripts/first-aid-review.ts",
     "region-seed": "node --experimental-strip-types scripts/region-seed.ts",
     "lint": "expo lint",
     "test": "node --experimental-strip-types --no-warnings --test 'tests/*.test.ts'",
