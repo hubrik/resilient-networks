@@ -721,7 +721,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
           await db.runAsync("UPDATE groups SET state = ? WHERE id = ? AND state = 'left'", r.status, dup.id);
           return forget(g.id);
         }
-        await db.runAsync('UPDATE groups SET remote_id = ?, state = ?, epoch = ?, broadcast = ? WHERE id = ?', r.group_id, r.status, r.epoch, r.broadcast ? 1 : 0, g.id);
+        // Someone who left and is invited back does not go back to an earlier key either (see forget).
+        const epoch = Math.max(r.epoch, await setting(`last:${r.group_id}`, 0));
+        await db.runAsync('UPDATE groups SET remote_id = ?, state = ?, epoch = ?, broadcast = ? WHERE id = ?', r.group_id, r.status, epoch, r.broadcast ? 1 : 0, g.id);
         if (r.sealed && body.secret && r.sealed_epoch === r.epoch) {
           const k = openWith<{ k: string }>(inviteKey(body.secret), r.sealed, `rn/invite/v1|${r.group_id}|${r.epoch}`);
           if (k) {

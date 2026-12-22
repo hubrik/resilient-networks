@@ -298,7 +298,7 @@ const swap = (group: string, epoch: number, from: Phone, uf: string, a: Phone, u
   psql(`update public.groups set epoch = ${epoch}, needs_rekey = false where id = '${group}'; insert into public.group_keys values ${wrapped(from, uf, a, ua, group, epoch)}`);
 const epochOf = (group: string) => Number(psql(`select epoch from public.groups where id = '${group}'`));
 const sentWith = (group: string, epoch: number, since = 0) => Number(psql(`select count(*) from public.envelopes where group_id = '${group}' and epoch = ${epoch} and seq > ${since}`));
-const lastSeq = () => Number(psql('select coalesce(max(seq), 0) from public.envelopes'));
+const lastSeq = (group: string) => Number(psql(`select coalesce(max(seq), 0) from public.envelopes where group_id = '${group}'`));
 const asks = async (p: Phone, room: string) => JSON.parse((await p.one('SELECT value FROM settings WHERE key = ?', `asks:${room}`))?.value ?? 'null');
 
 test('a server cannot take a group back to a key that a removed person holds', opts, async () => {
@@ -308,7 +308,7 @@ test('a server cannot take a group back to a key that a removed person holds', o
   const now = epochOf(parent);
   assert.ok(now > 1);
   psql(`update public.groups set epoch = 1 where id = '${parent}'`);
-  const since = lastSeq();
+  const since = lastSeq(parent);
   await a.say('help', SECRET);
   await rounds(a, b);
   assert.equal(sentWith(parent, 1, since), 0);
@@ -422,7 +422,7 @@ test('someone dropped from the room and listed again does not take a key as if t
     assert.equal(await roomOf(a), null, how);
     quiet('insert into public.group_members select * from public.kept_for_test; drop table public.kept_for_test');
     if (how === 'without the first key') psql(`delete from public.group_keys where group_id = '${remote}'`);
-    const since = lastSeq();
+    const since = lastSeq(remote);
     if (old) psql(`update public.groups set epoch = 1, needs_rekey = false where id = '${remote}'`);
     else {
       psql(`update public.group_members set role = 'organizer' where group_id = '${parent}' and user_id = '${uc}'; insert into public.group_members (group_id, user_id, role) values ('${remote}', '${uc}', 'organizer')`);
@@ -474,4 +474,29 @@ test('a server that hides a change of key for a moment does not get a removed pe
     await rounds(a);
     assert.equal(sentWith(parent, next), 0, kind);
   }
+});
+
+test('someone who leaves and is invited back is not put at a key that a removed person holds', opts, async () => {
+  const { a, b, g, parent, ua, uc } = await street();
+  await a.engine.removeMember(g, uc, true);
+  await rounds(a, b);
+  const old = psql(`select wrapped from public.group_keys where group_id = '${parent}' and recipient = '${ua}' and epoch = 1`);
+  await a.engine.leave(g);
+  await a.sync();
+  await rounds(b);
+  const pay = decodeInvite((await b.engine.invitePayload(await b.engine.invite(await local(b))))!)!;
+  await b.sync();
+  const now = epochOf(parent);
+  assert.ok(now > 1);
+  psql(`update public.groups set epoch = 1, needs_rekey = false where id = '${parent}'; insert into public.group_keys values ('${parent}', 1, '${ua}', '${ua}', '${old}') on conflict do nothing`);
+  const since = lastSeq(parent);
+  await a.engine.acceptPayload(pay, false);
+  await rounds(a);
+  await a.say('help', SECRET);
+  await rounds(a);
+  assert.equal(sentWith(parent, 1, since), 0);
+  // The server comes back to the truth, and the message goes out.
+  psql(`update public.groups set epoch = ${now} where id = '${parent}'`);
+  await rounds(b, a, b, a, b);
+  assert.ok((await b.all('SELECT message FROM checkins')).some((r) => r.message === SECRET));
 });
