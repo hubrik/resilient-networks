@@ -16,7 +16,7 @@ export default function Privacy() {
         <H size={22}>Your information lives on your phone</H>
         <Points list={[
           'No account is needed. Your plan, people, notes and photos are saved on this phone.',
-          mode === 'encrypted' ? 'They are encrypted here, with a key kept in your phone\u2019s secure storage. Damage photos added by older versions are ordinary files inside the app.'
+          mode === 'encrypted' ? 'They are locked with encryption, so someone who takes the files off this phone cannot read them. Damage photos added by older versions are ordinary files inside the app.'
             : mode === 'plain' ? 'This test version of the app cannot encrypt them. The installed version does.'
               : 'Your saved information could not be opened just now, so nothing you enter will be kept. Close the app and open it again.',
           'Your location is used on this phone to choose local guidance and to see whether an official alert covers you. It is only sent if you turn that on for a group.',
@@ -31,17 +31,17 @@ export default function Privacy() {
     <Page title="Privacy" sub="2 of 2" onClose={() => setPage(1)}>
       <H size={22}>When you join or invite someone</H>
       <Points list={[
-        'What you share is encrypted on your phone and opened on theirs. Our server passes it on and cannot read it.',
-        'The server can see which anonymous accounts are in which group, the kind and size of the group, and when messages are sent. It needs this to deliver them. If you make a poster or short code, it also sees the group\u2019s name.',
+        'What you share is locked on your phone and unlocked on theirs (end-to-end encryption). Our computers pass it on and cannot read it.',
+        'Our computers can see which anonymous accounts are in which group, the kind and size of the group, and when messages are sent. They need this to deliver them. If you make a poster or short code, they also see the group\u2019s name.',
         'It is kept in Canada. Check-ins are deleted after 30 days, and locations after three. If you add an email, it is stored only to get you back in.',
         'A location goes only to groups where you turned it on, only while Emergency or a timed check-in is open, and as roughly or exactly as you chose.',
         'Official alerts are fetched from the agencies for your whole region, so they do not learn where you are.',
         'Notifications pass through Apple or Google and never say who or what.',
-        'The Ask screen answers on this phone. If this version has an online assistant and you turn it on there, your questions go to our server and to Anthropic, an AI company, in readable form.',
+        'The Ask screen answers on this phone. If this version has an online assistant and you turn it on there, your questions go to us and to Anthropic, an AI company, in readable form.',
         'You can leave a group, export your data, or delete everything at any time. People keep what you already sent them.',
       ]} />
       <Button label="See what I'm sharing" onPress={() => router.replace('/sharing')} />
-      <Button label="Export or delete my data" ghost onPress={() => router.replace('/account')} />
+      <Button label="Copy or delete my data" ghost onPress={() => router.replace('/account?part=data')} />
       <Button label="Done" ghost onPress={close} />
     </Page>
   );

@@ -27,6 +27,13 @@ export function readDate(day: string, time = '10:00'): number | null {
   return out.getMonth() === m - 1 && out.getDate() === dd && hh < 24 && mm < 60 ? out.getTime() : null;
 }
 
+/** The day of one moment with the clock time of another, as local time. */
+export function dayAt(day: number, time: number): number {
+  const d = new Date(day);
+  const h = new Date(time);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h.getHours(), h.getMinutes()).getTime();
+}
+
 export type Reminder = { id: string; at: number; title: string; body: string; url: string };
 export type ReminderInput = {
   now: number;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { covers, evacuations, weatherAlerts, type Ring } from '../src/lib/core/alerts.ts';
-import { checkInTree, overdue, readDate, reminders } from '../src/lib/core/plan.ts';
+import { checkInTree, dayAt, overdue, readDate, reminders } from '../src/lib/core/plan.ts';
 
 const NOW = Date.parse('2026-12-21T06:00:00Z');
 const square = (x: number, y: number, s: number): Ring => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
@@ -75,4 +75,9 @@ test('reminders: only future ones, one per late person, and no names on the lock
   assert.equal(r.filter((x) => x.id.startsWith('mine')).length, 2);
   assert.equal(r.filter((x) => x.id.startsWith('season')).length, 4);
   assert.ok(r.every((x) => x.at > NOW));
+});
+
+test('a meeting takes its day from one picker and its time from the other', () => {
+  const at = dayAt(readDate('2027-03-14', '23:59')!, readDate('2026-12-22', '19:30')!);
+  assert.equal(at, readDate('2027-03-14', '19:30'));
 });

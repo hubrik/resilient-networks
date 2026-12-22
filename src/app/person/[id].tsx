@@ -138,8 +138,8 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
             </>
           ) : (
             <>
-              <P>If they use the app, connect your phones and their check-ins appear here by themselves.</P>
-              <Button label="Connect phones" onPress={() => router.push('/connect')} />
+              <P>If they use the app, connect in person and their check-ins appear here by themselves.</P>
+              <Button label="Connect in person" onPress={() => router.push('/connect')} />
             </>
           )}
         </Card>

@@ -24,14 +24,14 @@ export default function Connect() {
       `SELECT i.id FROM invites i JOIN groups g ON g.id = i.group_id WHERE g.kind = ? AND i.cancelled = 0 AND i.expires_at > ?
        AND NOT EXISTS (SELECT 1 FROM published p WHERE p.group_id = g.id AND p.key = 'joined') ORDER BY i.created_at DESC`, CONNECTION, Date.now() + 86400_000), null,
   );
-  if (!engine) return <Page title="Connect phones"><P>Connecting is not available right now.</P></Page>;
+  if (!engine) return <Page title="Connect in person"><P>Connecting is not available right now.</P></Page>;
   const show = async () => {
     const p = await engine.invitePayload(unused?.id ?? (await engine.newConnection()));
     if (p) setCode(linkFor(p));
     setMode('show');
   };
   return (
-    <Page title="Connect phones">
+    <Page title="Connect in person">
       <P>Do this side by side. One phone shows a code and the other scans it. It works with no internet; check-ins start once both phones have been online.</P>
       <MyName />
       {!!name && mode === 'choose' && (
@@ -43,7 +43,7 @@ export default function Connect() {
       {mode === 'show' && (
         <>
           <Qr text={code} label="Code to connect with me" />
-          <P>Ask them to open People, tap +, then Connect phones, then Scan their code.</P>
+          <P>Ask them to open People, tap +, then Connect in person, then Scan their code.</P>
           <P mute size={14}>This code works once, for one person.</P>
         </>
       )}

@@ -36,7 +36,7 @@ export default function Join() {
       await fn();
     } catch (e) {
       const m = (e as Error).message;
-      setNote(/fetch|network/i.test(m) ? 'Could not reach the server. Try again when you have a connection.' : m);
+      setNote(/fetch|network/i.test(m) ? 'Could not connect. Try again when you have internet.' : m);
     }
   };
 
@@ -54,7 +54,7 @@ export default function Join() {
           <H size={17}>{connection ? 'What they will see' : wide ? 'What the organizers will see' : 'What members will see'}</H>
           <P>{'\u2022'} The name you chose</P>
           <P>{'\u2022'} Your check-ins, if you leave the switch below on</P>
-          <P mute size={14}>Never your contacts or notes, and your location only if you turn it on later. Everything is encrypted between phones, so not even our server can read it.</P>
+          <P mute size={14}>Never your contacts or notes, and your location only if you turn it on later. Only the people in the group can read it. We cannot.</P>
           {wide && <P mute size={14}>In a group this size, members do not see each other.</P>}
         </Card>
         <Toggle label="Share my check-ins" hint="“I'm safe”, “I need help”, and when I open Emergency. You can change this any time." value={share} onChange={setShare} />

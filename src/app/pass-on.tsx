@@ -32,7 +32,7 @@ export default function PassOn() {
   if (!engine) return <Page title="Pass it on"><P>This is not available right now.</P></Page>;
   return (
     <Page title="Pass it on" closeLabel="Close">
-      <P>No signal? Another phone can carry your check-in. It stays sealed: only your groups can read it. Whoever gets a connection first sends it on.</P>
+      <P>No signal? Another phone can carry your check-in. Only your groups can read it, not the person carrying it. Whoever gets a connection first sends it on.</P>
       {bluetoothPossible() &&
         (bt ? (
           <P mute size={14}>Bluetooth passing is on: nearby phones with it on swap check-ins by themselves.{swap ? ` Last swap ${when(swap.at)}.` : ''}</P>

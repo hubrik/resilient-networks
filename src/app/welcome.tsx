@@ -78,7 +78,7 @@ export default function Welcome() {
         <P size={14}>This app does not replace 911 or official alerts. If you are in danger, call 911.</P>
       </Card>
       <Button label="I'm moving from another phone" ghost onPress={() => router.push('/move')} />
-      <Button label="I have a recovery kit" ghost onPress={() => router.push('/account?recover=1')} />
+      <Button label="I have my 12 backup words" ghost onPress={() => router.push('/account?recover=1')} />
     </Page>
   );
 }

@@ -2,15 +2,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { Adder } from '../components/Adder';
 import { Entry, useBoard } from '../components/Board';
+import { DateField } from '../components/DateField';
 import { LockGate } from '../components/LockGate';
 import { Notices } from '../components/Notices';
 import { Page } from '../components/Page';
 import { when } from '../lib/when';
-import { Button, Card, Chip, Field, H, P } from '../components/ui';
+import { Button, Chip, Field, H, P } from '../components/ui';
 import { ORGANIZE } from '../content/organize';
 import { getGroup, useQuery } from '../db';
-import { readDate } from '../lib/core/plan.ts';
+import { dayAt } from '../lib/core/plan.ts';
 
 export default function News() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -31,7 +33,6 @@ export default function News() {
 function Meetings({ id, organizer }: { id: string; organizer: boolean }) {
   const { engine, of, replies, people, reply, remove } = useBoard(id, organizer);
   const [now] = useState(Date.now);
-  const [adding, setAdding] = useState(false);
   if (!engine) return null;
   const at = (i: { data: { when?: number } }) => i.data.when ?? 0;
   const all = of('meeting');
@@ -49,23 +50,21 @@ function Meetings({ id, organizer }: { id: string; organizer: boolean }) {
           {organizer && remove(i)}
         </Entry>
       ))}
-      {organizer && (adding
-        ? <NewMeeting onCancel={() => setAdding(false)} onAdd={(d) => { void engine.saveItem(id, 'meeting', d); setAdding(false); }} />
-        : <Button label="Plan a meeting" ghost onPress={() => setAdding(true)} />)}
+      {organizer && <Adder label="Plan a meeting" ghost>{(close) => <NewMeeting onAdd={(d) => { void engine.saveItem(id, 'meeting', d); close(); }} />}</Adder>}
     </>
   );
 }
 
-function NewMeeting({ onAdd, onCancel }: { onAdd: (d: Record<string, unknown>) => void; onCancel: () => void }) {
+function NewMeeting({ onAdd }: { onAdd: (d: Record<string, unknown>) => void }) {
   const [what, setWhat] = useState('');
-  const [day, setDay] = useState('');
-  const [time, setTime] = useState('19:00');
+  const [now] = useState(Date.now);
+  const [day, setDay] = useState<number | null>(null);
+  const [time, setTime] = useState<number | null>(() => new Date(now).setHours(19, 0, 0, 0));
   const [where, setWhere] = useState('');
   const [agenda, setAgenda] = useState('');
   const [note, setNote] = useState('');
   return (
-    <Card style={{ gap: 10 }}>
-      <H size={17}>Plan a meeting</H>
+    <>
       <P mute size={14}>Start from a step in the neighbourhood project, or write your own.</P>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ORGANIZE.map((s) => (
@@ -76,17 +75,18 @@ function NewMeeting({ onAdd, onCancel }: { onAdd: (d: Record<string, unknown>) =
         ))}
       </View>
       <Field label="What" value={what} onChangeText={setWhat} maxLength={100} />
-      <Field label="Day (year-month-day)" value={day} onChangeText={setDay} placeholder="2027-01-15" keyboardType="numbers-and-punctuation" maxLength={10} />
-      <Field label="Time (24 hour)" value={time} onChangeText={setTime} placeholder="19:00" keyboardType="numbers-and-punctuation" maxLength={5} />
+      <DateField label="Day" value={day} onChange={setDay} start={now + 86400_000} min={now} />
+      <DateField label="Time" mode="time" value={time} onChange={setTime} start={now} />
       <Field label="Where" value={where} onChangeText={setWhere} maxLength={200} />
       <Field label="Agenda" value={agenda} onChangeText={setAgenda} multiline maxLength={1200} />
       <Button label="Add meeting" onPress={() => {
-        const at = readDate(day, time);
-        if (!what.trim() || !at) return setNote('Add what it is, a day like 2027-01-15 and a time like 19:00.');
+        if (!what.trim()) return setNote('Write what it is first.');
+        if (!day || !time) return setNote('Choose a day and a time.');
+        const at = dayAt(day, time);
+        if (at <= Date.now()) return setNote('That time has passed. Choose a later one.');
         onAdd({ what: what.trim(), when: at, detail: where.trim(), agenda: agenda.trim() });
       }} />
-      <Button label="Cancel" ghost onPress={onCancel} />
       {!!note && <P>{note}</P>}
-    </Card>
+    </>
   );
 }

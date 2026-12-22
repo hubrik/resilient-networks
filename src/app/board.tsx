@@ -2,37 +2,51 @@
 // and matching people who want a buddy.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Adder } from '../components/Adder';
 import { Entry, useBoard } from '../components/Board';
+import { DateField } from '../components/DateField';
+import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { getGroup, useQuery, type Item } from '../db';
-import { readDate } from '../lib/core/plan.ts';
+import { getGroup, getItems, useQuery, type Item } from '../db';
 import { useTheme } from '../lib/theme';
 
-const TABS = [['skill', 'Skills and tools'], ['need', 'Needs and offers'], ['pantry', 'Pantry'], ['buddy', 'Buddies'], ['lesson', 'What we learned']] as const;
-type Tab = (typeof TABS)[number][0];
+const PARTS = {
+  skill: { title: 'Skills and tools', kinds: ['skill'], icon: 'build-outline', empty: 'What your neighbours can already do' },
+  need: { title: 'Needs and offers', kinds: ['need', 'offer'], icon: 'hand-left-outline', empty: 'Ask for something, or offer it' },
+  pantry: { title: 'Pantry', kinds: ['pantry'], icon: 'basket-outline', empty: 'Shared food and supplies' },
+  buddy: { title: 'Buddies', kinds: ['buddy', 'match'], icon: 'people-outline', empty: 'Two people who check on each other' },
+  lesson: { title: 'What we learned', kinds: ['lesson'], icon: 'bulb-outline', empty: 'After a practice or a real event' },
+} as const;
+type Part = keyof typeof PARTS;
+const KEYS = Object.keys(PARTS) as Part[];
 
+/** `tab` opens one of them; without it, the page lists them all. */
 export default function Board() {
   const { group: id, tab } = useLocalSearchParams<{ group: string; tab?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  const [on, setOn] = useState<Tab>(TABS.find(([k]) => k === tab)?.[0] ?? 'skill');
+  const items = useQuery((d) => getItems(d, id), [], id);
+  const part = KEYS.find((k) => k === tab);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title="Skills and supplies" sub={group.name}>
+    <Page title={part ? PARTS[part].title : 'Skills and supplies'} sub={group.name}>
       <LockGate>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {TABS.map(([k, label]) => <Chip key={k} label={label} on={on === k} onPress={() => setOn(k)} />)}
-        </ScrollView>
-        <List key={on} id={id} tab={on} organizer={group.role === 'organizer'} />
+        {part ? <List id={id} tab={part} organizer={group.role === 'organizer'} /> : (
+          <Links rows={KEYS.map((k) => {
+            const { title, icon, kinds, empty } = PARTS[k];
+            const n = items.filter((i) => (kinds as readonly string[]).includes(i.kind)).length;
+            return { href: `/board?group=${id}&tab=${k}`, title, icon, detail: n ? `${n} so far` : empty };
+          })} />
+        )}
       </LockGate>
     </Page>
   );
 }
 
-function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean }) {
+function List({ id, tab, organizer }: { id: string; tab: Part; organizer: boolean }) {
   const t = useTheme();
   const { engine, uid, of, nameOf, replies, people, reply, remove } = useBoard(id, organizer);
   const [now] = useState(Date.now);
@@ -41,15 +55,15 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
   if (tab === 'skill') return (
     <>
       <P>What your group can already do. Everyone in the group sees this.</P>
-      <Add label="I can help with" detail="Details (optional)" ideas={['First aid', 'Generator', 'Chainsaw', 'Truck or trailer', 'Spare room', 'Radio licence']} onAdd={(d) => engine.saveItem(id, 'skill', d)} />
+      <Add title="Add what I can do" main label="I can help with" detail="Details (optional)" ideas={['First aid', 'Generator', 'Chainsaw', 'Truck or trailer', 'Spare room', 'Radio licence']} onAdd={(d) => engine.saveItem(id, 'skill', d)} />
       {of('skill').map((i) => <Entry key={i.id} i={i} by={nameOf(i.owner)}>{remove(i)}</Entry>)}
     </>
   );
   if (tab === 'need') return (
     <>
       <P>Ask for something or offer it. Everyone in the group sees this. In danger, call 911: this can be slow.</P>
-      <Add label="I need" detail="When, where, how much (optional)" onAdd={(d) => engine.saveItem(id, 'need', d)} button="Ask" />
-      <Add label="I can offer" detail="When, where, how much (optional)" onAdd={(d) => engine.saveItem(id, 'offer', d)} button="Offer" />
+      <Add title="Ask for something" main label="I need" detail="When, where, how much (optional)" onAdd={(d) => engine.saveItem(id, 'need', d)} button="Ask" />
+      <Add title="Offer something" label="I can offer" detail="When, where, how much (optional)" onAdd={(d) => engine.saveItem(id, 'offer', d)} button="Offer" />
       {of('need', 'offer').map((i) => (
         <Entry key={i.id} i={i} by={`${nameOf(i.owner)} ${i.kind === 'need' ? (i.owner ? 'needs this' : 'need this') : (i.owner ? 'offers this' : 'offer this')}`} color={i.kind === 'need' ? t.redText : t.safeText}>
           {replies(i).length > 0 && <P>{i.kind === 'need' ? 'Can help' : 'Would like it'}: {people(i)}</P>}
@@ -62,14 +76,14 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
   if (tab === 'pantry') return (
     <>
       <P>Shared food and supplies. Anyone in the group can add to it or change it.</P>
-      <Add label="What is it?" detail="How much, and where it is" date="Use by (year-month-day, optional)" ideas={['Water', 'Rice', 'Canned food', 'Batteries', 'Fuel']} onAdd={(d) => engine.saveItem(id, 'pantry', d)} />
+      <Add title="Add to the pantry" main label="What is it?" detail="How much, and where it is" date="Use by (optional)" ideas={['Water', 'Rice', 'Canned food', 'Batteries', 'Fuel']} onAdd={(d) => engine.saveItem(id, 'pantry', d)} />
       {of('pantry').sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)).map((i) => <PantryRow key={i.id} i={i} now={now} onSave={(detail) => engine.saveItem(id, 'pantry', { ...i.data, detail }, i.id)} onUsed={() => engine.removeItem(i.id)} />)}
     </>
   );
   if (tab === 'lesson') return (
     <>
       <P>After a practice or a real event, what each person would keep and change.</P>
-      <Button label="Add what I learned" onPress={() => router.push(`/lessons?group=${id}`)} />
+      <Button label="Add what I learned" color={t.fire} onPress={() => router.push(`/lessons?group=${id}`)} />
       {of('lesson').map((i) => (
         <Entry key={i.id} i={i} by={`${nameOf(i.owner)}, ${when(i.at)}`}>
           {!!i.data.good && <P>Went well: {i.data.good}</P>}
@@ -87,7 +101,7 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
     <>
       <P>A buddy checks on you, and you may check on them. An organizer matches people who ask. Everyone in the group can see who asked.</P>
       {mine ? <Card><P>You asked for a buddy.</P>{remove(mine)}</Card>
-        : <Add label="I would like a buddy because" detail="Anything they should know (optional)" ideas={['I live alone', 'I am new here', 'I can check on someone']} button="Ask for a buddy" onAdd={(d) => engine.saveItem(id, 'buddy', d)} />}
+        : <Add title="Ask for a buddy" main label="I would like a buddy because" detail="Anything they should know (optional)" ideas={['I live alone', 'I am new here', 'I can check on someone']} button="Ask" onAdd={(d) => engine.saveItem(id, 'buddy', d)} />}
       {matches.map((m) => (
         <Card key={m.id}><P>{nameOf(String(m.data.a))} and {nameOf(String(m.data.b))} are buddies.</P>{organizer && <Confirm label="End this match" sure="Both people will see that it ended." onConfirm={() => engine.removeItem(m.id)} />}</Card>
       ))}
@@ -97,31 +111,32 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
   );
 }
 
-function Add({ label, detail, date, ideas = [], button = 'Add', onAdd }: {
-  label: string; detail: string; date?: string; ideas?: string[]; button?: string; onAdd: (d: Record<string, unknown>) => void;
-}) {
+type AddProps = { label: string; detail: string; date?: string; ideas?: string[]; button?: string; onAdd: (d: Record<string, unknown>) => void };
+
+/** `main` is the one orange button on the page. */
+function Add({ title, main, onAdd, ...rest }: AddProps & { title: string; main?: boolean }) {
+  const t = useTheme();
+  return <Adder label={title} color={main ? t.fire : undefined} ghost={!main}>{(close) => <AddForm {...rest} onAdd={(d) => { onAdd(d); close(); }} />}</Adder>;
+}
+
+function AddForm({ label, detail, date, ideas = [], button = 'Add', onAdd }: AddProps) {
+  const [now] = useState(Date.now);
   const [what, setWhat] = useState('');
   const [more, setMore] = useState('');
-  const [by, setBy] = useState('');
+  const [expires, setExpires] = useState<number | null>(null);
   const [note, setNote] = useState('');
   return (
-    <Card style={{ gap: 10 }}>
+    <>
       <Field label={label} value={what} onChangeText={setWhat} maxLength={100} />
       {ideas.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ideas.map((i) => <Chip key={i} label={i} on={what === i} onPress={() => setWhat(i)} />)}</View>}
       <Field label={detail} value={more} onChangeText={setMore} maxLength={300} />
-      {!!date && <Field label={date} value={by} onChangeText={setBy} placeholder="2027-03-15" keyboardType="numbers-and-punctuation" maxLength={10} />}
+      {!!date && <DateField label={date} value={expires} onChange={setExpires} start={now} optional />}
       <Button label={button} onPress={() => {
-        const expires = by.trim() ? readDate(by) : null;
         if (!what.trim()) return setNote('Write what it is first.');
-        if (by.trim() && !expires) return setNote('Write the date like 2027-03-15.');
         onAdd({ what: what.trim(), detail: more.trim(), ...(date ? { expires } : {}) });
-        setWhat('');
-        setMore('');
-        setBy('');
-        setNote('');
       }} />
       {!!note && <P>{note}</P>}
-    </Card>
+    </>
   );
 }
 
