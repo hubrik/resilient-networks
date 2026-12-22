@@ -72,8 +72,8 @@ function GroupBody({ id }: { id: string }) {
     ...(on ? [
       { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: 'News', detail: news.summary },
       ...(group.broadcast ? [] : [{ href: `/meetings?group=${id}`, icon: 'calendar-outline', title: 'Meetings', detail: news.meetings }]),
-      { href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' },
     ] as LinkRow[] : []),
+    ...(on || group.state === 'local' ? [{ href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' } as LinkRow] : []),
     ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
     ...(on && !group.broadcast ? [{ href: `/board?group=${id}`, icon: 'hand-left-outline', title: 'Skills and supplies', detail: 'Who can help, and what we share' } as LinkRow] : []),
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),

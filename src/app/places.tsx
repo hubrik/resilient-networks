@@ -9,7 +9,7 @@ import { Page } from '../components/Page';
 import { away, typeIcon, typeName } from '../components/PlaceInfo';
 import { Screen } from '../components/Screen';
 import { Button, P } from '../components/ui';
-import { getGroups, getItems, getSetting, getShared, useQuery, type Item } from '../db';
+import { getGroups, getPlaces, getSetting, useQuery, type Item } from '../db';
 import { distance, valid, type Point } from '../lib/core/geo.ts';
 import { useHere } from '../lib/here';
 import { useTheme } from '../lib/theme';
@@ -27,9 +27,7 @@ export default function Places() {
 function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
   const t = useTheme();
   const { here, allowed, ask } = useHere();
-  const items = useQuery(async (d): Promise<(Item & { group?: string })[] | null> => [
-    ...(await getShared(d, 'place')).filter((i) => !only || i.group_id === only), ...(only ? [] : await getItems(d, '', 'place')),
-  ], null, only);
+  const items = useQuery((d): Promise<(Item & { group?: string })[] | null> => getPlaces(d, only), null, only);
   const pack = usePack(useQuery((d) => getSetting<string | null>(d, 'mapShown', null), null));
   const Lib = loadMap();
   if (!items) return null;
