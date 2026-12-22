@@ -10,7 +10,8 @@ import { LockGate } from '../components/LockGate';
 import { Page, Toggle } from '../components/Page';
 import { ReadyToggle } from '../components/Readiness';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { getGroup, getPeople, setGroupShare, toggleMember, useQuery } from '../db';
+import { kindOf } from '../content/kinds';
+import { getGroup, getPeople, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { useEngine } from '../lib/sync';
 
 export default function GroupSettings() {
@@ -28,7 +29,8 @@ function Body({ id }: { id: string }) {
   if (!group) return null;
   const on = group.state === 'active';
   const local = group.state === 'local';
-  const small = !group.broadcast && group.kind !== 'Community' && group.kind !== 'Neighbourhood';
+  const kind = kindOf(group.kind);
+  const small = kind?.part === 'close';
 
   return (
     <>
@@ -37,12 +39,16 @@ function Body({ id }: { id: string }) {
           <H size={17}>What this group can see</H>
           <P mute size={14}>Your name, and what you turn on here.</P>
           <Toggle label="My check-ins" hint="“I'm safe”, “I need help”, and when you open Emergency." value={!!group.share_status} onChange={(v) => setGroupShare(db, id, 'share_status', v)} />
-          {engine && !group.broadcast && <LocationShare id={id} level={group.share_location} />}
+          {engine && !group.broadcast && !kindOf(group.kind)?.noLocation && <LocationShare id={id} level={group.share_location} />}
           {engine && on && small && (
             <Toggle label="We live together" hint="Shares your household plan and kit list, so everyone at home sees and edits the same one. Every member of this group can see it." value={!!group.household} onChange={(v) => engine.setHousehold(id, v)} />
           )}
           {on && !group.broadcast && <ReadyToggle id={id} />}
         </>
+      )}
+
+      {local && kind?.choice && (
+        <Toggle label="Members see each other" hint="Choose before you invite anyone. If this is off, only organizers see who is here and their check-ins." value={!group.broadcast} onChange={(v) => setQuiet(db, id, !v)} />
       )}
 
       {(local || members.length > 0) && (

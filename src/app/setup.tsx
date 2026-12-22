@@ -1,12 +1,16 @@
 // A group's guided setup. Everyone in the group sees the same progress, and organizers change it.
 import { useLocalSearchParams } from 'expo-router';
+import { Fragment } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
+import { Adder } from '../components/Adder';
+import { Choice } from '../components/Choice';
 import { LockGate } from '../components/LockGate';
 import { Page } from '../components/Page';
 import { StepRow } from '../components/StepList';
-import { Button, Card, P } from '../components/ui';
+import { Button, Card, H, P } from '../components/ui';
+import { AS_STREET, type Question } from '../content/setup';
 import { getAnswers, getSetting, setSetting, useQuery } from '../db';
-import { fromOldSteps } from '../lib/core/setup.ts';
+import { fromOldSteps, type SetupRows } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
 
@@ -17,16 +21,39 @@ export default function Setup() {
   return (
     <Page title={w.setup.title} sub={`${w.group.name}: ${w.done} of ${w.steps.length} steps done`}>
       <LockGate>
-        {w.organizer && <Earlier id={id} empty={!Object.keys(w.work.rows).length} />}
+        {w.organizer && (w.group.kind === 'Neighbourhood' || w.group.kind === 'Community') && (
+          <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.'))} />
+        )}
         <P>{w.organizer ? 'One step at a time, and together: organizers share this list, and everyone in the group can see it.' : 'What your organizers are working on. Open a step to see what you could take on.'}</P>
         {w.steps.map(({ step, p }, i) => <StepRow key={step.id} n={i + 1} href={`/setup-step?group=${id}&step=${step.id}`} step={step} p={p} />)}
+        {w.organizer && !!w.setup.questions && (
+          <Adder label="Change what fits this group" ghost>{() => <Answers id={id} questions={w.setup!.questions!} rows={w.work.rows} by={w.work.uid} />}</Adder>
+        )}
       </LockGate>
     </Page>
   );
 }
 
+/** The questions from when the group started. Another answer brings steps in or takes them out, and loses nothing. */
+function Answers({ id, questions, rows, by }: { id: string; questions: Question[]; rows: SetupRows; by: string }) {
+  const engine = useEngine();
+  return questions.map((q) => {
+    const v = rows[q.key]?.v;
+    const now = Array.isArray(v) ? (v as string[]) : [];
+    return (
+      <Fragment key={q.key}>
+        <H size={17}>{q.label}</H>
+        {q.options.map((o) => {
+          const on = now.includes(o);
+          return <Choice key={o} title={o} on={on} many={q.many} onPress={() => void engine?.setSetup(id, q.key, { v: !q.many ? [o] : on ? now.filter((x) => x !== o) : [...now, o], on: Date.now(), by: by || undefined })} />;
+        })}
+      </Fragment>
+    );
+  });
+}
+
 /** Steps used to belong to one phone. Offers, once, to bring them into this group. */
-function Earlier({ id, empty }: { id: string; empty: boolean }) {
+function Earlier({ id, empty, street }: { id: string; empty: boolean; street: boolean }) {
   const db = useSQLiteContext();
   const engine = useEngine();
   const answers = useQuery(getAnswers, {});
@@ -37,12 +64,12 @@ function Earlier({ id, empty }: { id: string; empty: boolean }) {
   const copy = async () => {
     const by = await getSetting(db, 'userId', '');
     await setSetting(db, 'oldStepsSettled', true);
-    for (const [key, v] of Object.entries(old.rows)) await engine.setSetup(id, key, { v, on: Date.now(), by: by || undefined });
+    for (const [key, v] of Object.entries({ ...(street ? AS_STREET : {}), ...old.rows })) await engine.setSetup(id, key, { v, on: Date.now(), by: by || undefined });
     for (const what of old.tasks) await engine.saveItem(id, 'task', { what });
   };
   return (
     <Card style={{ gap: 10 }}>
-      <P>You did some of these steps on this phone before. Bring them into this group? Everyone in it will see them.</P>
+      <P>You did some of these steps on this phone before. Bring them into this group? Everyone in it will see them.{street ? ' It will then use the neighbourhood steps.' : ''}</P>
       <Button label="Bring them in" onPress={() => void copy()} />
       <Button label="No, start fresh" ghost onPress={() => void setSetting(db, 'oldStepsSettled', true)} />
     </Card>

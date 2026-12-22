@@ -24,7 +24,7 @@ export function useNews(group: string) {
   const items = useQuery((d) => getItems(d, group), [], group);
   const fresh = items.find((i) => i.kind === 'notice' && i.owner && i.at > now - 7 * DAY && !seen.includes(i.id));
   const next = items.filter((i) => i.kind === 'meeting' && (i.data.when ?? 0) > now).sort((a, b) => a.data.when! - b.data.when!)[0];
-  return { summary: fresh ? `New: ${fresh.data.what.slice(0, 60)}${fresh.data.what.length > 60 ? '…' : ''}` : next ? `Next meeting ${when(next.data.when!)}` : 'Nothing new' };
+  return { summary: fresh ? `New: ${fresh.data.what.slice(0, 60)}${fresh.data.what.length > 60 ? '…' : ''}` : next ? `Next meeting ${when(next.data.when!)}` : 'Nothing new', next: !!next };
 }
 
 export function Notices({ group, organizer }: { group: string; organizer: boolean }) {

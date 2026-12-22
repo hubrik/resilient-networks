@@ -226,7 +226,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (!i || !g) return null;
     return encodeInvite({
       s: i.secret, g: g.name.slice(0, 80), k: g.kind, n: (await myName()).slice(0, 60), u: await myUser(), b: me.boxPub, v: me.signPub,
-      e: Math.floor(i.expires_at / 1000),
+      e: Math.floor(i.expires_at / 1000), ...(g.broadcast && g.kind !== 'City or region' ? { q: 1 as const } : {}),
     });
   }
 
@@ -255,7 +255,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     );
     if (again) return again.group_id;
     const id = `g${uuid()}`;
-    const wide = p.k === 'City or region';
+    const wide = p.k === 'City or region' || !!p.q;
     await db.runAsync(
       `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, state, role, broadcast)
        VALUES (?, ?, ?, ?, ?, 0, 0, 'joining', 'member', ?)`,

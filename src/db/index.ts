@@ -91,7 +91,6 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: unknown
 }
 
 // --- groups: any scale, from a household to a whole region ---
-export const GROUP_KINDS = ['Family', 'Extended family', 'Friends', 'Neighbourhood', 'Community', 'City or region'] as const;
 export type Group = {
   id: string; name: string; kind: string; created_at: number;
   share_status: number; share_location: number; share_needs: number; members: number;
@@ -112,16 +111,21 @@ export async function getGroup(db: SQLiteDatabase, id: string) {
   );
   return { group: g, members };
 }
-export async function addGroup(db: SQLiteDatabase, name: string, kind: string) {
+/** `quiet`: only organizers see members. `rows` is what the group already answered, by task. */
+export async function addGroup(db: SQLiteDatabase, name: string, kind: string, o: { purpose?: string; quiet?: boolean; rows?: Record<string, unknown> } = {}) {
   const id = newId('g');
-  // Wider groups share less by default.
-  const wide = kind === 'Community' || kind === 'City or region';
   await db.runAsync(
-    'INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, broadcast) VALUES (?, ?, ?, ?, 1, 0, ?, ?)',
-    id, name, kind, Date.now(), wide ? 0 : 1, kind === 'City or region' ? 1 : 0,
+    'INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, broadcast, purpose) VALUES (?, ?, ?, ?, 1, 0, 0, ?, ?)',
+    id, name, kind, Date.now(), o.quiet ? 1 : 0, o.purpose ?? '',
   );
+  for (const [key, v] of Object.entries(o.rows ?? {})) await db.runAsync('INSERT INTO setup (group_id, key, data, at) VALUES (?, ?, ?, ?)', id, key, JSON.stringify({ v, on: Date.now() }), Date.now());
   changed();
   return id;
+}
+/** Whether members see each other. Only before the first invitation: after that, people have joined on the strength of it. */
+export async function setQuiet(db: SQLiteDatabase, id: string, quiet: boolean) {
+  await db.runAsync("UPDATE groups SET broadcast = ? WHERE id = ? AND state = 'local'", quiet ? 1 : 0, id);
+  changed();
 }
 export async function setGroupShare(db: SQLiteDatabase, id: string, field: 'share_status', on: boolean) {
   await db.runAsync(`UPDATE groups SET ${field} = ? WHERE id = ?`, on ? 1 : 0, id);
@@ -210,7 +214,7 @@ export type GroupWork = { uid: string; rows: SetupRows; facts: Facts; replies: T
   /** This person's own replies, by what they answer, so they can be taken back. */
   replyIds: Record<string, { offer: string[]; done: string[] }>;
 };
-export const NO_WORK: GroupWork = { uid: '', rows: {}, facts: { organizers: 0, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0 }, replies: [], tasks: [], names: {}, replyIds: {} };
+export const NO_WORK: GroupWork = { uid: '', rows: {}, facts: { members: 0, organizers: 0, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0, offers: 0, matches: 0, asked: 0 }, replies: [], tasks: [], names: {}, replyIds: {} };
 export async function getWork(db: SQLiteDatabase, groupId: string): Promise<GroupWork> {
   const now = Date.now();
   const rows = await db.getAllAsync<{ key: string; data: string }>('SELECT key, data FROM setup WHERE group_id = ?', groupId);
@@ -220,15 +224,18 @@ export async function getWork(db: SQLiteDatabase, groupId: string): Promise<Grou
   const replyIds: GroupWork['replyIds'] = {};
   for (const r of of('reply')) if (!r.owner && r.data.to) (replyIds[r.data.to] ??= { offer: [], done: [] })[r.data.done ? 'done' : 'offer'].push(r.id);
   const own = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM drills WHERE group_id = ? AND ended_at > ?', groupId, now - 365 * 86400_000);
+  const asked = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM rollcalls WHERE group_id = ? AND started_at > ?', groupId, now - 365 * 86400_000);
   return {
     uid: await getSetting(db, 'userId', ''),
     rows: Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.data) as SetupData])),
     facts: {
+      members: members.length,
       organizers: members.filter((m) => m.role === 'organizer').length,
       meetings: of('meeting').length, met: of('meeting').filter((i) => (i.data.when ?? Infinity) < now).length,
       meetingPlaces: of('place').filter((i) => i.data.type === 'meet').length,
       skills: of('skill').length, dated: of('pantry').filter((i) => !!i.data.expires).length,
       drills: of('drill').filter((i) => i.data.ended && (i.data.started ?? 0) > now - 365 * 86400_000).length + (own?.n ?? 0),
+      offers: of('offer').length, matches: of('match').length, asked: asked?.n ?? 0,
     },
     replies: of('reply').map((i) => ({ to: i.data.to ?? '', owner: i.owner, at: i.at, done: !!i.data.done })),
     tasks: of('task'),
