@@ -76,6 +76,15 @@ ${row('Medications', c.meds)}${row('Allergies', c.allergies)}${row('Health card'
 <small>Cut along the line and keep it in your wallet.</small>`));
 };
 
+export type PetSheet = { name: string; line: string; photo: string | null; facts: [label: string, value: string][] };
+/** One page for each pet, with a large photo, for whoever is looking after them or looking for them. */
+const petPages = (pets: PetSheet[]) => page(pets.map((p, i) => `<div style="font-size:12pt;line-height:1.35${i ? ';page-break-before:always' : ''}"><h1>${esc(p.name)}</h1>${p.line ? `<p>${esc(p.line)}</p>` : ''}
+${p.photo ? `<img src="${esc(p.photo)}" style="display:block;max-width:100%;max-height:80mm;border-radius:4mm;margin:0 0 5mm">` : ''}
+${p.facts.map(([label, v]) => `<p style="margin-bottom:2mm"><b>${esc(label)}</b><br>${esc(v).replace(/\n/g, '<br>')}</p>`).join('')}</div>`).join(''));
+export const printPets = (pets: PetSheet[]) => print(petPages(pets));
+/** The same pages as a file. Returns where it is. */
+export const petsPdf = async (pets: PetSheet[]) => (await Print.printToFileAsync({ html: petPages(pets) })).uri;
+
 export const printRecovery = (words: string, email: string) => print(page(`<h1>Backup words</h1>
 <p>Keep this somewhere safe and dry, not on your phone. Anyone who has these words and can open your email can read your groups.</p>
 <h2>Your 12 words</h2><ol class="w">${words.split(' ').map((w) => `<li>${esc(w)}</li>`).join('')}</ol>

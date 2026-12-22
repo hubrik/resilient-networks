@@ -27,7 +27,7 @@ async function snapshot(db: Db, skip: Set<string>): Promise<Snapshot> {
 export const exportData = async (db: Db) => JSON.stringify(await snapshot(db, NOT_EXPORTED), null, 2);
 
 /** Personal to someone, only true for a moment, or of use only to the app, so an organizer's copy leaves it out. */
-const PERSONAL = ['need', 'offer', 'reply', 'ready', 'drill', 'drillin', 'room'];
+const PERSONAL = ['need', 'offer', 'reply', 'ready', 'drill', 'drillin', 'room', 'pet'];
 /** What a group keeps together, in an open format. No check-ins, locations or requests for help. */
 export async function exportGroup(db: Db, id: string): Promise<string> {
   const g = await db.getFirstAsync<{ name: string; kind: string; purpose: string }>('SELECT name, kind, purpose FROM groups WHERE id = ?', id);
@@ -56,6 +56,15 @@ export async function packMove(db: Db, identity: string, refresh: string | null)
   // Photos are files on the old phone and do not fit in a QR code.
   data.tables.record = data.tables.record.map((r) => ({ ...r, photos: '[]' }));
   data.tables.items = data.tables.items.filter((r) => r.kind !== 'doc' && r.kind !== 'home');
+  // Other people's pets carry photos, which would make the moving code very long. The new phone reads those groups again instead.
+  const uid = JSON.parse(String(data.tables.settings.find((r) => r.key === 'userId')?.value ?? '""')) as string;
+  const again = new Set<unknown>();
+  data.tables.items = data.tables.items.filter((r) => {
+    const theirs = r.kind === 'pet' && !!r.group_id && !!r.owner && r.owner !== uid;
+    if (theirs) again.add(r.group_id);
+    return !theirs;
+  });
+  data.tables.groups = data.tables.groups.map((g) => (again.has(g.id) ? { ...g, cursor: 0 } : g));
   return JSON.stringify({ identity, refresh, data } satisfies Move);
 }
 

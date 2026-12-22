@@ -40,6 +40,7 @@ function GroupBody({ id }: { id: string }) {
   const sent = received(useQuery((d) => getItems(d, id, 'total'), [], id), work.now);
   const links = useQuery((d) => getLinks(d, id), [], id);
   const news = useNews(id);
+  const pets = useQuery((d) => getItems(d, id, 'pet'), [], id).length;
   const db = useSQLiteContext();
   const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
   const solo = useQuery((d) => getSetting<string[]>(d, 'soloOrganizer', []), []);
@@ -76,6 +77,7 @@ function GroupBody({ id }: { id: string }) {
     ...(on || group.state === 'local' ? [{ href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' } as LinkRow] : []),
     ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
     ...(on && !group.broadcast ? [{ href: `/board?group=${id}`, icon: 'hand-left-outline', title: 'Skills and supplies', detail: 'Who can help, and what we share' } as LinkRow] : []),
+    ...(on && pets ? [{ href: `/pets?group=${id}`, icon: 'paw-outline', title: 'Pets', detail: pets === 1 ? '1 pet, with a photo and who to call' : `${pets} pets, with photos and who to call` } as LinkRow] : []),
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),
     // Organizers have the next step as a card. Everyone else, and a group that has finished, finds setup here.
     ...(setup && (on || work.organizer) && !offered ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),

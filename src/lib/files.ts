@@ -14,23 +14,37 @@ function discard(uri: string) {
   } catch {}
 }
 export type Photo = { data: string; type: 'image/jpeg' };
-async function shrink(a: ImagePicker.ImagePickerAsset): Promise<Photo> {
+/** Tried in turn until one is small enough. */
+const SMALL: [side: number, compress: number][] = [[360, 0.5], [320, 0.4], [240, 0.4], [180, 0.4], [120, 0.3]];
+async function small(uri: string, wide: boolean, max: number): Promise<string | undefined> {
+  for (const [side, compress] of SMALL) {
+    const c = ImageManipulator.manipulate(uri);
+    c.resize(wide ? { width: side } : { height: side });
+    const out = await (await c.renderAsync()).saveAsync({ compress, format: SaveFormat.JPEG, base64: true });
+    discard(out.uri);
+    if (out.base64 && out.base64.length <= max) return out.base64;
+  }
+  return undefined;
+}
+/** `max` also makes a small copy, of at most that many characters in base64. */
+async function shrink(a: ImagePicker.ImagePickerAsset, max = 0): Promise<Photo & { thumb?: string }> {
   const c = ImageManipulator.manipulate(a.uri);
   if (Math.max(a.width, a.height) > 1800) c.resize(a.width >= a.height ? { width: 1800 } : { height: 1800 });
   const out = await (await c.renderAsync()).saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
+  const thumb = max ? await small(out.uri, a.width >= a.height, max) : undefined;
   discard(out.uri);
   discard(a.uri);
   if (!out.base64) throw new Error('That photo could not be read. Try another one.');
-  return { data: out.base64, type: 'image/jpeg' };
+  return { data: out.base64, type: 'image/jpeg', ...(thumb ? { thumb } : {}) };
 }
 /** Takes or chooses photos. Empty when the person cancels. */
-export async function getPhotos(camera: boolean, many = false): Promise<Photo[]> {
+export async function getPhotos(camera: boolean, many = false, max = 0): Promise<(Photo & { thumb?: string })[]> {
   if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error("The camera is turned off for this app in your phone's settings.");
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, allowsMultipleSelection: many && !camera };
   const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   if (res.canceled) return [];
   const out: Photo[] = [];
-  for (const a of res.assets) out.push(await shrink(a)); // one at a time, to spare small phones
+  for (const a of res.assets) out.push(await shrink(a, max)); // one at a time, to spare small phones
   return out;
 }
 export const savePhoto = (db: SQLiteDatabase, id: string, p: Photo) =>
