@@ -18,7 +18,7 @@ const full = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' }
 const page = { animation: Platform.OS === 'android' ? 'slide_from_right' : 'default' } as const;
 const HOMES = ['index', 'people', 'places', 'toolkit'];
 const PAGES = [
-  'step/[id]', 'group/[id]', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
+  'step/[id]', 'group/[id]', 'everyone', 'news', 'group-settings', 'organize', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
   'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'recover', 'ask',
 ];
 

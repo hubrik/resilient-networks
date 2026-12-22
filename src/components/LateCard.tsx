@@ -33,7 +33,7 @@ export function LateCard() {
         <P>They planned to by {when(x.due)}{x.note ? `: ${x.note}` : '.'}</P>
         <P mute size={14}>Their phone may be off or out of range. Call or text first. If you think they are in danger, call 911.</P>
         {!!phone && <Button label={`Call ${x.name}`} color={t.red} onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => {})} />}
-        <Button label="Open the group" ghost onPress={() => router.push(`/group/${x.group_id}`)} />
+        <Button label="See how everyone is" ghost onPress={() => router.push(`/everyone?group=${x.group_id}`)} />
       </Card>
     );
   });

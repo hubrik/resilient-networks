@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { close } from '../components/Page';
-import { goHome } from '../lib/nav';
+import { useGoHome } from '../lib/nav';
 import { when } from '../components/PersonRow';
 import { Button, Card, CheckRow, LinkButton, P } from '../components/ui';
 import { getAnswers, getPeople, getSetting, useQuery } from '../db';
@@ -20,6 +20,7 @@ export default function Evacuate() {
   const db = useSQLiteContext();
   const t = useTheme();
   const engine = useEngine();
+  const goHome = useGoHome();
   const a = useQuery(getAnswers, {});
   const home = useQuery(getPeople, []).filter((p) => p.circle === 'household' || p.i_check_on);
   const timer = useQuery((d) => getSetting<MyTimer | null>(d, 'timer', null), null);

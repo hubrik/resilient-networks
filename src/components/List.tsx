@@ -15,6 +15,7 @@ export function Links({ rows }: { rows: LinkRow[] }) {
           key={title}
           onPress={() => router.push(href)}
           accessibilityRole="button"
+          accessibilityLabel={detail ? `${title}. ${detail}` : title}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: t.line, opacity: pressed ? 0.6 : 1 })}
         >
           {icon && <Ionicons name={icon} size={24} color={t.lakeText} />}

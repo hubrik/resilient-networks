@@ -344,14 +344,14 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   async function startRollcall(groupId: string) {
     const id = uuid();
     await db.runAsync('INSERT INTO rollcalls (id, group_id, by, started_at, at) VALUES (?, ?, ?, ?, ?)', id, groupId, '', now(), now());
-    await note(groupId, 'Started a roll call');
+    await note(groupId, 'Asked everyone to check in');
     changed();
     return id;
   }
   async function endRollcall(id: string) {
     await db.runAsync("UPDATE rollcalls SET ended = 1, at = ?, by = '' WHERE id = ?", now(), id);
     const r = await db.getFirstAsync<{ group_id: string }>('SELECT group_id FROM rollcalls WHERE id = ?', id);
-    if (r) await note(r.group_id, 'Ended a roll call');
+    if (r) await note(r.group_id, 'Stopped asking everyone to check in');
     changed();
   }
   async function assign(rollcall: string, target: string, helper: string) {

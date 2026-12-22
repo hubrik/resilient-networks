@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
 import { Row } from '../components/Page';
 import { LateCard } from '../components/LateCard';
@@ -69,29 +70,7 @@ function Network() {
       <NewGroup hood={hood} />
       <Button label="Practice a scenario together" color={t.lake2} onPress={() => router.push('/practice')} />
 
-      <View style={{ backgroundColor: t.fire, borderRadius: 20, padding: 16, gap: 6 }}>
-        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Bring your neighbourhood together</Text>
-        <Text style={{ color: '#fff' }}>
-          A step-by-step project for organizing your street or community: meetings, a check-in tree, shared skills, and pooled food and supplies.
-        </Text>
-        <Text style={{ color: '#fff', fontWeight: '700' }}>{orgDone} of {ORGANIZE.length} done</Text>
-      </View>
-      {ORGANIZE.map((s, i) => {
-        const pr = progress(s, answers);
-        return (
-          <Pressable key={s.id} onPress={() => router.push(`/step/${s.id}`)} accessibilityRole="button">
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pr.complete ? t.safe : t.card, borderWidth: 2, borderColor: pr.complete ? t.safe : pr.done ? t.fire : t.line }}>
-                <Text style={{ fontWeight: '700', color: pr.complete ? '#fff' : t.ink }}>{pr.complete ? '✓' : i + 1}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: t.ink }}>{s.title}</Text>
-                <P mute size={14}>{pr.complete ? 'Done' : pr.done ? `${pr.done} of ${pr.total} done` : s.summary}</P>
-              </View>
-            </Card>
-          </Pressable>
-        );
-      })}
+      <Links rows={[{ href: '/organize', title: 'Organize your neighbourhood', detail: `${orgDone} of ${ORGANIZE.length} steps`, icon: 'people-outline' }]} />
     </>
   );
 }

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { goHome, useWhere, type HomeHref } from '../lib/nav';
+import { useGoHome, useWhere, type HomeHref } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -31,6 +31,7 @@ export function BottomBar() {
   const t = useTheme();
   const { home, covered } = useWhere();
   const typing = useTyping();
+  const goHome = useGoHome();
   // On an iPhone full-screen pages slide over the bar by themselves.
   if (!home || typing || (covered && Platform.OS !== 'ios')) return null;
   return (

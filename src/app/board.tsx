@@ -1,19 +1,18 @@
 // What a group keeps together: skills, needs and offers, a shared pantry,
-// meetings, and matching people who want a buddy.
+// and matching people who want a buddy.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { Entry, useBoard } from '../components/Board';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
 import { when } from '../components/PersonRow';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { ORGANIZE } from '../content/organize';
-import { NO_LIVE, getGroup, getItems, getLive, useQuery, type Item } from '../db';
+import { getGroup, useQuery, type Item } from '../db';
 import { readDate } from '../lib/core/plan.ts';
-import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
-const TABS = [['skill', 'Skills and tools'], ['need', 'Needs and offers'], ['pantry', 'Pantry'], ['meeting', 'Meetings'], ['buddy', 'Buddies'], ['lesson', 'What we learned']] as const;
+const TABS = [['skill', 'Skills and tools'], ['need', 'Needs and offers'], ['pantry', 'Pantry'], ['buddy', 'Buddies'], ['lesson', 'What we learned']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function Board() {
@@ -22,7 +21,7 @@ export default function Board() {
   const [on, setOn] = useState<Tab>(TABS.find(([k]) => k === tab)?.[0] ?? 'skill');
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={group.name} sub="Together">
+    <Page title="Skills and supplies" sub={group.name}>
       <LockGate>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {TABS.map(([k, label]) => <Chip key={k} label={label} on={on === k} onPress={() => setOn(k)} />)}
@@ -35,20 +34,9 @@ export default function Board() {
 
 function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean }) {
   const t = useTheme();
-  const engine = useEngine();
-  const live = useQuery((d) => getLive(d, id), NO_LIVE, id);
-  const all = useQuery((d) => getItems(d, id), [], id);
+  const { engine, uid, of, nameOf, replies, people, reply, remove } = useBoard(id, organizer);
   const [now] = useState(Date.now);
   if (!engine) return null;
-  const nameOf = (u: string) => (!u || u === live.uid ? 'You' : live.members.find((m) => m.user_id === u)?.name || 'A member');
-  const of = (...k: string[]) => all.filter((i) => k.includes(i.kind));
-  const replies = (i: Item) => of('reply').filter((r) => r.data.to === i.id);
-  const remove = (i: Item) => ((!i.owner || organizer) ? <Confirm label={i.owner ? 'Take down' : 'Remove'} sure={`Remove “${i.data.what}” for everyone?`} onConfirm={() => engine.removeItem(i.id)} /> : null);
-  const reply = (i: Item, label: string) => {
-    const mine = replies(i).find((r) => !r.owner);
-    return <Button label={mine ? `Take back “${label}”` : label} ghost={!!mine} onPress={() => (mine ? engine.removeItem(mine.id) : engine.saveItem(id, 'reply', { to: i.id }))} />;
-  };
-  const people = (i: Item) => replies(i).map((r) => nameOf(r.owner)).join(', ');
 
   if (tab === 'skill') return (
     <>
@@ -78,19 +66,6 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
       {of('pantry').sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)).map((i) => <PantryRow key={i.id} i={i} now={now} onSave={(detail) => engine.saveItem(id, 'pantry', { ...i.data, detail }, i.id)} onUsed={() => engine.removeItem(i.id)} />)}
     </>
   );
-  if (tab === 'meeting') return (
-    <>
-      {organizer ? <NewMeeting onAdd={(d) => engine.saveItem(id, 'meeting', d)} /> : <P>Organizers plan meetings here. You get a reminder the day before if reminders are on.</P>}
-      {of('meeting').sort((a, b) => (a.data.when ?? 0) - (b.data.when ?? 0)).map((i) => (
-        <Entry key={i.id} i={i} by={`${when(i.data.when ?? 0)}${i.data.when! < now ? ' (past)' : ''}`}>
-          {!!i.data.agenda && <P size={15}>{i.data.agenda}</P>}
-          {replies(i).length > 0 && <P>Coming: {people(i)}</P>}
-          {i.data.when! > now && reply(i, "I'll be there")}
-          {organizer && remove(i)}
-        </Entry>
-      ))}
-    </>
-  );
   if (tab === 'lesson') return (
     <>
       <P>After a practice or a real event, what each person would keep and change.</P>
@@ -116,21 +91,9 @@ function List({ id, tab, organizer }: { id: string; tab: Tab; organizer: boolean
       {matches.map((m) => (
         <Card key={m.id}><P>{nameOf(String(m.data.a))} and {nameOf(String(m.data.b))} are buddies.</P>{organizer && <Confirm label="End this match" sure="Both people will see that it ended." onConfirm={() => engine.removeItem(m.id)} />}</Card>
       ))}
-      {organizer && <Match asks={asks.map((i) => ({ user: i.owner || live.uid, name: nameOf(i.owner), why: i.data.what }))} onMatch={(a, b) => engine.saveItem(id, 'match', { what: 'Buddies', a, b })} />}
+      {organizer && <Match asks={asks.map((i) => ({ user: i.owner || uid, name: nameOf(i.owner), why: i.data.what }))} onMatch={(a, b) => engine.saveItem(id, 'match', { what: 'Buddies', a, b })} />}
       {!organizer && asks.filter((i) => i.owner).map((i) => <Entry key={i.id} i={i} by={nameOf(i.owner)} />)}
     </>
-  );
-}
-
-function Entry({ i, by, color, children }: { i: Item; by: string; color?: string; children?: React.ReactNode }) {
-  const t = useTheme();
-  return (
-    <Card>
-      <Text style={{ fontWeight: '700', fontSize: 17, color: t.ink }}>{i.data.what}</Text>
-      <Text style={{ color: color ?? t.mute, fontWeight: '700', fontSize: 14 }}>{by}</Text>
-      {!!i.data.detail && <P>{i.data.detail}</P>}
-      {children}
-    </Card>
   );
 }
 
@@ -179,45 +142,6 @@ function PantryRow({ i, now, onSave, onUsed }: { i: Item; now: number; onSave: (
         }} />
         <Button ghost label="Used up" style={{ flex: 1 }} onPress={onUsed} />
       </View>
-    </Card>
-  );
-}
-
-function NewMeeting({ onAdd }: { onAdd: (d: Record<string, unknown>) => void }) {
-  const [what, setWhat] = useState('');
-  const [day, setDay] = useState('');
-  const [time, setTime] = useState('19:00');
-  const [where, setWhere] = useState('');
-  const [agenda, setAgenda] = useState('');
-  const [note, setNote] = useState('');
-  return (
-    <Card style={{ gap: 10 }}>
-      <H size={17}>Plan a meeting</H>
-      <P mute size={14}>Start from a step in the neighbourhood project, or write your own.</P>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {ORGANIZE.map((s) => (
-          <Chip key={s.id} label={s.title} on={what === s.title} onPress={() => {
-            setWhat(s.title);
-            setAgenda(s.tasks === 'kit' ? '' : s.tasks.map((x, n) => `${n + 1}. ${x.label}`).join('\n'));
-          }} />
-        ))}
-      </View>
-      <Field label="What" value={what} onChangeText={setWhat} maxLength={100} />
-      <Field label="Day (year-month-day)" value={day} onChangeText={setDay} placeholder="2027-01-15" keyboardType="numbers-and-punctuation" maxLength={10} />
-      <Field label="Time (24 hour)" value={time} onChangeText={setTime} placeholder="19:00" keyboardType="numbers-and-punctuation" maxLength={5} />
-      <Field label="Where" value={where} onChangeText={setWhere} maxLength={200} />
-      <Field label="Agenda" value={agenda} onChangeText={setAgenda} multiline maxLength={1200} />
-      <Button label="Add meeting" onPress={() => {
-        const at = readDate(day, time);
-        if (!what.trim() || !at) return setNote('Add what it is, a day like 2027-01-15 and a time like 19:00.');
-        onAdd({ what: what.trim(), when: at, detail: where.trim(), agenda: agenda.trim() });
-        setWhat('');
-        setDay('');
-        setWhere('');
-        setAgenda('');
-        setNote('');
-      }} />
-      {!!note && <P>{note}</P>}
     </Card>
   );
 }

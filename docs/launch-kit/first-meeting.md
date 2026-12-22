@@ -20,18 +20,18 @@
 | 0:00 | **Welcome** (5 min) | Why we are here: in a big emergency, neighbours reach each other first. The app does not replace 911 or official alerts. |
 | 0:05 | **Join together** (10 min) | Install, answer the welcome questions, scan the poster. The helper sits with anyone who is stuck. Say what is shared and what is not. |
 | 0:15 | **Your people** (5 min) | Each person adds three people from their contacts, including one far away. |
-| 0:20 | **Buddies** (8 min) | Who would need a knock on the door? Pair each person without a smartphone with a buddy, with their agreement. Add them to the group. |
+| 0:20 | **Buddies** (8 min) | Who would need a knock on the door? Pair each person without a smartphone with a buddy, with their agreement. Add them from the group's **How everyone is** list. |
 | 0:28 | **Wildfire practice** (12 min) | See below. |
 | 0:40 | **What we learned** (5 min) | One thing to fix, who will do it, and the date of the next practice. |
 
 ## The practice
 
-1. An organizer opens **Practice with this group**, chooses the wildfire scenario and reads each moment aloud.
+1. An organizer opens the group, then **Practice**, chooses the wildfire scenario and reads each moment aloud.
 2. Everyone opens the Emergency guide **from the practice screen**, or follows along with an organizer's phone. Practice mode sends nothing.
-3. Next, a real roll call: an organizer says "this is a test" and taps **Start a roll call**. Everyone answers **I'm safe**.
+3. Next, a real check-in: an organizer says "this is a test" and taps **Check on everyone** on the group's page. Everyone answers **I'm safe**.
 4. **Half the room turns on airplane mode first.** Their answers wait on their phones. Watch them arrive when airplane mode goes off.
 5. Buddies report in person for people without a phone. The organizer marks them safe.
-6. End the roll call.
+6. Tap **Stop asking**.
 
 > Say clearly that this is a test. If a real emergency happens during the meeting, stop and call 911.
 

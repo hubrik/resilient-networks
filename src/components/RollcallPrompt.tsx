@@ -14,7 +14,7 @@ export function RollcallPrompt() {
   return (
     <View style={{ backgroundColor: t.lake, borderRadius: 20, padding: 16, gap: 10 }} accessibilityLiveRegion="polite">
       <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Are you okay?</Text>
-      <Text style={{ color: '#fff' }}>{open.map((r) => r.name).join(' and ')} {open.length > 1 ? 'are' : 'is'} doing a roll call. Your answer goes to every group you share your status with.</Text>
+      <Text style={{ color: '#fff' }}>{open.map((r) => r.name).join(' and ')} {open.length > 1 ? 'are' : 'is'} checking on everyone. Your answer goes to every group you share your status with.</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button label="I'm safe" color={t.safe} style={{ flex: 1 }} onPress={() => void enqueue(db, 'checkin', "I'm safe.")} />
         <Button label="I need help" color={t.red} style={{ flex: 1 }} onPress={() => void enqueue(db, 'help', 'I need help.')} />
