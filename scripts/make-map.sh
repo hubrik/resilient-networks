@@ -7,6 +7,8 @@
 #   PROJECT=<ref> sh scripts/make-map.sh         # another Supabase project
 #   UPLOAD=0 sh scripts/make-map.sh              # make the files only
 #
+# Safe to run again, also when an earlier run stopped part way.
+#
 # Needs: curl, unzip, node, and `npx supabase@3.7.0 login` once, on its own (for the upload).
 # Map data: OpenStreetMap, via the Protomaps daily build (ODbL).
 set -e
@@ -66,14 +68,19 @@ for F in $FONTS; do
 done
 unset IFS
 
-# The list the app reads. Keeps other areas already listed.
-OUT="$OUT" ID="$ID" NAME="$NAME" FILE="$FILE" BBOX="$BBOX" DAY="$DAY" MAXZOOM="$MAXZOOM" FONTS="$FONTS" RANGES="$RANGES" PROJECT="$PROJECT" node -e '
+# The list the app reads. Keeps other areas already listed, so stop if the
+# current list cannot be read. (Storage answers 400 when there is none yet.)
+PUBLIC="https://$PROJECT.supabase.co/storage/v1/object/public/maps"
+OLD="$OUT/index-before.json"
+CODE=$(curl -sS -o "$OLD" -w '%{http_code}' "$PUBLIC/index.json?now=$(date +%s)") || CODE=000
+case "$CODE" in
+  200) ;;
+  400|404) echo '{"maps":[]}' > "$OLD" ;;
+  *) echo "Could not read the current list of maps (answer $CODE). Nothing was uploaded. Check the connection and run this again."; exit 1 ;;
+esac
+OLD="$OLD" OUT="$OUT" ID="$ID" NAME="$NAME" FILE="$FILE" BBOX="$BBOX" DAY="$DAY" MAXZOOM="$MAXZOOM" FONTS="$FONTS" RANGES="$RANGES" node -e '
 const fs = require("fs"), e = process.env;
-let m = { v: 1, maps: [], fonts: e.FONTS.split("|"), ranges: e.RANGES.split(" ") };
-try {
-  const r = require("child_process").execSync(`curl -fsS https://${e.PROJECT}.supabase.co/storage/v1/object/public/maps/index.json`, { stdio: ["ignore", "pipe", "ignore"] });
-  m.maps = JSON.parse(r).maps || [];
-} catch {}
+const m = { v: 1, maps: JSON.parse(fs.readFileSync(e.OLD)).maps, fonts: e.FONTS.split("|"), ranges: e.RANGES.split(" ") };
 m.maps = m.maps.filter((x) => x.id !== e.ID);
 m.maps.push({ id: e.ID, name: e.NAME, file: e.FILE, bytes: fs.statSync(`${e.OUT}/${e.FILE}`).size, bbox: e.BBOX.split(",").map(Number),
   date: `${e.DAY.slice(0, 4)}-${e.DAY.slice(4, 6)}-${e.DAY.slice(6)}`, maxzoom: Number(e.MAXZOOM) });
@@ -83,9 +90,16 @@ console.log(`${e.FILE}: ${(m.maps.at(-1).bytes / 1e6).toFixed(0)} MB`);
 
 if [ "${UPLOAD:-1}" = 1 ]; then
   echo "Uploading to the maps bucket of $PROJECT..."
-  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" -r "$OUT/fonts" ss:///maps/ --jobs 4
-  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/$FILE" "ss:///maps/$FILE" --content-type application/octet-stream
+  # -r is what lets the tool replace a file that is already there, even for one file.
+  put() { npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" -r "$@"; }
+  put "$OUT/fonts" ss:///maps/ --jobs 4
+  THERE=$(curl -sI "$PUBLIC/$FILE" | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }')
+  if [ "$THERE" = "$(wc -c < "$OUT/$FILE" | tr -d ' ')" ]; then
+    echo "$FILE is already uploaded."
+  else
+    put "$OUT/$FILE" "ss:///maps/$FILE" --content-type application/octet-stream
+  fi
   # Last, so phones only see the new map once all of it is there.
-  npx -y supabase@3.7.0 --experimental storage cp --remote="$PROJECT" "$OUT/index.json" ss:///maps/index.json --content-type application/json --cache-control max-age=300
+  put "$OUT/index.json" ss:///maps/index.json --content-type application/json --cache-control max-age=300
   echo "Done. Phones can now download the map from Map, in Places."
 fi
