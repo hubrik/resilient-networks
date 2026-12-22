@@ -7,6 +7,7 @@
 ## Before
 
 - [ ] In the app: **People**, create the group, then **Invite people**, then **Print a poster**. Print two.
+- [ ] In the group: **Meetings**, **Plan a meeting**, then **First get-together**. It has the agenda below, and leads you through it on the day, with or without a signal.
 - [ ] Make the second organizer an organizer too, so the group never depends on one phone.
 - [ ] Install the app on both organizers' phones and run the practice once yourselves.
 - [ ] Print the one-page guide, one per household, and a few plan cards.
@@ -37,6 +38,6 @@
 
 ## After
 
-- [ ] Tell people who missed it, and offer to help them join.
+- [ ] In the app: open the meeting, then **Post the summary to News**. Tell people who missed it, and offer to help them join.
 - [ ] Write down what confused people. We want feedback from at least 15 residents.
 - [ ] Pilot goals: 40 of 60 residents joined, and at least 3 people in each person's network.

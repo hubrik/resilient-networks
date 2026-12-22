@@ -16,6 +16,7 @@ import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
+import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
 
 export default function GroupScreen() {
@@ -37,6 +38,7 @@ function GroupBody({ id }: { id: string }) {
   const news = useNews(id);
   const db = useSQLiteContext();
   const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
+  const solo = useQuery((d) => getSetting<string[]>(d, 'soloOrganizer', []), []);
   const welcomed = useQuery((d) => getSetting<string[]>(d, 'welcomed', []), []);
   if (!group) return null;
 
@@ -53,7 +55,9 @@ function GroupBody({ id }: { id: string }) {
   const todo = work.todos.filter((x) => !x.done);
   const mine = todo.filter((x) => x.mine).length;
 
+  const yearly = on && organizer ? yearlyFor(group, work.work.rows, work.now) : null;
   const needsYou: LinkRow[] = !on || !engine || hidden ? [] : [
+    ...(yearly?.due ? [{ href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'Ten minutes to see that the plan is still right' } as LinkRow] : []),
     ...(organizer && pending.length ? [{ href: everyone, icon: 'person-add-outline', title: pending.length === 1 ? `${pending[0].name || 'Someone'} would like to join` : `${pending.length} people would like to join`, detail: 'Confirm that you know them' } as LinkRow] : []),
     ...lines.filter((l) => late[l.id]).map((l): LinkRow => ({ href: everyone, icon: 'time-outline', title: `${l.name} has not checked in`, detail: `Planned to by ${when(late[l.id].due)}` })),
     ...active.filter((m) => m.keys_changed && !m.me && !m.blocked).map((m): LinkRow => ({ href: everyone, icon: 'phone-portrait-outline', title: `${m.name || 'Someone'} has a new phone`, detail: 'Check that it is really them' })),
@@ -61,7 +65,8 @@ function GroupBody({ id }: { id: string }) {
 
   const rows: LinkRow[] = [
     ...(on ? [
-      { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: group.broadcast ? 'News' : 'News and meetings', detail: news.summary },
+      { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: 'News', detail: news.summary },
+      ...(group.broadcast ? [] : [{ href: `/meetings?group=${id}`, icon: 'calendar-outline', title: 'Meetings', detail: news.meetings }]),
       { href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' },
     ] as LinkRow[] : []),
     ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
@@ -113,6 +118,14 @@ function GroupBody({ id }: { id: string }) {
           {fresh && <Button label="Not now" ghost onPress={() => void setSetting(db, 'setupLater', [...later, id])} />}
         </Card>
       )}
+      {!offered && on && organizer && active.length >= 3 && active.filter((m) => m.role === 'organizer').length === 1 && !solo.includes(id) && (
+        <Card style={{ gap: 10 }}>
+          <H size={17}>Choose a second organizer</H>
+          <P>You are the only one. If you are away or lose your phone, someone else can keep the group going.</P>
+          <Button label="Choose someone" onPress={() => router.push(everyone)} />
+          <Button label="Not now" ghost onPress={() => void setSetting(db, 'soloOrganizer', [...solo, id])} />
+        </Card>
+      )}
       {inviteFirst && <Button label="Invite people" ghost={!!offered} onPress={() => router.push(`/invite?group=${id}`)} />}
       {organizer && !hidden && !lines.length && <Button label="Add someone without a smartphone" ghost onPress={() => router.push(`/paper?group=${id}`)} />}
       {rows.length > 0 && <Links rows={rows} />}
@@ -123,7 +136,7 @@ function GroupBody({ id }: { id: string }) {
 
 /** For someone who just joined: who runs this, what others see, and one useful thing to do first. */
 function Welcome({ runBy, group, meeting, onDone }: { runBy: string[]; group: Group; meeting: boolean; onDone: () => void }) {
-  const first = meeting ? { label: 'See the next meeting', href: `/news?group=${group.id}` as const }
+  const first = meeting ? { label: 'See the next meeting', href: `/meetings?group=${group.id}` as const }
     : group.broadcast ? { label: 'Read the news', href: `/news?group=${group.id}` as const }
       : group.kind === 'Family' ? { label: 'See where we meet', href: `/places?group=${group.id}` as const }
         : { label: 'Add something you can do', href: `/board?group=${group.id}&tab=skill` as const };

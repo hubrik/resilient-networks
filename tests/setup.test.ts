@@ -5,7 +5,8 @@ import { KINDS, whoSees } from '../src/content/kinds.ts';
 import { SETUPS, canGo, setupOf } from '../src/content/setup.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, stepProgress, taskState, type Facts, type SetupData } from '../src/lib/core/setup.ts';
+import { YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, stepProgress, taskState, type Facts, type SetupData, type SetupRows } from '../src/lib/core/setup.ts';
+import { yearlyState } from '../src/lib/core/yearly.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const NOW = Date.parse('2026-12-22T18:00:00Z');
@@ -196,4 +197,17 @@ test('in a workplace, staff follow the steps but do not see each other', opts, a
   assert.equal((await c.all("SELECT * FROM items WHERE kind = 'reply'")).length, 0, 'a colleague does not');
   assert.equal((await c.all('SELECT * FROM checkins')).length, 0);
   assert.equal((await c.all('SELECT * FROM members')).length, 2, 'only the lead and themselves');
+});
+
+test('the yearly check comes due a year after the group starts, then a year after the oldest answer', () => {
+  const now = 10 * YEAR;
+  const ago = (d: number) => ({ v: true, on: now - d * 86400_000 });
+  const s = (rows: SetupRows, since = 0) => yearlyState(rows, ['contacts', 'places'], since, now);
+  assert.equal(s({}, now - 100 * 86400_000).due, false);
+  assert.equal(s({}).due, true);
+  const half = s({ 'yearly.contacts': ago(3) });
+  assert.deepEqual([half.due, half.complete, half.items.map((i) => i.done)], [true, false, [true, false]]);
+  const all = s({ 'yearly.contacts': ago(3), 'yearly.places': ago(20) });
+  assert.deepEqual([all.due, all.complete, all.next], [false, true, now - 20 * 86400_000 + YEAR]);
+  assert.equal(s({ 'yearly.contacts': ago(3), 'yearly.places': ago(370) }).due, true);
 });

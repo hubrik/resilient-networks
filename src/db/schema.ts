@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 9;
+const VERSION = 12;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -127,6 +127,12 @@ export async function migrate(db: Db) {
     CREATE TABLE setup (group_id TEXT NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '',
       PRIMARY KEY (group_id, key));
     -- Read every group again: the last version skipped setup and tasks sent by phones that updated first.
+    UPDATE groups SET cursor = 0;
+  `);
+  if (v < 12) await db.execAsync(`
+    -- The last message someone wrote while they were an organizer, so it still counts after they step down.
+    ALTER TABLE members ADD COLUMN organizer_until INTEGER NOT NULL DEFAULT 0;
+    -- Read every group again: the last version skipped suggested posts, answers to questions, and what comes out of a meeting.
     UPDATE groups SET cursor = 0;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);

@@ -8,6 +8,7 @@ import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
 import { TaskRow, Who } from '../components/TaskRow';
 import { Button, Field, H, P } from '../components/ui';
+import { postOf } from '../lib/core/news.ts';
 import type { SetupData } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork, type Todo } from '../lib/todo';
@@ -23,13 +24,15 @@ export default function TodoPage() {
       <H size={17}>{title}</H>
       {list.map((x) => {
         const item = w.work.tasks.find((i) => i.id === x.ref);
+        const ask = w.work.asks.find((i) => i.id === x.ref);
         const change = (patch: SetupData) => void (x.setup
           ? engine?.setSetup(id, `${x.setup.step}.${x.setup.key}`, patch)
-          : item && engine?.saveItem(id, 'task', { ...item.data, ...patch }, item.id));
+          : item ? engine?.saveItem(id, 'task', { ...item.data, ...patch }, item.id)
+            : ask && engine?.saveItem(id, 'notice', { ...ask.data, posted: postOf(ask as never).posted, ...patch }, ask.id));
         return (
           <TaskRow
             key={x.ref} w={w} taskRef={x.ref} label={x.title} s={x} onChange={change}
-            go={x.setup ? { label: 'Open this step', href: `/setup-step?group=${id}&step=${x.setup.step}` } : undefined}
+            go={x.setup ? { label: 'Open this step', href: `/setup-step?group=${id}&step=${x.setup.step}` } : x.post ? { label: 'Read the post', href: `/post?group=${id}&id=${x.ref}` } : undefined}
             filledIn={x.setup && w.setup?.steps.find((s) => s.id === x.setup!.step)?.tasks.find((k) => k.key === x.setup!.key)?.type !== 'check'}
             more={item && w.organizer && <Confirm label="Remove" sure={`Remove “${x.title}” for everyone?`} onConfirm={() => engine?.removeItem(item.id)} />}
           />
@@ -45,6 +48,12 @@ export default function TodoPage() {
         {part('Yours', open.filter((x) => x.mine))}
         {part(open.some((x) => x.mine) ? 'Everyone else' : 'For the group', open.filter((x) => !x.mine))}
         {w.setup && w.next && <Links rows={[{ href: `/setup?group=${id}`, icon: 'people-outline', title: w.setup.title, detail: `${w.done} of ${w.steps.length} steps done` }]} />}
+        {w.group.state === 'active' && (
+          <Links rows={[
+            { href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'People, places, supplies and practice' },
+            { href: `/pack?group=${id}`, icon: 'print-outline', title: 'Print the plan', detail: 'For the fridge, and people without a phone' },
+          ]} />
+        )}
         {part('Done', w.todos.filter((x) => x.done).slice(-10).reverse())}
       </LockGate>
     </Page>
