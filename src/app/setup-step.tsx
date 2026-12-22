@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
-import { Button, Card, Chip, Field, H, P } from '../components/ui';
+import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
 import { GO, canGo, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
 import { useRegion } from '../lib/region';
@@ -22,6 +22,8 @@ export default function SetupStepPage() {
   const here = w.steps.find((x) => x.step.id === sid);
   if (!w.group || !here) return <Page title="Step"><P>This step is not on this phone.</P></Page>;
   const { step, p } = here;
+  // The next one down the list that is not done, or else the first one left open above.
+  const next = w.steps.slice(w.steps.indexOf(here) + 1).find((x) => !x.p.complete) ?? w.next;
 
   /** The regional link and note, where this step borrows one. */
   const helpFor = (task: SetupTask) => {
@@ -38,13 +40,10 @@ export default function SetupStepPage() {
           <Card style={{ gap: 10 }}>
             <H size={20}>This step is done</H>
             <P>{w.done} of {w.steps.length} steps done. Nice work, everyone.</P>
-            {w.next && <Button label={`Next: ${w.next.step.title}`} color={t.fire} onPress={() => router.replace(`/setup-step?group=${id}&step=${w.next!.step.id}`)} />}
           </Card>
         ) : (
           <>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: t.line, overflow: 'hidden' }}>
-              <View style={{ height: 8, width: `${(p.done / p.total) * 100}%`, backgroundColor: t.fire }} />
-            </View>
+            <Progress done={p.done} total={p.total} />
             <P mute size={14}>{p.done} of {p.total} · about {step.minutes} min · saved for the group</P>
             <P>{step.why}</P>
           </>
@@ -58,7 +57,7 @@ export default function SetupStepPage() {
             <TaskRow
               key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
-              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
+              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}
             >
               {task.type === 'check' ? undefined : task.type === 'text'
@@ -67,7 +66,9 @@ export default function SetupStepPage() {
             </TaskRow>
           );
         })}
-        <Button label="Done for now" onPress={close} />
+        {p.complete && next
+          ? <Button label={`Next: ${next.step.title}`} color={t.fire} onPress={() => router.replace(`/setup-step?group=${id}&step=${next.step.id}`)} />
+          : <Button label={p.complete ? 'Done' : 'Done for now'} onPress={close} />}
       </LockGate>
     </Page>
   );

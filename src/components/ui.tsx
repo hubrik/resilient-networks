@@ -23,7 +23,7 @@ export function P({ children, mute, size = 16 }: { children: ReactNode; mute?: b
   return <Text style={{ fontSize: size, lineHeight: size * 1.4, color: mute ? t.mute : t.ink }}>{children}</Text>;
 }
 
-export function Button({ label, onPress, color, ghost, style, max }: { max?: number; label: string; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
+export function Button({ label, icon, onPress, color, ghost, style, max }: { max?: number; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
   const t = useTheme();
   return (
     <Pressable
@@ -36,6 +36,7 @@ export function Button({ label, onPress, color, ghost, style, max }: { max?: num
         style,
       ]}
     >
+      {icon && <Ionicons name={icon} size={20} color={ghost ? t.ink : '#fff'} />}
       <Text maxFontSizeMultiplier={max} style={[styles.btnText, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
     </Pressable>
   );
@@ -44,6 +45,16 @@ export function Button({ label, onPress, color, ghost, style, max }: { max?: num
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const t = useTheme();
   return <View style={[{ backgroundColor: t.bg, borderRadius: 16, padding: 14, gap: 8 }, style]}>{children}</View>;
+}
+
+/** How far along something is. The words beside it say the same, so a screen reader skips the bar. */
+export function Progress({ done, total }: { done: number; total: number }) {
+  const t = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: 4, backgroundColor: t.line, overflow: 'hidden' }}>
+      <View style={{ height: 8, borderRadius: 4, width: `${total ? (done / total) * 100 : 0}%`, backgroundColor: t.fire }} />
+    </View>
+  );
 }
 
 export function CheckRow({ label, checked, onToggle, big }: { label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
@@ -164,8 +175,8 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
 
 const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, minHeight: 44 },
-  btn: { paddingVertical: 8, minHeight: 52, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: 17, fontWeight: '700' },
+  btn: { flexDirection: 'row', gap: 8, paddingVertical: 8, minHeight: 52, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontSize: 17, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   check: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 14, minHeight: 52 },
   box: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },

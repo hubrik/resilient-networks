@@ -2,12 +2,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
+import { View } from 'react-native';
 import { Adder } from '../components/Adder';
 import { Choice } from '../components/Choice';
 import { LockGate } from '../components/LockGate';
 import { Page } from '../components/Page';
 import { StepRow } from '../components/StepList';
-import { Button, Card, H, P } from '../components/ui';
+import { Button, Card, H, P, Progress } from '../components/ui';
 import { AS_STREET, type Question } from '../content/setup';
 import { getAnswers, getSetting, setSetting, useQuery } from '../db';
 import { REPLIES_KEY } from '../lib/core/news.ts';
@@ -20,8 +21,12 @@ export default function Setup() {
   const w = useWork(id);
   if (!w.group || !w.setup) return <Page title="Set up this group"><P>This group is not on this phone, or has no steps.</P></Page>;
   return (
-    <Page title={w.setup.title} sub={`${w.group.name}: ${w.done} of ${w.steps.length} steps done`}>
+    <Page title={w.setup.title} sub={w.group.name}>
       <LockGate>
+        <View style={{ gap: 6 }}>
+          <Progress done={w.done} total={w.steps.length} />
+          <P mute size={14}>{w.done === w.steps.length ? 'All steps done' : `${w.done} of ${w.steps.length} steps done`}</P>
+        </View>
         {w.organizer && (w.group.kind === 'Neighbourhood' || w.group.kind === 'Community') && (
           <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.') || k === REPLIES_KEY || k.startsWith('yearly.'))} />
         )}
