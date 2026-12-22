@@ -1,16 +1,17 @@
-// People: my groups, then the people I would want to reach.
-import { Links, type LinkRow } from '../components/List';
+// People: who needs help now, then two ways in, my people and my groups.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, type Href } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import { LateCard } from '../components/LateCard';
+import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
-import { when } from '../lib/when';
 import { RollcallPrompt } from '../components/RollcallPrompt';
 import { Screen } from '../components/Screen';
-import { Button, H, P } from '../components/ui';
-import { CIRCLES, type Circle } from '../content/recover';
+import { H } from '../components/ui';
 import { getPeople, useQuery, type Person } from '../db';
-import { getGroupRows } from '../lib/roster';
+import { personRow } from '../lib/people';
+import { getGroupRows, groupRow, type GroupRow } from '../lib/roster';
 import { useTheme } from '../lib/theme';
-import { router } from 'expo-router';
 
 export default function People() {
   return (
@@ -22,49 +23,49 @@ export default function People() {
   );
 }
 
-const ORDER = Object.keys(CIRCLES) as Circle[];
-
 function Network() {
   const t = useTheme();
   const people = useQuery(getPeople, null as Person[] | null);
-  const groups = useQuery(getGroupRows, null as Awaited<ReturnType<typeof getGroupRows>> | null);
+  const groups = useQuery(getGroupRows, null as GroupRow[] | null);
   if (!people || !groups) return null;
-  const mine = people.filter((p) => p.circle !== 'resources').sort((a, b) => ORDER.indexOf(a.circle) - ORDER.indexOf(b.circle));
-  const local = people.filter((p) => p.circle === 'resources');
-  const row = (p: Person): LinkRow => {
-    const status = p.status === 'unknown' ? 'No word yet' : `${p.status === 'safe' ? 'Safe' : 'Needs help'}${p.status_at ? `, ${when(p.status_at)}` : ''}`;
-    return {
-      key: p.id, href: `/person/${p.id}`, title: p.name,
-      detail: [p.role, p.i_check_on ? 'you check on them' : '', p.no_phone ? 'no smartphone' : '', status].filter(Boolean).join(' · '),
-      tone: p.status === 'safe' ? t.safeText : p.status === 'help' ? t.redText : undefined,
-    };
-  };
+  const urgent = [
+    ...people.filter((p) => p.status === 'help').map((p) => ({ ...personRow(p, t), icon: 'person-outline' as const })),
+    ...groups.filter((g) => g.look === 'help').map((g) => groupRow(g, t)),
+  ];
+  const joining = groups.reduce((n, g) => n + g.joining, 0);
   return (
     <>
-      <H size={18}>Groups</H>
-      {groups.length > 0
-        ? <Links rows={groups.map((g) => ({ key: g.id, href: `/group/${g.id}`, icon: 'people-outline', title: g.name, detail: g.summary, tone: g.look === 'help' ? t.redText : undefined }))} />
-        : (
-          <>
-            <P mute>A group is your family, your street or your community, checking on each other.</P>
-            <Button label="Join or start a group" ghost onPress={() => router.push('/add')} />
-          </>
-        )}
-      <H size={18}>My people</H>
-      {mine.length > 0
-        ? <Links rows={mine.map(row)} />
-        : (
-          <>
-            <P mute>Who would you want to reach in an emergency? Start with someone at home and someone who lives far away.</P>
-            <Button label="Add from my contacts" color={t.fire} onPress={() => router.push('/person/new?pick=1')} />
-          </>
-        )}
-      {local.length > 0 && (
+      {urgent.length > 0 && (
         <>
-          <H size={18}>{CIRCLES.resources}</H>
-          <Links rows={local.map((p) => ({ key: p.id, href: `/person/${p.id}`, title: p.name, detail: p.role }))} />
+          <H size={18}>Needs help</H>
+          <Links rows={urgent} />
         </>
       )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <Tile href="/my-people" icon="person-outline" label="My people" n={people.length} note={people.length ? '' : 'Add someone'} />
+        <Tile href="/groups" icon="people-outline" label="Groups" n={groups.length} note={!groups.length ? 'Join or start one' : joining ? `${joining} would like to join` : ''} />
+      </View>
     </>
+  );
+}
+
+/** A large button that opens a list, with how many are in it. */
+function Tile({ href, icon, label, n, note }: { href: Href; icon: keyof typeof Ionicons.glyphMap; label: string; n: number; note: string }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push(href)}
+      accessibilityRole="button"
+      accessibilityLabel={[`${label}, ${n}`, note].filter(Boolean).join('. ')}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 150, minHeight: 160, padding: 16, gap: 8, borderRadius: 20, backgroundColor: t.bg, opacity: pressed ? 0.6 : 1 })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Ionicons name={icon} size={40} color={t.lakeText} />
+        <Ionicons name="chevron-forward" size={22} color={t.mute} />
+      </View>
+      <Text style={{ fontSize: 36, fontWeight: '800', color: t.ink }}>{n}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: t.ink }}>{label}</Text>
+      {!!note && <Text style={{ fontSize: 14, color: t.mute }}>{note}</Text>}
+    </Pressable>
   );
 }
