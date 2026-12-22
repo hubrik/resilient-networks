@@ -3,7 +3,8 @@
 Made from `src/content/aid.ts` by `npm run first-aid-review`. Do not edit it by hand.
 
 **Not yet reviewed by a first aid professional.** These steps were written from the
-sources listed under each one, read on 2026-12-22. A qualified first aid professional
+sources listed under each one, on 2026-12-22, by an AI assistant that read them
+through a tool that summarizes pages. Check the wording against the originals. A qualified first aid professional
 must review them before anyone relies on them.
 
 ## Where sources differ, and what we chose
