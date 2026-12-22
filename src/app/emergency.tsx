@@ -182,7 +182,7 @@ export default function Emergency() {
                 ? 'Connected. Check-ins go to your groups and connected people.'
                 : 'No connection. Check-ins wait on this phone and go out when a connection returns, within two days. Try a text too.'}
           </Status>
-          {!online && reach && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
+          {!online && reach > 0 && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
           <Status icon="location">{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</Status>
           {outbox.slice(0, 3).map((m) => (
             <Status key={m.id} icon="send">{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</Status>
