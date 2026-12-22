@@ -5,7 +5,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { changed, getSetting, setSetting } from '../db';
-import { locatePacks, packFiles, readManifest, type MapManifest, type MapPack, type SavedPack } from './core/mapstyle.ts';
+import { BLANK_LETTERS, BLANK_SIZE, blanksFor, locatePacks, packFiles, readManifest, type MapManifest, type MapPack, type SavedPack } from './core/mapstyle.ts';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const BASE = URL ? `${URL}/storage/v1/object/public/maps/` : null;
@@ -25,8 +25,30 @@ export async function listMaps(): Promise<MapManifest | null> {
 const folder = (id: string) => new Directory(Paths.document, 'maps', id);
 const savedPacks = (db: SQLiteDatabase) => getSetting<SavedPack[]>(db, 'mapPacks', []);
 
-/** The maps on this phone. */
-export const getMapPacks = async (db: SQLiteDatabase): Promise<MapPack[]> => locatePacks(await savedPacks(db), (id) => folder(id).uri);
+// Maps whose letters were filled since the app started.
+const filled = new Set<string>();
+
+/** Puts a blank file where a font has no letters, so that no name hides the others (see BLANK_LETTERS). */
+function fillLetters(p: SavedPack) {
+  if (filled.has(p.id)) return;
+  filled.add(p.id);
+  try {
+    for (const font of p.fonts) {
+      const dir = new Directory(folder(p.id), 'fonts', font);
+      if (!dir.exists) continue;
+      for (const name of blanksFor(dir.list().map((f) => f.name))) new File(dir, name).writeSync(BLANK_LETTERS);
+    }
+  } catch {
+    // For example, no space left. The map still draws, with fewer names.
+  }
+}
+
+/** The maps on this phone, ready to draw. */
+export async function getMapPacks(db: SQLiteDatabase): Promise<MapPack[]> {
+  const saved = await savedPacks(db);
+  saved.forEach(fillLetters);
+  return locatePacks(saved, (id) => folder(id).uri);
+}
 const encode = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
 /** Downloads one map and its letters. Replaces an older version only once the new one is complete. */
@@ -39,7 +61,7 @@ export async function downloadMap(db: SQLiteDatabase, m: MapManifest, id: string
     for (let i = 0; i < files.length; i++) {
       progress?.(i, files.length);
       const target = new File(dir, files[i]);
-      if (target.exists && (i > 0 || target.size === entry.bytes)) continue;
+      if (target.exists && (i > 0 ? target.size >= BLANK_SIZE : target.size === entry.bytes)) continue;
       target.parentDirectory.create({ intermediates: true, idempotent: true });
       await File.downloadFileAsync(BASE + encode(files[i]), target, { idempotent: true });
     }
@@ -58,6 +80,7 @@ export async function downloadMap(db: SQLiteDatabase, m: MapManifest, id: string
       } catch {}
     }
   }
+  filled.delete(id);
   await setSetting(db, 'mapPacks', [...old, pack]);
   changed();
   return true;
@@ -67,6 +90,7 @@ export async function removeMap(db: SQLiteDatabase, id: string) {
   try {
     folder(id).delete();
   } catch {}
+  filled.delete(id);
   await setSetting(db, 'mapPacks', (await savedPacks(db)).filter((p) => p.id !== id));
   changed();
 }

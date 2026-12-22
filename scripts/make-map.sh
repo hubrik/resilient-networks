@@ -17,7 +17,10 @@ MAXZOOM=${MAXZOOM:-14}
 PROJECT=${PROJECT:-pikrboawcutdgprcktaq}
 PMTILES_VERSION=1.31.2
 FONTS="Noto Sans Regular|Noto Sans Medium|Noto Sans Italic"
-RANGES="0-255 256-511 8192-8447"
+# Latin, with the letters and marks of Ktunaxa and other languages written in
+# it (256-1023, 7424-7935), Cyrillic, Canadian syllabics (5120-5887,
+# 6144-6399), punctuation and symbols. The app leaves out any other letter.
+RANGES="0-255 256-511 512-767 768-1023 1024-1279 5120-5375 5376-5631 5632-5887 6144-6399 7424-7679 7680-7935 8192-8447 8448-8703"
 OUT=${OUT:-build/maps}
 mkdir -p "$OUT" build/bin
 
@@ -57,6 +60,8 @@ for F in $FONTS; do
   mkdir -p "$OUT/fonts/$F"
   for R in $(echo "$RANGES" | tr ' ' '|'); do
     curl -fsSL -o "$OUT/fonts/$F/$R.pbf" "https://raw.githubusercontent.com/protomaps/basemaps-assets/main/fonts/$(echo "$F" | sed 's/ /%20/g')/$R.pbf"
+    # Medium and Italic have no syllabics: use the Regular ones, not a blank.
+    if [ "$(wc -c < "$OUT/fonts/$F/$R.pbf")" -lt 100 ]; then cp "$OUT/fonts/Noto Sans Regular/$R.pbf" "$OUT/fonts/$F/$R.pbf"; fi
   done
 done
 unset IFS
