@@ -31,6 +31,10 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
   - The key goes only to organizers whom someone in the room let in by name. A server that calls a member an organizer gets them nothing. After each change of key, phones ignore older words about who may have it, so someone who has left cannot be brought back by listing them again.
   - Phones refuse to send room entries to the group, and ignore any that arrive there.
   - Everyone in the group can see that a room was opened. `tests/room.test.ts` tries every way in that we know of, with an ordinary member's phone, with a former organizer's phone and old keys, and with a server that lies.
+- **Linked groups.** A neighbourhood can link to its community or city, and a community to its city. The server does not know that two groups are linked. An organizer who is in both is the link.
+  - **Going up:** only the smaller group's name and three numbers (safe, need help, no word yet), and only after an organizer turns it on. Turning it on is in the record that every member can see. Nothing is sent for fewer than five people. The numbers are taken back when it is turned off, when the link ends, or when that organizer steps down or leaves.
+  - **Going down:** nothing passes by itself. An organizer reads each post and chooses to pass it on, and it says where it came from.
+  - Families, friends and workplaces cannot link.
 - **When an organizer is gone.** Meetings, places, tasks, news and setup belong to the group. One remaining organizer's phone sends them again in its own name, so people who join later can read them. The record of what organizers did is never taken over.
 - **Messages from organizers.** Only organizers can write them, and every phone labels them "From an organizer. Not an official alert."
 - **Group readiness.** Off until someone turns it on. Each person's share, to the nearest 10%, goes encrypted to the group's phones. The app shows only the average of three or more people, but a modified app could read one person's number.
@@ -58,6 +62,7 @@ To be reviewed at each phase.
 
 ## Known limits
 
+- **Totals are one organizer's word.** The app on their phone counts, but a modified app could send any number. The larger group sees who sent it. Watching the numbers change one at a time, someone who knows a small group well might guess who answered. In a community where members see each other, every member sees the totals. In a city or region, only organizers do.
 - **The organizers' room trusts the person who lets someone in.** The app shows who the server says is an organizer, and asks before letting them in. An organizer in the room can always repeat, copy or photograph what is there. "Export my data" on an organizer's phone includes it, readable. The export of a group does not.
 - **What only a departing organizer had read is lost.** If nobody else has opened the room when the last person in it leaves or steps down, its contents go. The app says so before stepping down.
 - **Stepping down in a group where only organizers see members** hides what that organizer wrote from the server's answers to members. A phone that was offline gets it once another organizer's phone has sent it again.

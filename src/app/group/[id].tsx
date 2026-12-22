@@ -11,11 +11,12 @@ import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
 import { when } from '../../lib/when';
 import { Button, Card, H, P } from '../../components/ui';
-import { getGroup, getSetting, setSetting, useQuery, type Group } from '../../db';
+import { getGroup, getItems, getSetting, setSetting, useQuery, type Group } from '../../db';
 import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
+import { inWords, received, sum } from '../../lib/core/links.ts';
 import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
 
@@ -35,6 +36,7 @@ function GroupBody({ id }: { id: string }) {
   const { group, live, organizer, active, lines, late, pending, count, hidden } = useRoster(id);
   const failed = useQuery((d) => joinError(d, id), null, id);
   const work = useWork(id);
+  const sent = received(useQuery((d) => getItems(d, id, 'total'), [], id), work.now);
   const news = useNews(id);
   const db = useSQLiteContext();
   const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
@@ -74,6 +76,7 @@ function GroupBody({ id }: { id: string }) {
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),
     // Organizers have the next step as a card. Everyone else, and a group that has finished, finds setup here.
     ...(setup && (on || work.organizer) && !offered ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),
+    ...(on && sent.length && !hidden ? [{ href: `/linked?group=${id}`, icon: 'git-network-outline', title: 'Linked groups', detail: inWords(sum(sent)) } as LinkRow] : []),
     ...(on && organizer && engine ? [{ href: `/room?group=${id}`, icon: 'lock-closed-outline', title: 'Organizers’ room', detail: 'Private notes and drafts. Members cannot read it' } as LinkRow] : []),
     ...(canInvite && !inviteFirst ? [{ href: `/invite?group=${id}`, icon: 'add-circle-outline', title: 'Invite people', detail: 'Show a code, or send a link' } as LinkRow] : []),
   ];

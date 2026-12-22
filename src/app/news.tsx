@@ -1,14 +1,16 @@
 // What everyone in a group should know, now or three months later.
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
 import { LABEL, PostCard, useMarkRead, usePosts } from '../components/Notices';
 import { Confirm, Page } from '../components/Page';
 import { Button, Card, Field, H, P } from '../components/ui';
-import { getGroup, useQuery } from '../db';
+import { getGroup, getSetting, getToPass, setSetting, useQuery } from '../db';
 import { answersTo, findPosts, type Post } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
+import { when } from '../lib/when';
 
 const MANY = 50;
 
@@ -31,11 +33,23 @@ function Current({ id, organizer }: { id: string; organizer: boolean }) {
     const a = answersTo(p, replies);
     return [p.type === 'help' && a.helpers.length && `${a.helpers.length} can help`, a.says.length && `${a.says.length} ${a.says.length === 1 ? 'reply' : 'replies'}`].filter(Boolean).join(' · ');
   };
+  const db = useSQLiteContext();
+  const down = useQuery((d) => (organizer ? getToPass(d, id) : Promise.resolve([])), [], `${id}${organizer}`);
   const waiting = suggestions.filter((s) => organizer || !s.owner);
   return (
     <>
       <P mute size={14}>{LABEL.replace('From an organizer.', 'From this group’s organizers.').replace('Not an official alert', 'Not official alerts')}</P>
       {organizer && <Button label="Write to everyone" onPress={() => router.push(`/write-post?group=${id}`)} />}
+      {down.length > 0 && <H size={17}>From linked groups</H>}
+      {down.slice(0, 3).map(({ from, larger, post, key }) => (
+        <Card key={key} style={{ gap: 8 }}>
+          <P mute size={14}>{from}, {when(post.changed ?? post.posted)}{post.changed ? '. Changed' : ''}</P>
+          <P>{post.title || post.body}</P>
+          <Button label="Read it" ghost onPress={() => router.push(`/post?group=${larger}&id=${post.id}`)} />
+          <Button label="Pass it on" onPress={() => router.push(`/write-post?group=${id}&pass=${post.id}`)} />
+          <Button label="Not this one" ghost onPress={() => void getSetting<string[]>(db, 'notPassed', []).then((s) => setSetting(db, 'notPassed', [...s, `${id}|${key}`].slice(-200)))} />
+        </Card>
+      ))}
       {organizer && waiting.length > 0 && <H size={17}>Suggested by members</H>}
       {waiting.map((s) => (
         <Card key={s.id}>

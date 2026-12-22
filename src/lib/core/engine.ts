@@ -12,6 +12,7 @@ import {
   relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
+import { count, linksTo } from './links.ts';
 import type { SetupData } from './setup.ts';
 
 const DAY = 86400_000;
@@ -40,6 +41,8 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   task: 'organizer',
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
+  // A larger group this one is linked to, and what a linked group sends there: numbers, never names.
+  link: 'organizer', total: 'owner',
   page: 'organizer', person: 'organizer', draft: 'organizer',
 };
 /** Only in the organizers' room, where nothing else is accepted: notes, people who may need help, and drafts of news. */
@@ -499,6 +502,60 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     else await db.runAsync('DELETE FROM items WHERE id = ?', id);
     await db.runAsync('DELETE FROM files WHERE id = ?', id);
     changed();
+  }
+  /** Links this group to a larger one this person is also in. Totals are off until someone turns them on. */
+  async function linkTo(groupId: string, largerId: string) {
+    const [g, larger] = [await group(groupId), await group(largerId)];
+    if (!g || g.role !== 'organizer' || larger?.state !== 'active' || !larger.remote_id || larger.id === g.id || !linksTo(g.kind, larger.kind)) throw new Error('These groups cannot be linked.');
+    for (const l of await linksOf(groupId)) if (l.data.to === larger.remote_id) return;
+    await saveItem(groupId, 'link', { what: larger.name, to: larger.remote_id, totals: false });
+    await note(groupId, `Linked this group to ${larger.name}`);
+  }
+  const linksOf = async (groupId: string) =>
+    (await db.getAllAsync<{ id: string; data: string }>("SELECT id, data FROM items WHERE group_id = ? AND kind = 'link' AND removed = 0", groupId))
+      .map((l) => ({ id: l.id, data: JSON.parse(l.data) as { what: string; to: string; totals?: boolean } }));
+  async function sendTotals(groupId: string, linkId: string, on: boolean) {
+    const l = (await linksOf(groupId)).find((x) => x.id === linkId);
+    if (!l) return;
+    await saveItem(groupId, 'link', { ...l.data, totals: on }, linkId);
+    await note(groupId, on ? `Started sending totals to ${l.data.what}: only numbers, no names` : `Stopped sending totals to ${l.data.what}`);
+  }
+  async function unlink(groupId: string, linkId: string) {
+    const l = (await linksOf(groupId)).find((x) => x.id === linkId);
+    if (!l) return;
+    await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", now(), linkId);
+    await note(groupId, `Ended the link to ${l.data.what}`);
+    changed();
+  }
+  /**
+   * Works out what linked groups send up. The larger group gets numbers and the smaller group's name, in the name of
+   * the organizer whose phone this is. It stops as soon as the smaller group, or this person's part in it, does.
+   */
+  async function countUp(uid: string) {
+    const keep = new Set<string>();
+    for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE state = 'active' AND role = 'organizer' AND room_of IS NULL")) {
+      for (const l of await linksOf(g.id)) {
+        const larger = l.data.totals === true ? await db.getFirstAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id = ? AND state = 'active'", String(l.data.to)) : null;
+        if (!larger || larger.id === g.id || !linksTo(g.kind, larger.kind)) continue;
+        const people = await db.getAllAsync<{ status: string | null; at: number | null }>(
+          `SELECT c.status, c.at FROM members m LEFT JOIN checkins c ON c.group_id = m.group_id AND c.user_id = m.user_id WHERE m.group_id = ?1 AND m.status = 'active'
+           UNION ALL SELECT status, status_at FROM paper WHERE group_id = ?1 AND removed = 0`, g.id);
+        const asked = await db.getFirstAsync<{ at: number }>('SELECT max(started_at) AS at FROM rollcalls WHERE group_id = ? AND ended = 0', g.id);
+        const n = count(people, asked?.at ?? null, now());
+        if (!n) continue;
+        const id = recordId(me, larger.remote_id!, `total|${l.id}`);
+        keep.add(id);
+        const data = JSON.stringify({ from: l.id, name: g.name.slice(0, 80), ...n });
+        const old = await db.getFirstAsync<{ data: string; at: number; removed: number }>('SELECT data, at, removed FROM items WHERE id = ?', id);
+        // Again once a day, so the larger group can tell that the numbers still hold.
+        if (old && !old.removed && old.data === data && old.at > now() - DAY) continue;
+        await db.runAsync(
+          `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, 'total', ?, ?)
+           ON CONFLICT (id) DO UPDATE SET data = excluded.data, removed = 0, at = excluded.at, by = ''`, id, larger.id, data, Math.max(now(), (old?.at ?? 0) + 1));
+      }
+    }
+    for (const t of await db.getAllAsync<{ id: string; at: number }>("SELECT id, at FROM items WHERE kind = 'total' AND removed = 0 AND owner IN ('', ?)", uid))
+      if (!keep.has(t.id)) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", Math.max(now(), t.at + 1), t.id);
   }
   /** "If I have not checked in by then, tell my people." Their phones keep the time, so it works if this one is lost or dead. */
   async function startTimer(due: number, note: string) {
@@ -1119,6 +1176,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   /** Sends whatever this phone wrote that a group does not have yet, or has only under an old key. */
   async function publish(uid: string) {
+    await countUp(uid);
     const name = await myName();
     const nameAt = await setting('myNameAt', 1);
     const timer = await setting<MyTimer | null>('timer', null);
@@ -1375,7 +1433,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
