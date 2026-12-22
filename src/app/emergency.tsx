@@ -108,7 +108,7 @@ export default function Emergency() {
     <EmergencyScreen
       id={id} saver={lowPower} practice={practice} title={practice ? 'PRACTICE' : 'Emergency'} icon={practice ? 'school' : 'warning'}
       onBack={path.length > 1 ? back : undefined} onClose={close}
-      right={<BarButton icon={voice ? 'volume-high' : 'volume-mute'} label="Voice guidance" text={voice ? 'Voice on' : 'Voice off'} on={voice} color={practice ? '#ffffff' : t.ink} onPress={() => setSetting(db, 'voice', !voice)} />}
+      right={<BarButton icon={voice ? 'volume-high' : 'volume-mute'} label="Voice guidance" on={voice} color={practice ? '#ffffff' : t.ink} onPress={() => setSetting(db, 'voice', !voice)} />}
       footer={node.kind === 'action' && (
         <>
           {!!note && <P size={15}>{note}</P>}

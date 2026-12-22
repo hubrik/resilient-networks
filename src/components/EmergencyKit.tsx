@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { IconName } from '../content/tree';
 import { AlwaysDark, useTheme } from '../lib/theme';
@@ -48,19 +48,18 @@ export function EmergencyScreen({ title, icon, id, saver, practice, onBack, onCl
   );
 }
 
-/** A round button in the bar. `text` shows words beside the picture where there is room; `on` makes it a switch. */
-export function BarButton({ icon, label, text, on, color, onPress }: { icon: IconName; label: string; text?: string; on?: boolean; color: string; onPress: () => void }) {
-  const room = useWindowDimensions().width >= 375;
+/** A round button in the bar. `label` is read aloud. `on` makes it a switch, filled in while it is on. */
+export function BarButton({ icon, label, on, color, onPress }: { icon: IconName; label: string; on?: boolean; color: string; onPress: () => void }) {
+  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole={on === undefined ? 'button' : 'switch'}
       accessibilityState={on === undefined ? undefined : { checked: on }}
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.barButton, { backgroundColor: `${color}14`, opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.barButton, { backgroundColor: on ? color : `${color}14`, opacity: pressed ? 0.6 : 1 }]}
     >
-      <Ionicons name={icon} size={22} color={color} />
-      {!!text && room && <Text maxFontSizeMultiplier={1.3} style={{ color, fontSize: 15, fontWeight: '600' }}>{text}</Text>}
+      <Ionicons name={icon} size={22} color={!on ? color : color === '#ffffff' ? t.lake : t.card} />
     </Pressable>
   );
 }
@@ -194,7 +193,7 @@ export function Status({ icon, children }: { icon: IconName; children: ReactNode
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, minHeight: 60 },
   name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barButton: { minWidth: 44, minHeight: 44, borderRadius: 22, paddingHorizontal: 11, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  barButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 },
   column: { flexGrow: 1, width: '100%', maxWidth: WIDTH, gap: 14 },
   footer: { alignItems: 'center', borderTopWidth: 1, paddingHorizontal: 16 },
