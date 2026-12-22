@@ -26,8 +26,8 @@ async function snapshot(db: Db, skip: Set<string>): Promise<Snapshot> {
 
 export const exportData = async (db: Db) => JSON.stringify(await snapshot(db, NOT_EXPORTED), null, 2);
 
-/** Personal to someone, or only true for a moment, so an organizer's copy leaves it out. */
-const PERSONAL = ['need', 'offer', 'reply', 'ready', 'drill', 'drillin'];
+/** Personal to someone, only true for a moment, or of use only to the app, so an organizer's copy leaves it out. */
+const PERSONAL = ['need', 'offer', 'reply', 'ready', 'drill', 'drillin', 'room'];
 /** What a group keeps together, in an open format. No check-ins, locations or requests for help. */
 export async function exportGroup(db: Db, id: string): Promise<string> {
   const g = await db.getFirstAsync<{ name: string; kind: string; purpose: string }>('SELECT name, kind, purpose FROM groups WHERE id = ?', id);

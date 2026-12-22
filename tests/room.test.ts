@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { fromB64, openMessage } from '../src/lib/core/crypto.ts';
+import { fromB64, openMessage, toB64, uuid, wrapKey } from '../src/lib/core/crypto.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
@@ -176,4 +176,119 @@ test('deleting an account takes the person out of the room', opts, async () => {
   await a.engine.saveItem(room, 'person', { what: SECRET });
   await rounds(a);
   assert.equal(psql(`select epoch || ' ' || (select count(*) from public.group_members where group_id = g.id) from public.groups g where id = '${remote}'`), '2 1');
+});
+
+/** As the server's owner, with the rule about who may be in a room switched off. */
+const past = (sql: string) => psql(`begin; alter table public.group_members disable trigger guard_room; ${sql}; alter table public.group_members enable trigger guard_room; commit`);
+async function stranger() {
+  const s = await phone('Server');
+  await s.engine.ensureUser();
+  return s;
+}
+const FALSE_KEY = new Uint8Array(32).fill(9);
+const wrapped = (s: Phone, us: string, to: Phone, ut: string, group: string, epoch: number) =>
+  `('${group}', ${epoch}, '${ut}', '${us}', '${wrapKey(FALSE_KEY, s.me, to.me.boxPub, { group, epoch, recipient: ut, sender: us })}')`;
+
+test('a room that only the server speaks of is not used, before or after a real one opens', opts, async () => {
+  const [a, s] = [await phone('Ana'), await stranger()];
+  const g = await a.group('Elm');
+  await a.engine.goOnline(g);
+  await rounds(a);
+  const [ua, us] = [await a.uid(), await s.uid()];
+  const parent = (await a.one('SELECT remote_id FROM groups WHERE id = ?', g))!.remote_id;
+  const room = uuid();
+  past(`insert into public.groups (id, kind, epoch, room_of) values ('${room}', 'Organizers', 1, '${parent}'); insert into public.group_members (group_id, user_id, role) values ('${room}', '${ua}', 'organizer'), ('${room}', '${us}', 'organizer'); insert into public.group_keys values ${wrapped(s, us, a, ua, room, 1)}`);
+  await rounds(a);
+  assert.equal((await a.all('SELECT * FROM groups')).length, 1, 'not as a room, and not as another group either');
+  await assert.rejects(a.engine.openRoom(g), /already opened/, 'the server can refuse a room, but not supply one');
+  assert.equal(await roomOf(a), null);
+  psql(`delete from public.groups where id = '${room}'`);
+  await a.engine.saveItem(await a.engine.openRoom(g), 'person', { what: SECRET });
+  await rounds(a);
+  assert.notEqual((await roomOf(a))!.remote_id, room);
+  assert.equal(psql(`select count(*) from public.envelopes where group_id = '${room}'`), '0');
+});
+
+test('a group that people are already in never turns into the room', opts, async () => {
+  const { a, c, g, room, remote, parent } = await street();
+  const chess = await c.group('Chess');
+  const pay = decodeInvite((await c.engine.invitePayload(await c.engine.invite(chess)))!)!;
+  await c.sync();
+  await a.engine.acceptPayload(pay, false);
+  await rounds(a, c);
+  const other = (await c.one('SELECT remote_id FROM groups WHERE id = ?', chess))!.remote_id as string;
+  // The server says that Chess is Elm's room, and that the real room is an ordinary group.
+  psql(`update public.groups set room_of = null where id = '${remote}'; update public.groups set room_of = '${parent}' where id = '${other}'`);
+  await rounds(a);
+  assert.equal((await roomOf(a))!.remote_id, remote);
+  assert.equal(await a.engine.openRoom(g), room);
+  await a.engine.saveItem(room, 'person', { what: SECRET });
+  await rounds(a, c);
+  assert.equal(psql(`select count(*) from public.envelopes where group_id = '${other}'`), String((await c.all('SELECT * FROM published WHERE group_id = ?', chess)).length + (await a.all("SELECT * FROM published p JOIN groups g ON g.id = p.group_id WHERE g.remote_id = ?", other)).length), 'nothing extra in Chess');
+  assert.deepEqual(await said(c), []);
+  assert.equal(await opens(c, remote), 0);
+});
+
+test('a new key for the room is taken only from its organizers', opts, async () => {
+  const { a, b, g, room, remote, ua, ub } = await street();
+  await a.engine.letIntoRoom(g, ub);
+  await a.engine.saveItem(room, 'person', { what: SECRET });
+  await rounds(a, b);
+  const s = await stranger();
+  const us = await s.uid();
+  past(`insert into public.group_members (group_id, user_id, role) values ('${remote}', '${us}', 'organizer'); update public.groups set epoch = 2 where id = '${remote}'; insert into public.group_keys values ${wrapped(s, us, a, ua, remote, 2)}, ${wrapped(s, us, b, ub, remote, 2)}`);
+  await a.engine.saveItem(room, 'page', { what: 'Later' });
+  await rounds(a, b);
+  assert.equal(psql(`select count(*) from public.envelopes where group_id = '${remote}' and epoch = 2`), '0');
+  for (const p of [a, b]) assert.equal(await p.one('SELECT 1 FROM group_keys WHERE key = ?', toB64(FALSE_KEY)), null);
+});
+
+test('a room whose opening got no answer is found again, and a new phone finds it too', opts, async () => {
+  const { a, b, g, ub } = await street();
+  // Ana starts again in another group, and the answer from the server is lost.
+  const oak = await a.group('Oak');
+  await a.engine.goOnline(oak);
+  await rounds(a);
+  const rpc = a.sb.rpc.bind(a.sb);
+  (a.sb as { rpc: unknown }).rpc = async (fn: string, args: object) => {
+    const r = await rpc(fn, args);
+    return fn === 'create_room' ? { data: null, error: { message: 'lost' }, status: 0 } : r;
+  };
+  await assert.rejects(a.engine.openRoom(oak), /connection/);
+  (a.sb as { rpc: unknown }).rpc = rpc;
+  await rounds(a);
+  const found = (await a.one('SELECT * FROM groups WHERE room_of = ?', oak))!;
+  assert.equal(await a.engine.openRoom(oak), found.id);
+  await a.engine.saveItem(found.id, 'page', { what: 'Kept' });
+  await rounds(a);
+
+  await a.engine.letIntoRoom(g, ub);
+  await a.engine.saveItem((await a.one('SELECT id FROM groups WHERE room_of = ?', g))!.id, 'person', { what: SECRET });
+  await rounds(a, b);
+  for (const [name, old, n] of [['Ana', a, 2], ['Ben', b, 1]] as const) {
+    const fresh = await phone(name, { me: old.me, sb: old.sb });
+    await fresh.set('account', 'x@example.org');
+    await rounds(fresh);
+    assert.equal((await fresh.all('SELECT * FROM groups WHERE room_of IS NOT NULL')).length, n, name);
+    assert.deepEqual(await said(fresh), [SECRET], name);
+  }
+});
+
+test('the room is still known after the organizer who opened it has left', opts, async () => {
+  const { a, b, c, g, room, ub, uc } = await street();
+  await a.engine.letIntoRoom(g, ub);
+  await a.engine.saveItem(room, 'person', { what: SECRET });
+  await rounds(a, b);
+  await a.engine.leave(g);
+  await rounds(a, b);
+  await b.engine.makeOrganizer(await local(b), uc);
+  await rounds(b, c);
+  await b.engine.letIntoRoom(await local(b), uc);
+  await rounds(b, c, b, c);
+  assert.deepEqual(await said(c), [SECRET]);
+  // Someone on a new phone, who can no longer read what Ana wrote, takes Ben's word for it.
+  const c2 = await phone('Cy', { me: c.me, sb: c.sb });
+  await c2.set('account', 'x@example.org');
+  await rounds(c2);
+  assert.deepEqual(await said(c2), [SECRET]);
 });

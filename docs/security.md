@@ -29,6 +29,7 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 - **Handing over.** An organizer can step down and stay as a member. The server does it only for the person asking, and refuses the last organizer, even when two ask at once. Their invitations stop working. It keeps the number of the last message they wrote as an organizer: phones accept their organizer entries up to that number and refuse later ones, so nothing is lost for a phone that was offline. Their phone sends everything it has before it asks. In a group where only organizers see members, their phone then forgets the members and what they sent.
 - **The organizers' room.** Notes, drafts of news, and people who may need help, for organizers only. It is a second group inside the group, with its own key and member list, so nothing in it ever uses a key that a member holds.
   - The server lets only active organizers of the group into its room, however they are added, and refuses invitations to it. Someone who steps down, leaves, is removed or deletes their account is out in the same moment. The room then gets a new key, and their phone forgets what was in it.
+  - The organizer who opens the room says so in a signed message in the group, with the room's id. Phones take a group for the room only on that word, never the server's, and a group a phone already has never turns into one. They take the room's first key only from an organizer they already trust in the group.
   - The key goes only to organizers whom someone in the room let in by name. A server that calls a member an organizer gets them nothing. After each change of key, phones ignore older words about who may have it, so someone who has left cannot be brought back by listing them again.
   - Phones refuse to send room entries to the group, and ignore any that arrive there.
   - Everyone in the group can see that a room was opened. `tests/room.test.ts` tries every way in that we know of, with an ordinary member's phone, with a former organizer's phone and old keys, and with a server that lies.
@@ -59,6 +60,7 @@ To be reviewed at each phase.
 
 ## Known limits
 
+- **Who is an organizer is the server's word.** A server that works together with a member of the group could call that member an organizer. Phones would then accept what they write as an organizer, and a key they made for the room. Neither can do it alone.
 - **The organizers' room trusts the person who lets someone in.** The app shows who the server says is an organizer, and asks before letting them in. An organizer in the room can always repeat, copy or photograph what is there. "Export my data" on an organizer's phone includes it, readable. The export of a group does not.
 - **What only a departing organizer had read is lost.** If nobody else has opened the room when the last person in it leaves or steps down, its contents go. The app says so before stepping down.
 - **Stepping down in a group where only organizers see members** hides what that organizer wrote from the server's answers to members. A phone that was offline gets it once another organizer's phone has sent it again.

@@ -40,6 +40,9 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   task: 'organizer',
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
+  // Which group is the organizers' room: its id is the item's id. Written by the organizer who opens it, and never
+  // changed. Without this word a phone does not believe the server about a room.
+  room: 'organizer',
   page: 'organizer', person: 'organizer', draft: 'organizer',
 };
 /** Only in the organizers' room, where nothing else is accepted: notes, people who may need help, and drafts of news. */
@@ -335,6 +338,12 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const key = randomBytes(32);
     const name = `${g.name} organizers`; // seen only by versions of the app from before rooms
     await saveKey(remote, 1, key);
+    // Said in the group first, signed: every phone, this one too, takes a group for the room only on an organizer's word.
+    await saveItem(groupId, 'room', {}, remote);
+    const undo = async () => {
+      await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', remote);
+      await db.runAsync('DELETE FROM items WHERE id = ?', remote); // if it was sent already, it names a group that does not exist
+    };
     let made = false;
     try {
       made = await call<boolean>('create_room', {
@@ -343,10 +352,11 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       });
     } catch (e) {
       // With no answer the room may exist all the same. The next sync finds it, with the key just saved.
+      if (e instanceof Refused) await undo();
       throw new Error(e instanceof Refused ? 'The room cannot be opened yet. Try again later.' : 'This needs a connection. Try again when you have one.');
     }
     if (!made) {
-      await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', remote);
+      await undo();
       throw new Error('Another organizer has already opened the room. Ask them to let you in.');
     }
     await sync(); // brings the room in, the same way as on every other phone
@@ -499,7 +509,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   async function removeItem(id: string) {
     const i = await db.getFirstAsync<{ group_id: string; owner: string; kind: string }>('SELECT group_id, owner, kind FROM items WHERE id = ?', id);
-    if (i?.kind === 'log') return;
+    if (i?.kind === 'log' || i?.kind === 'room') return;
     if (i?.owner && ITEM_RULES[i.kind] !== 'anyone') await note(i.group_id, 'Took down something another person posted');
     if (i?.group_id) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", now(), id);
     else await db.runAsync('DELETE FROM items WHERE id = ?', id);
@@ -785,23 +795,25 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (!my) continue;
       if (await db.getFirstAsync("SELECT id FROM ops WHERE kind = 'leave' AND json_extract(body, '$.remote') = ?", r.id)) continue;
       let g = await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id);
-      const parent = rooms.has(r.id) ? await db.getFirstAsync<{ id: string }>("SELECT id FROM groups WHERE remote_id = ? AND state = 'active' AND role = 'organizer'", rooms.get(r.id)!) : null;
-      if (rooms.has(r.id) && !parent) continue;
+      // Which group is a room, and whose, is for an organizer to say (see ITEM_RULES), not the server. One that only the
+      // server calls a room is left alone, and a group this phone already has never turns into one.
+      const home = await db.getFirstAsync<LocalGroup>("SELECT g.* FROM items i JOIN groups g ON g.id = i.group_id WHERE i.id = ? AND i.kind = 'room' AND i.removed = 0", r.id);
+      const parent = home?.state === 'active' && home.role === 'organizer' ? home : null;
+      if (!g && (home || rooms.has(r.id) || r.kind === 'Organizers') && !parent) continue;
       if (!g) {
         // After recovering an account on a new phone, or being let into a room.
         await db.runAsync(
-          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast)
-           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?)`,
-          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0,
+          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast, room_of)
+           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?, ?)`,
+          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0, parent?.id ?? null,
         );
         g = (await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id))!;
       }
       // Once a room, always that group's room, whatever the server says later.
-      if (parent && !g.room_of) await db.runAsync('UPDATE groups SET room_of = ? WHERE id = ?', parent.id, g.id);
       if (g.room_of && g.room_of !== parent?.id) continue;
       const handedOver = g.role === 'organizer' && my.role === 'member';
       await db.runAsync("UPDATE groups SET state = 'active', role = ?, epoch = ?, broadcast = ? WHERE id = ?", my.role, r.epoch, r.broadcast ? 1 : 0, g.id);
-      g = { ...g, epoch: r.epoch, role: my.role, state: 'active', room_of: parent?.id ?? null };
+      g = { ...g, epoch: r.epoch, role: my.role, state: 'active' };
 
       const theirs = members.filter((m) => m.group_id === r.id);
       const seen = new Set(theirs.map((m) => m.user_id));
@@ -889,6 +901,12 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     for (const [user, sign] of await setting<[string, string][]>(`known:${g.id}`, [])) {
       if (!all.has(user) && (await db.getFirstAsync('SELECT 1 FROM peers WHERE user_id = ? AND sign_pub = ? AND new_sign IS NULL', user, sign))) all.set(user, sign);
     }
+    // In a room, also the organizers of its group whom this phone trusts there. They are how the first key arrives.
+    const home = g.room_of ? await group(g.room_of) : null;
+    if (home) {
+      const organizers = new Set((await db.getAllAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'", home.id)).map((m) => m.user_id));
+      for (const [user, sign] of await trusted(home, uid)) if (organizers.has(user) && !all.has(user)) all.set(user, sign);
+    }
     return all;
   }
   /**
@@ -897,6 +915,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
    * take. It is never a reason to give anyone a key.
    */
   async function known(g: LocalGroup, uid: string): Promise<Payload | null> {
+    if (g.room_of) return null; // its group has one
     const all = await trusted(g, uid);
     all.delete(uid);
     if (!all.size) return null;
@@ -1068,7 +1087,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         const rule = ROOM_KINDS.includes(p.kind) === !!g.room_of ? ITEM_RULES[p.kind] : undefined;
         const old = await db.getFirstAsync<{ at: number; by: string; owner: string; group_id: string; kind: string }>('SELECT * FROM items WHERE id = ?', p.id);
         if (!rule || !newer(old) || (old && (old.group_id !== g.id || old.kind !== p.kind))) return;
-        if (p.kind === 'log' && (old || p.removed)) return;
+        if ((p.kind === 'log' || p.kind === 'room') && (old || p.removed)) return;
         const mine = !old || (old.owner || uid) === sender;
         // An organizer can take something down, but not put words in someone's mouth.
         if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
