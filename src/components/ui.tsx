@@ -23,12 +23,13 @@ export function P({ children, mute, size = 16 }: { children: ReactNode; mute?: b
   return <Text style={{ fontSize: size, lineHeight: size * 1.4, color: mute ? t.mute : t.ink }}>{children}</Text>;
 }
 
-export function Button({ label, icon, onPress, color, ghost, style, max }: { max?: number; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
+export function Button({ label, icon, onPress, color, ghost, big, style, max }: { max?: number; big?: boolean; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
       style={({ pressed }) => [
         styles.btn,
         ghost ? { borderWidth: 1, borderColor: t.line } : { backgroundColor: color ?? t.lake },
@@ -36,8 +37,8 @@ export function Button({ label, icon, onPress, color, ghost, style, max }: { max
         style,
       ]}
     >
-      {icon && <Ionicons name={icon} size={20} color={ghost ? t.ink : '#fff'} />}
-      <Text maxFontSizeMultiplier={max} style={[styles.btnText, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
+      {icon && <Ionicons name={icon} size={big ? 24 : 20} color={ghost ? t.ink : '#fff'} />}
+      <Text maxFontSizeMultiplier={max} style={[styles.btnText, big && { fontSize: 21 }, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
     </Pressable>
   );
 }
