@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
-import { Button, Card, Chip, Field, H, P } from '../components/ui';
+import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
 import { GO, canGo, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
 import { useRegion } from '../lib/region';
@@ -43,9 +43,7 @@ export default function SetupStepPage() {
           </Card>
         ) : (
           <>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: t.line, overflow: 'hidden' }}>
-              <View style={{ height: 8, width: `${(p.done / p.total) * 100}%`, backgroundColor: t.fire }} />
-            </View>
+            <Progress done={p.done} total={p.total} />
             <P mute size={14}>{p.done} of {p.total} · about {step.minutes} min · saved for the group</P>
             <P>{step.why}</P>
           </>

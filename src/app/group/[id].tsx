@@ -10,7 +10,7 @@ import { LockGate } from '../../components/LockGate';
 import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
 import { when } from '../../lib/when';
-import { Button, Card, H, P } from '../../components/ui';
+import { Button, Card, H, P, Progress } from '../../components/ui';
 import { getGroup, getItems, getLinks, getSetting, setSetting, useQuery, type Group } from '../../db';
 import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
@@ -32,6 +32,7 @@ export default function GroupScreen() {
 }
 
 function GroupBody({ id }: { id: string }) {
+  const t = useTheme();
   const engine = useEngine();
   const { group, live, organizer, active, lines, late, pending, count, hidden } = useRoster(id);
   const failed = useQuery((d) => joinError(d, id), null, id);
@@ -116,10 +117,15 @@ function GroupBody({ id }: { id: string }) {
 
       {offered && (
         <Card style={{ gap: 10 }}>
-          <P mute size={14}>Next for this group. {work.done} of {work.steps.length} steps done</P>
-          <H size={20}>{offered.step.title}</H>
-          <P>{offered.step.summary}</P>
-          <Button label={offered.p.done ? 'Continue' : 'Start'} onPress={() => router.push(`/setup-step?group=${id}&step=${offered.step.id}`)} />
+          <H size={20}>Set up this group</H>
+          <Progress done={work.done} total={work.steps.length} />
+          <P mute size={14}>{work.done} of {work.steps.length} steps done</P>
+          <View style={{ gap: 2, paddingVertical: 4 }}>
+            <P mute size={14}>Next step, about {offered.step.minutes} min</P>
+            <H size={17}>{offered.step.title}</H>
+            <P>{offered.step.summary}</P>
+          </View>
+          <Button label={offered.p.done ? 'Continue' : 'Start'} color={t.fire} onPress={() => router.push(`/setup-step?group=${id}&step=${offered.step.id}`)} />
           <Button label="See all steps" ghost onPress={() => router.push(`/setup?group=${id}`)} />
           {fresh && <Button label="Not now" ghost onPress={() => void setSetting(db, 'setupLater', [...later, id])} />}
         </Card>

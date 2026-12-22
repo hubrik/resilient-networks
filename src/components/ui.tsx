@@ -46,6 +46,16 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[{ backgroundColor: t.bg, borderRadius: 16, padding: 14, gap: 8 }, style]}>{children}</View>;
 }
 
+/** How far along something is. The words beside it say the same, so a screen reader skips the bar. */
+export function Progress({ done, total }: { done: number; total: number }) {
+  const t = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: 4, backgroundColor: t.line, overflow: 'hidden' }}>
+      <View style={{ height: 8, borderRadius: 4, width: `${total ? (done / total) * 100 : 0}%`, backgroundColor: t.fire }} />
+    </View>
+  );
+}
+
 export function CheckRow({ label, checked, onToggle, big }: { label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
   const t = useTheme();
   return (
