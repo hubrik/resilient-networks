@@ -220,7 +220,9 @@ export async function getRoom(db: SQLiteDatabase, groupId: string) {
      WHERE m.group_id = ?3 AND m.role = 'organizer' AND m.status = 'active' ORDER BY me DESC, m.name COLLATE NOCASE`,
     await getSetting(db, 'userId', ''), r.id, groupId,
   );
-  return { id: r.id, people };
+  // Someone has made a new key for the room whom nobody in it has let in, as far as this phone knows.
+  const asks = await getSetting<string | null>(db, `asks:${r.id}`, null);
+  return { id: r.id, people, asks: people.find((p) => p.user_id === asks && !p.inside) ?? null };
 }
 
 /** Where stepping down has got to: waiting for a connection, or refused. */

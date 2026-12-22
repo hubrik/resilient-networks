@@ -59,6 +59,7 @@ function Inside({ id, room }: { id: string; room: NonNullable<Awaited<ReturnType
   return (
     <>
       <P>{inside.length ? `You and ${list(inside.map((p) => p.name || 'an organizer'))} can read this. Nobody else can.` : 'Only you can read this.'}</P>
+      {room.asks && <P>{room.asks.name || 'An organizer'} is using the room, but your phone has not heard who let them in. Until you let them in, you will not see anything new here. Ask the others first.</P>}
       {outside.map((p) => (
         <Confirm
           key={p.user_id} label={`Let ${p.name || 'an organizer'} in`}

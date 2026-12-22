@@ -292,3 +292,109 @@ test('the room is still known after the organizer who opened it has left', opts,
   await rounds(c2);
   assert.deepEqual(await said(c2), [SECRET]);
 });
+
+/** The server gives Ana a key that someone else made, as the group's newest. */
+const swap = (group: string, epoch: number, from: Phone, uf: string, a: Phone, ua: string) =>
+  psql(`update public.groups set epoch = ${epoch}, needs_rekey = false where id = '${group}'; insert into public.group_keys values ${wrapped(from, uf, a, ua, group, epoch)}`);
+const epochOf = (group: string) => Number(psql(`select epoch from public.groups where id = '${group}'`));
+const sentWith = (group: string, epoch: number, since = 0) => Number(psql(`select count(*) from public.envelopes where group_id = '${group}' and epoch = ${epoch} and seq > ${since}`));
+const lastSeq = () => Number(psql('select coalesce(max(seq), 0) from public.envelopes'));
+const asks = async (p: Phone, room: string) => JSON.parse((await p.one('SELECT value FROM settings WHERE key = ?', `asks:${room}`))?.value ?? 'null');
+
+test('a server cannot take a group back to a key that a removed person holds', opts, async () => {
+  const { a, b, g, parent, uc } = await street();
+  await a.engine.removeMember(g, uc, true);
+  await rounds(a, b);
+  const now = epochOf(parent);
+  assert.ok(now > 1);
+  psql(`update public.groups set epoch = 1 where id = '${parent}'`);
+  const since = lastSeq();
+  await a.say('help', SECRET);
+  await rounds(a, b);
+  assert.equal(sentWith(parent, 1, since), 0);
+  // The server comes back to the truth, and the message goes out.
+  psql(`update public.groups set epoch = ${now} where id = '${parent}'`);
+  await rounds(a, b);
+  assert.ok((await b.all('SELECT message FROM checkins')).some((r) => r.message === SECRET));
+});
+
+test('someone who was removed cannot make the next key, even when their old words arrive again', opts, async () => {
+  const { a, b, c, g, parent, ua, ub, uc } = await street();
+  // Everything said before, as a dishonest server would keep it.
+  psql(`create table if not exists public.kept_for_test as select * from public.envelopes where false; truncate public.kept_for_test; insert into public.kept_for_test select * from public.envelopes where group_id = '${parent}'`);
+  const cols = 'group_id, sender, id, epoch, body, expires_at';
+  await a.engine.removeMember(g, uc, true);
+  await rounds(a, b);
+  psql(`insert into public.group_members (group_id, user_id) values ('${parent}', '${uc}'); insert into public.envelopes (${cols}) select ${cols} from public.kept_for_test on conflict (group_id, sender, id) do update set epoch = excluded.epoch, body = excluded.body; drop table public.kept_for_test`);
+  const next = epochOf(parent) + 1;
+  swap(parent, next, c, uc, a, ua);
+  swap(parent, next, c, uc, b, ub);
+  for (const p of [a, b]) await p.db.runAsync('UPDATE groups SET cursor = 0');
+  await rounds(a, b);
+  await a.say('help', SECRET);
+  await rounds(a, b);
+  assert.equal(sentWith(parent, next), 0);
+  for (const p of [a, b]) assert.equal(await p.one('SELECT 1 FROM group_keys WHERE key = ?', toB64(FALSE_KEY)), null);
+  assert.equal(await opens(c, parent) > 0, true, 'only what they could read before');
+});
+
+test('someone who was removed and is invited again is trusted again', opts, async () => {
+  const { a, b, c, g, parent, uc } = await street();
+  await a.engine.removeMember(g, uc, false);
+  await rounds(a, b, c);
+  const pay = decodeInvite((await a.engine.invitePayload(await a.engine.invite(g)))!)!;
+  await a.sync();
+  await c.engine.acceptPayload(pay, false);
+  await rounds(c, a, b, c);
+  await a.say('help', 'Welcome back');
+  await rounds(a, c, b, a, c);
+  assert.ok((await c.all('SELECT message FROM checkins')).some((r) => r.message === 'Welcome back'));
+  const bg = await local(b);
+  assert.ok(await b.one('SELECT 1 FROM vouches WHERE group_id = ? AND user_id = ?', bg, uc), 'on the other phones too');
+  assert.equal(psql(`select count(*) from public.group_keys where group_id = '${parent}' and recipient = '${uc}' and epoch = ${epochOf(parent)}`), '1');
+});
+
+test('the next key to the room is not taken from an organizer whom nobody let in, until a person says so', opts, async () => {
+  for (const who of ['member', 'former'] as const) {
+    const { a, b, c, g, room, remote, parent, ua, ub, uc } = await street();
+    await a.engine.saveItem(room, 'person', { what: SECRET });
+    if (who === 'former') {
+      await a.engine.letIntoRoom(g, ub);
+      await rounds(a, b);
+      await b.engine.stepDown(await local(b));
+    }
+    await rounds(b, a);
+    const [x, ux] = who === 'former' ? [b, ub] : [c, uc];
+    psql(`update public.group_members set role = 'organizer' where group_id = '${parent}' and user_id = '${ux}'; insert into public.group_members (group_id, user_id, role) values ('${remote}', '${ux}', 'organizer')`);
+    const next = epochOf(remote) + 1;
+    swap(remote, next, x, ux, a, ua);
+    await rounds(a);
+    assert.equal(sentWith(remote, next), 0, who);
+    assert.equal(await asks(a, room), ux, 'Ana is told who made it');
+    // If it was a true organizer after all, Ana lets them in by name and goes on.
+    await a.engine.letIntoRoom(g, ux);
+    await rounds(a);
+    assert.ok(sentWith(remote, next) > 0);
+    assert.equal(await asks(a, room), null);
+  }
+});
+
+test('an organizer cannot make a new phone take another group for the room', opts, async () => {
+  const { a, b, room } = await street();
+  await a.engine.saveItem(room, 'person', { what: SECRET });
+  const chess = await b.group('Chess');
+  const pay = decodeInvite((await b.engine.invitePayload(await b.engine.invite(chess)))!)!;
+  await b.sync();
+  await a.engine.acceptPayload(pay, false);
+  await rounds(a, b);
+  const other = (await b.one('SELECT remote_id FROM groups WHERE id = ?', chess))!.remote_id;
+  const elm = (await b.one("SELECT id FROM groups WHERE name = 'Elm'"))!.id;
+  await b.db.runAsync("INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, 'room', '{}', ?)", other, elm, Date.now());
+  await rounds(b, a);
+  const fresh = await phone('Ana', { me: a.me, sb: a.sb });
+  await fresh.set('account', 'x@example.org');
+  await rounds(fresh, b, fresh);
+  assert.equal((await fresh.all('SELECT * FROM groups WHERE room_of IS NOT NULL')).length, 1);
+  assert.equal((await fresh.one('SELECT room_of FROM groups WHERE remote_id = ?', other))!.room_of, null, 'Chess is still Chess');
+  assert.deepEqual(await said(fresh), [SECRET]);
+});
