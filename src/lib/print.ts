@@ -25,6 +25,11 @@ export const printPoster = (group: string, link: string, code: string) => print(
 <h2>1. Get the Resilient Networks app</h2><h2>2. Open People, tap +, then Join a group</h2><p>Scan this code, or type:</p>
 <p class="code">${esc(code)}</p><small>No account needed. Not a replacement for 911 or official alerts.</small></div>`));
 
+/** A post as a one-page notice, for a board or a door. */
+export const printNotice = (group: string, n: { title: string; body: string; when: string; type: string }) => print(page(`<small>${esc(group)} · ${esc(n.type)}</small>
+<h1>${esc(n.title || n.type)}</h1>${n.body.split('\n').map((l) => `<p style="font-size:18pt">${esc(l) || '&nbsp;'}</p>`).join('')}
+<div class="line"></div><small>Written ${esc(n.when)} by an organizer of ${esc(group)}. Not an official alert. In danger? Call 911.</small>`));
+
 export type PlanCard = { name: string; buddy: string; buddyPhone: string; meet: string; meetFar: string; route: string; contact: string; group: string };
 export const printCard = (c: PlanCard) => {
   const line = (label: string, v: string) => `<h2>${label}</h2><div class="line">${esc(v)}</div>`;

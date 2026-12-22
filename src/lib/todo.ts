@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { setupOf } from '../content/setup';
 import { NO_WORK, getGroup, getGroups, getWork, useQuery, type Group, type GroupWork } from '../db';
 import { useNow } from '../components/LateCard';
+import { postOf } from './core/news.ts';
 import { fitting, setupRef, stepProgress, taskState, type TaskState } from './core/setup.ts';
 
 export type Todo = TaskState & {
@@ -10,6 +11,8 @@ export type Todo = TaskState & {
   /** A setup task, with the step it is in. Otherwise something people added. */
   setup?: { step: string; key: string };
   mine: boolean;
+  /** It comes from a post in News. */
+  post?: boolean;
 };
 
 export function todosOf(g: Group, w: GroupWork, now: number): Todo[] {
@@ -19,6 +22,9 @@ export function todosOf(g: Group, w: GroupWork, now: number): Todo[] {
     ...(setupOf(g, w.rows)?.steps ?? []).flatMap((s) => fitting(s, w.rows).map((t) =>
       todo(taskState(w.rows[`${s.id}.${t.key}`] ?? {}, setupRef(s.id, t.key), w.replies, now, t, w.facts), { ref: setupRef(s.id, t.key), title: t.label, setup: { step: s.id, key: t.key } })))
       .filter((x) => !x.skipped && (x.who || x.due || x.offers.length)),
+    // Someone offered to help with a post: that is now a job with a name on it.
+    ...w.asks.map((i) => ({ i, s: taskState(i.data, i.id, w.replies, now) })).filter(({ s }) => s.offers.length || s.done || s.who)
+      .map(({ i, s }) => ({ ...todo(s, { ref: i.id, title: postOf(i as never).title || i.data.what.slice(0, 100) }), post: true })),
     ...w.tasks.map((i) => todo(taskState(i.data, i.id, w.replies, now), { ref: i.id, title: i.data.what })),
   ].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
 }

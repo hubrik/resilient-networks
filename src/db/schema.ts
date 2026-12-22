@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 9;
+const VERSION = 10;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -129,5 +129,7 @@ export async function migrate(db: Db) {
     -- Read every group again: the last version skipped setup and tasks sent by phones that updated first.
     UPDATE groups SET cursor = 0;
   `);
+  // Read every group again: the last version skipped suggested posts.
+  if (v < 10) await db.execAsync('UPDATE groups SET cursor = 0');
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }

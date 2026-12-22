@@ -12,7 +12,9 @@ import { ReadyToggle } from '../components/Readiness';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
 import { getGroup, getPeople, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
+import { REPLIES_KEY } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
+import { useWork } from '../lib/todo';
 
 export default function GroupSettings() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -24,6 +26,7 @@ function Body({ id }: { id: string }) {
   const db = useSQLiteContext();
   const engine = useEngine();
   const { group, members } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
+  const { work } = useWork(id);
   const people = useQuery(getPeople, []).filter((p) => p.circle !== 'resources');
   const [edit, setEdit] = useState<{ name: string; purpose: string } | null>(null);
   if (!group) return null;
@@ -77,6 +80,9 @@ function Body({ id }: { id: string }) {
           <Button label="Cancel" ghost onPress={() => setEdit(null)} />
         </Card>
       ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: group.purpose })} />)}
+      {on && group.role === 'organizer' && engine && !group.broadcast && group.kind !== 'Organization' && (
+        <Toggle label="Replies to news" hint="Members can write short replies under a post. Everyone sees them." value={work.rows[REPLIES_KEY]?.v !== false} onChange={(v) => engine.setSetup(id, REPLIES_KEY, { v })} />
+      )}
       <LeaveGroup group={group} />
     </>
   );
