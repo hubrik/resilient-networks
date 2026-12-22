@@ -43,7 +43,7 @@ export default function Connect() {
       {mode === 'show' && (
         <>
           <Qr text={code} label="Code to connect with me" />
-          <P>Ask them to open People, then Connect phones, then Scan their code.</P>
+          <P>Ask them to open People, tap +, then Connect phones, then Scan their code.</P>
           <P mute size={14}>This code works once, for one person.</P>
         </>
       )}

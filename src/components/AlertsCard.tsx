@@ -6,21 +6,26 @@ import { getSetting, setSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
 import { enqueue } from '../lib/outbox';
 import { useTheme } from '../lib/theme';
+import { Links } from './List';
+import { when } from './PersonRow';
 import { Button, Card, P } from './ui';
 
 export function AlertsCard() {
   const db = useSQLiteContext();
   const t = useTheme();
-  const { alerts, sources } = useAlerts();
+  const { alerts, sources, region } = useAlerts();
   const answered = useQuery((d) => getSetting<string[]>(d, 'alertAnswered', []), []);
   if (!sources.length) return null;
   const top = alerts[0];
   const unsure = sources.some((s) => s.failed || !s.at);
   if (!top) {
+    const at = Math.min(...sources.map((s) => s.at));
     return (
-      <Pressable onPress={() => router.push('/alerts')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginVertical: -8 }}>
-        <P mute size={14}>{unsure ? 'Official alerts could not be checked. Tap for details.' : 'No active official alerts found. Tap for details.'}</P>
-      </Pressable>
+      <Links rows={[{
+        href: '/alerts', icon: unsure ? 'alert-circle-outline' : 'shield-checkmark-outline',
+        title: unsure ? 'Official alerts could not be checked' : 'No official alerts found',
+        detail: `${region}${at ? `, checked ${when(at)}` : ''}`,
+      }]} />
     );
   }
   // Ask once per evacuation order or alert that covers where this phone is.

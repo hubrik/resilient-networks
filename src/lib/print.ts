@@ -22,7 +22,7 @@ const print = (html: string) => Print.printAsync({ html }).catch((e: Error) => {
 export const printPoster = (group: string, link: string, code: string) => print(page(`<div class="c">
 <p>Neighbours look after each other first.</p><h1>Join ${esc(group)}</h1>
 <p>Know who is safe and who needs help, even when the internet is down.</p>${qr(link, 90)}
-<h2>1. Get the Resilient Networks app</h2><h2>2. Open People, then Join a group</h2><p>Scan this code, or type:</p>
+<h2>1. Get the Resilient Networks app</h2><h2>2. Open People, tap +, then Join a group</h2><p>Scan this code, or type:</p>
 <p class="code">${esc(code)}</p><small>No account needed. Not a replacement for 911 or official alerts.</small></div>`));
 
 export type PlanCard = { name: string; buddy: string; buddyPhone: string; meet: string; meetFar: string; route: string; contact: string; group: string };
@@ -49,5 +49,5 @@ export const printRecovery = (words: string, email: string) => print(page(`<h1>R
 <p>Keep this somewhere safe and dry, not on your phone. Anyone who has these words and can open your email can read your groups.</p>
 <h2>Your 12 words</h2><ol class="w">${words.split(' ').map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
 <h2>The same words as a code</h2>${qr(words, 45)}
-<h2>To recover on a new phone</h2><p>Open the app, then People, then Account and recovery, then “I have a recovery kit”. ${email ? `Use the email ${esc(email)}.` : ''}</p>
+<h2>To recover on a new phone</h2><p>Open the app, then the gear on Home, then Account, backup and new phone, then “I have a recovery kit”. ${email ? `Use the email ${esc(email)}.` : ''}</p>
 <small>This brings back your groups. Notes and photos kept only on the lost phone cannot be brought back.</small>`));

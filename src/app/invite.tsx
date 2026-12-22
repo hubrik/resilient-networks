@@ -53,7 +53,7 @@ export default function Invite() {
           {show && (
             <>
               <Qr text={show.link} label={`Code to join ${group.name}`} />
-              <P mute size={14}>Everyone can scan this same code today, even with no internet. They open the app, then People, then Join a group.</P>
+              <P mute size={14}>Everyone can scan this same code today, even with no internet. They open the app, then People, tap +, then Join a group.</P>
             </>
           )}
           <H size={17}>From a distance</H>
