@@ -1,5 +1,5 @@
 // The look of the emergency screens: calm colours, one thing at a time, and a
-// picture beside every choice and step. Red is kept for what is urgent.
+// picture beside every choice. Steps to tick off stay plain. Red is kept for what is urgent.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -131,7 +131,7 @@ export function Panel({ title, children }: { title?: string; children: ReactNode
 }
 
 /** A step to tick off. The whole row can be tapped. */
-export function Step({ icon, label, checked, first, onToggle }: { icon: IconName; label: string; checked: boolean; first?: boolean; onToggle: () => void }) {
+export function Step({ label, checked, first, onToggle }: { label: string; checked: boolean; first?: boolean; onToggle: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -139,13 +139,12 @@ export function Step({ icon, label, checked, first, onToggle }: { icon: IconName
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
-      style={({ pressed }) => [styles.row, { minHeight: 72, borderTopWidth: first ? 0 : 1, borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.row, { minHeight: 60, borderTopWidth: first ? 0 : 1, borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}
     >
-      <Badge icon={icon} color={checked ? t.safeText : undefined} />
-      <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500', color: checked ? t.mute : t.ink }}>{label}</Text>
       <View style={[styles.tick, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={20} color="#ffffff" />}
       </View>
+      <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500', color: checked ? t.mute : t.ink }}>{label}</Text>
     </Pressable>
   );
 }

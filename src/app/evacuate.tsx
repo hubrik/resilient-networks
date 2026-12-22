@@ -7,7 +7,6 @@ import { close } from '../components/Page';
 import { useGoHome } from '../lib/nav';
 import { when } from '../lib/when';
 import { Button, LinkButton, P } from '../components/ui';
-import type { IconName } from '../content/tree';
 import { getAnswers, getPeople, getSetting, setSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
 import { enqueue } from '../lib/outbox';
@@ -32,7 +31,7 @@ export default function Evacuate() {
   useEmergencyOpen(!arrived);
   const s = (step: string, key: string) => String(a[step]?.[key] ?? '');
   const pets = ((a.household?.pets as string[] | undefined) ?? []).some((p) => p !== 'None');
-  const row = (id: string, icon: IconName, label: string) => <Step key={id} first={id === 'bag'} icon={icon} label={label} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
+  const row = (id: string, label: string) => <Step key={id} first={id === 'bag'} label={label} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
   const on = !!timer && !timer.done;
   return (
     <EmergencyScreen id={arrived ? 'arrived' : 'drive'} saver={lowPower} title="Leaving now" icon="car" onClose={close}>
@@ -52,11 +51,11 @@ export default function Evacuate() {
           </Panel>
           <Button label="Which way to my places" icon="compass" ghost onPress={() => router.push('/places')} />
           <Panel title="Before you go">
-            {row('bag', 'briefcase', 'Grab-and-go kit, medication, glasses')}
-            {row('fuel', 'speedometer', 'Enough fuel or charge to get there')}
-            {pets && row('pets', 'paw', 'Pets, leash or carrier')}
-            {home.map((p) => row(p.id, 'person', `${p.name} is with me, or I know where they are`))}
-            {row('door', 'home', 'Windows and doors closed')}
+            {row('bag', 'Grab-and-go kit, medication, glasses')}
+            {row('fuel', 'Enough fuel or charge to get there')}
+            {pets && row('pets', 'Pets, leash or carrier')}
+            {home.map((p) => row(p.id, `${p.name} is with me, or I know where they are`))}
+            {row('door', 'Windows and doors closed')}
           </Panel>
           <Button label={on ? `Checking in by ${when(timer.due)}` : 'Tell my people if I do not arrive'} icon="timer" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/timer')} />
           {inBC && <LinkButton link={{ label: 'Road conditions: DriveBC', url: 'https://www.drivebc.ca/' }} />}

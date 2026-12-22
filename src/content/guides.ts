@@ -6,7 +6,7 @@ import { TREE } from './tree.ts';
 
 export type Doc = { src: string; text: string };
 export const DOCS: Doc[] = [];
-for (const n of Object.values(TREE)) if (n.kind === 'action') n.steps.forEach(({ text }) => DOCS.push({ src: n.title, text }));
+for (const n of Object.values(TREE)) if (n.kind === 'action') n.steps.forEach((text) => DOCS.push({ src: n.title, text }));
 for (const s of STEPS) {
   DOCS.push({ src: s.title, text: s.why });
   if (s.tasks !== 'kit') s.tasks.forEach((t) => DOCS.push({ src: s.title, text: t.info ? `${t.label}. ${t.info}` : t.label }));

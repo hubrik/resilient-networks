@@ -21,7 +21,7 @@ import { CardView, EMPTY_CARD } from './card';
 function spoken(n: Node) {
   return n.kind === 'question'
     ? `${n.text} ${n.answers.map((a) => a.label).join('. Or, ')}.`
-    : `${n.title}. ${n.steps.map((s) => s.text).join(' ')}`;
+    : `${n.title}. ${n.steps.join(' ')}`;
 }
 
 const TEXTED: Record<TextResult, string> = {
@@ -131,7 +131,7 @@ export default function Emergency() {
           {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => Linking.openURL('tel:911')} style={{ minHeight: 72, borderRadius: 20 }} />}
           <Panel>
             {node.steps.map((s, i) => (
-              <Step key={s.text} first={!i} icon={s.icon} label={s.text} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
+              <Step key={s} first={!i} label={s} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
             ))}
           </Panel>
           {node.showPlan && (
