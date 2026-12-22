@@ -1,62 +1,57 @@
-// Recover: steps, a damage record, support and reconnecting with people.
+// After an emergency: steps, a damage record, and help you can get.
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { Links } from '../components/List';
 import { Page, Toggle } from '../components/Page';
-import { Button, Card, CheckRow, Field, H, P } from '../components/ui';
+import { Button, Card, CheckRow, Field, P } from '../components/ui';
 import { RECOVERY_STEPS, SUPPORT } from '../content/recover';
-import { addRecord, getAnswers, getPeople, getRecord, getSetting, setAnswer, setSetting, useQuery } from '../db';
+import { addRecord, getAnswers, getRecord, getSetting, setAnswer, setSetting, useQuery } from '../db';
 import { getPhotos, savePhoto, uri, type Photo } from '../lib/files';
+import { when } from '../lib/when';
 import { useTheme } from '../lib/theme';
 import { StoredPhoto } from '../components/Photo';
 import { LockGate } from '../components/LockGate';
-import { PersonRow } from '../components/PersonRow';
 
-const PARTS = [['steps', 'Steps'], ['record', 'Record'], ['support', 'Support'], ['people', 'People']] as const;
-type Part = (typeof PARTS)[number][0];
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const TITLES: Record<string, string> = { steps: 'Recovery steps', record: 'Damage record', support: 'Help you can get' };
 
 export default function Recover() {
-  const t = useTheme();
-  const params = useLocalSearchParams<{ part?: string }>();
-  const [part, setPart] = useState<Part>(PARTS.find(([k]) => k === params.part)?.[0] ?? 'steps');
+  const { part = '' } = useLocalSearchParams<{ part?: string }>();
+  const a = useQuery(getAnswers, {}).recovery ?? {};
+  const done = RECOVERY_STEPS.filter((_, i) => a[`r${i}`]).length;
   return (
-    <Page title="After an emergency">
-      <View style={{ flexDirection: 'row', backgroundColor: t.bg, borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
-        {PARTS.map(([k, l]) => (
-          <Pressable
-            key={k}
-            onPress={() => setPart(k)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: part === k }}
-            style={{ flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: part === k ? t.card : 'transparent' }}
-          >
-            <Text style={{ fontWeight: '700', color: part === k ? t.ink : t.mute }}>{l}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {part === 'steps' && <><Steps /><Button label="What we learned" ghost onPress={() => router.push('/lessons')} /></>}
-      {part === 'record' && <LockGate><RecordPart /></LockGate>}
-      {part === 'support' && (
-        <>
-          <H>Help you can get</H>
-          <P mute size={14}>Saved on this phone.</P>
-          {SUPPORT.map((s) => (
-            <Card key={s.title}>
-              <Text style={{ fontWeight: '800', fontSize: 17, color: t.ink }}>{s.title}</Text>
-              <P>{s.body}</P>
-            </Card>
-          ))}
-        </>
+    <Page title={TITLES[part] ?? 'After an emergency'}>
+      {part === 'steps' ? <Steps /> : part === 'record' ? <LockGate><RecordPart /></LockGate> : part === 'support' ? <Support /> : (
+        <Links
+          rows={[
+            { href: '/recover?part=steps', title: 'Recovery steps', detail: `${done} of ${RECOVERY_STEPS.length} done`, icon: 'checkmark-circle-outline' },
+            { href: '/recover?part=record', title: 'Damage record', detail: 'Photos and notes for your claim', icon: 'camera-outline' },
+            { href: '/recover?part=support', title: 'Help you can get', detail: 'Money, a place to stay, someone to talk to', icon: 'heart-outline' },
+            { href: '/people', title: 'How your people are', detail: 'Who is safe, and who to call', icon: 'people-outline' },
+            { href: '/lessons', title: 'What we learned', detail: 'What to keep, and what to change', icon: 'bulb-outline' },
+          ]}
+        />
       )}
-      {part === 'people' && <LockGate><Reconnect /></LockGate>}
       <P mute size={13}>Struggling? Call or text 9-8-8 any time, or call 8-1-1 to talk to a nurse.</P>
     </Page>
+  );
+}
+
+function Support() {
+  const t = useTheme();
+  return (
+    <>
+      <P mute size={14}>Saved on this phone.</P>
+      {SUPPORT.map((s) => (
+        <Card key={s.title}>
+          <Text style={{ fontWeight: '800', fontSize: 17, color: t.ink }}>{s.title}</Text>
+          <P>{s.body}</P>
+        </Card>
+      ))}
+    </>
   );
 }
 
@@ -68,7 +63,6 @@ function Steps() {
   const done = RECOVERY_STEPS.filter((_, i) => a[`r${i}`]).length;
   return (
     <>
-      <H>Recovery steps</H>
       <P mute size={14}>{done} of {RECOVERY_STEPS.length} done. Take them one at a time.</P>
       {!recovering && <Toggle label="Keep these on Home" hint="Home shows one recovery step at a time until things are back to normal." value={false} onChange={() => void setSetting(db, 'recovering', true)} />}
       {RECOVERY_STEPS.map((s, i) => (
@@ -117,7 +111,6 @@ function RecordPart() {
 
   return (
     <>
-      <H>Record what happened</H>
       <P mute size={14}>Notes and photos are timestamped and stay on this phone until you choose to share them. They make insurance and support claims faster.</P>
       <Field label="What happened or what did you find?" value={text} onChangeText={setText} multiline placeholder="e.g. Smoke damage in the kitchen" style={{ minHeight: 80 }} />
       {photos.length > 0 && (
@@ -149,24 +142,6 @@ function RecordPart() {
           }}
         />
       )}
-    </>
-  );
-}
-
-function Reconnect() {
-  const people = useQuery(getPeople, []).filter((p) => p.circle !== 'resources');
-  const waiting = people.filter((p) => p.status !== 'safe');
-  return (
-    <>
-      <H>Reconnect</H>
-      <P mute size={14}>
-        {people.length === 0
-          ? 'Add people in People so you can see how they are doing.'
-          : waiting.length
-            ? `${waiting.length} of your people haven't checked in. Connected people update here by themselves; for everyone else, try a call or text.`
-            : 'Everyone in your network has checked in.'}
-      </P>
-      {people.map((p) => <PersonRow key={p.id} p={p} onPress={() => router.push(`/person/${p.id}`)} />)}
     </>
   );
 }

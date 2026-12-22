@@ -6,7 +6,7 @@ import { Pressable, Text } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { useMyName } from '../components/MyName';
 import { Page, Toggle } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, H, P } from '../components/ui';
 import { getConnections, getGroups, getSetting, setGroupShare, setSetting, useQuery } from '../db';
 import { LocationShare } from '../components/LocationShare';

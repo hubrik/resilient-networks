@@ -6,7 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { close } from '../components/Page';
 import { useGoHome } from '../lib/nav';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, CheckRow, LinkButton, P } from '../components/ui';
 import { getAnswers, getPeople, getSetting, setSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';

@@ -1,0 +1,43 @@
+// One place: how far, which way, and how to get there.
+import { useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+import { close, Confirm, Page } from '../../components/Page';
+import { away, typeName } from '../../components/PlaceInfo';
+import { Button, Card, P } from '../../components/ui';
+import { getGroup, getItem, useQuery } from '../../db';
+import { bearing, valid } from '../../lib/core/geo.ts';
+import { useHere } from '../../lib/here';
+import { useEngine } from '../../lib/sync';
+import { useTheme } from '../../lib/theme';
+import { openMap } from '../../lib/whereabouts';
+
+export default function PlaceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useTheme();
+  const engine = useEngine();
+  const i = useQuery((d) => getItem(d, id), null, id);
+  const { group } = useQuery((d) => getGroup(d, i?.group_id ?? ''), { group: null, members: [] }, i?.group_id);
+  const { here, heading, allowed, ask } = useHere();
+  if (!i || !valid(i.data)) return <Page title="Place"><P>This place is no longer here.</P></Page>;
+  const p = { lat: i.data.lat, lon: i.data.lon };
+  const far = away(here, i);
+  const turn = here && far !== 'you are here' ? bearing(here, p) : null;
+  const canRemove = !!engine && (!i.group_id || group?.role === 'organizer');
+  return (
+    <Page title={i.data.what} sub={i.group_id ? group?.name : 'Only on this phone'}>
+      <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20 }}>
+        {turn !== null && (
+          <Text accessible={false} style={{ fontSize: 64, lineHeight: 76, fontWeight: '800', color: i.data.type === 'hazard' ? t.redText : t.lakeText, transform: [{ rotate: `${turn - (heading ?? 0)}deg` }] }}>↑</Text>
+        )}
+        {!!far && <Text accessibilityRole="header" style={{ fontSize: 25, fontWeight: '800', color: t.ink, textAlign: 'center' }}>{far === 'you are here' ? 'You are here' : far}</Text>}
+        <View><P mute>{typeName(i.data.type)}</P></View>
+        {allowed === false && <Button label="Show how far it is" ghost onPress={ask} />}
+        {allowed && !here && <P mute size={14}>Finding where you are. Outside, this takes a few seconds.</P>}
+        {turn !== null && heading === null && <P mute size={13}>The arrow points as if the top of your phone faces north.</P>}
+      </Card>
+      {!!i.data.detail && <P>{i.data.detail}</P>}
+      <Button label="Open in maps" onPress={() => openMap(p.lat, p.lon, i.data.what)} />
+      {canRemove && <Confirm label="Remove" sure={i.group_id ? `Remove “${i.data.what}” for everyone in the group?` : `Remove “${i.data.what}”?`} onConfirm={() => { void engine.removeItem(i.id); close(); }} />}
+    </Page>
+  );
+}

@@ -6,7 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Entry, useBoard } from '../components/Board';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { getGroup, useQuery, type Item } from '../db';
 import { readDate } from '../lib/core/plan.ts';

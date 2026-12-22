@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Card, H, P } from '../components/ui';
 import { NO_LIVE, getGroup, getItems, getLive, useQuery } from '../db';
 import { shareGroup } from '../lib/account';

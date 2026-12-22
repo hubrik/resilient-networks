@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { close as leave } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, CheckRow, P, useOnline } from '../components/ui';
 import { CALM, TREE, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';

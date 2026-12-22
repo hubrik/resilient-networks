@@ -1,5 +1,5 @@
 // How everyone in a group is, worked out once for the group page and the full list.
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { useNow } from '../components/LateCard';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { NO_LIVE, getGroup, getGroups, getLive, useQuery, type Group } from '../db';

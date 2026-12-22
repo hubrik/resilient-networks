@@ -8,7 +8,7 @@ import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { Confirm } from './Page';
 import { useNow } from './LateCard';
-import { when } from './PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, Field, P } from './ui';
 
 const DAY = 86400_000;

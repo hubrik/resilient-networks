@@ -6,7 +6,7 @@ import { getPeople, useQuery } from '../db';
 import { overdue } from '../lib/core/plan.ts';
 import { getTimers } from '../lib/reminders';
 import { useTheme } from '../lib/theme';
-import { when } from './PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, P } from './ui';
 
 /** The time, moving on every half minute. */

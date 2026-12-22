@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, H, LinkButton, P, useOnline } from '../components/ui';
 import { checkAlerts, useAlerts } from '../lib/alerts';
 import { useTheme } from '../lib/theme';
