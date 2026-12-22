@@ -18,6 +18,7 @@ export type PostData = {
   /** When it was first sent. `at` moves with every change. */ posted?: number;
   /** When the words last changed. */ changed?: number;
   /** The group it was passed on from. */ from?: string;
+  /** Which post it was passed on from, as `seenKey` names it. */ source?: string;
   /** No replies on this one. */ quiet?: boolean;
   /** Answers to choose from, for a question. */ options?: string[];
   /** The meeting it is about. */ meeting?: string;
@@ -49,7 +50,7 @@ export function postOf(i: Raw): Post {
 }
 
 /** What to save. With `old`, the first sending time is kept, and new words are marked as a change. */
-export function postData(p: { title: string; body: string; type: PostType; pin?: boolean; until?: number | null; from?: string; suggestion?: string; meeting?: string; options?: string[] }, now: number, old?: Raw): PostData {
+export function postData(p: { title: string; body: string; type: PostType; pin?: boolean; until?: number | null; from?: string; source?: string; suggestion?: string; meeting?: string; options?: string[] }, now: number, old?: Raw): PostData {
   const title = p.title.trim();
   const body = p.body.trim();
   const options = p.type === 'ask' ? [...new Set((p.options ?? []).map((o) => o.trim()).filter(Boolean))].slice(0, MAX_OPTIONS) : [];
@@ -59,6 +60,7 @@ export function postData(p: { title: string; body: string; type: PostType; pin?:
   if (before && (old!.data.what !== what || before.type !== p.type)) rest.changed = now;
   if (options.length) rest.options = options; else delete rest.options;
   if (p.from) rest.from = p.from;
+  if (p.source) rest.source = p.source;
   if (p.meeting) rest.meeting = p.meeting;
   if (p.suggestion) rest.suggestion = p.suggestion;
   return rest;

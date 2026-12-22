@@ -11,11 +11,12 @@ import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
 import { when } from '../../lib/when';
 import { Button, Card, H, P } from '../../components/ui';
-import { getGroup, getSetting, setSetting, useQuery, type Group } from '../../db';
+import { getGroup, getItems, getLinks, getSetting, setSetting, useQuery, type Group } from '../../db';
 import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
+import { inWords, received, sum } from '../../lib/core/links.ts';
 import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
 
@@ -35,6 +36,8 @@ function GroupBody({ id }: { id: string }) {
   const { group, live, organizer, active, lines, late, pending, count, hidden } = useRoster(id);
   const failed = useQuery((d) => joinError(d, id), null, id);
   const work = useWork(id);
+  const sent = received(useQuery((d) => getItems(d, id, 'total'), [], id), work.now);
+  const links = useQuery((d) => getLinks(d, id), [], id);
   const news = useNews(id);
   const db = useSQLiteContext();
   const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
@@ -59,6 +62,7 @@ function GroupBody({ id }: { id: string }) {
   const needsYou: LinkRow[] = !on || !engine || hidden ? [] : [
     ...(yearly?.due ? [{ href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'Ten minutes to see that the plan is still right' } as LinkRow] : []),
     ...(organizer && pending.length ? [{ href: everyone, icon: 'person-add-outline', title: pending.length === 1 ? `${pending[0].name || 'Someone'} would like to join` : `${pending.length} people would like to join`, detail: 'Confirm that you know them' } as LinkRow] : []),
+    ...(organizer ? links : []).filter((l) => l.totals && l.larger && l.mine === undefined).map((l): LinkRow => ({ href: `/linked?group=${id}`, icon: 'git-network-outline', title: `Send totals to ${l.larger!.name}?`, detail: 'Another organizer turned this on. Your phone asks you first' })),
     ...lines.filter((l) => late[l.id]).map((l): LinkRow => ({ href: everyone, icon: 'time-outline', title: `${l.name} has not checked in`, detail: `Planned to by ${when(late[l.id].due)}` })),
     ...active.filter((m) => m.keys_changed && !m.me && !m.blocked).map((m): LinkRow => ({ href: everyone, icon: 'phone-portrait-outline', title: `${m.name || 'Someone'} has a new phone`, detail: 'Check that it is really them' })),
   ];
@@ -74,6 +78,7 @@ function GroupBody({ id }: { id: string }) {
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),
     // Organizers have the next step as a card. Everyone else, and a group that has finished, finds setup here.
     ...(setup && (on || work.organizer) && !offered ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),
+    ...(on && sent.length && !hidden ? [{ href: `/linked?group=${id}`, icon: 'git-network-outline', title: 'Linked groups', detail: inWords(sum(sent)) } as LinkRow] : []),
     ...(on && organizer && engine ? [{ href: `/room?group=${id}`, icon: 'lock-closed-outline', title: 'Organizers’ room', detail: 'Private notes and drafts. Members cannot read it' } as LinkRow] : []),
     ...(canInvite && !inviteFirst ? [{ href: `/invite?group=${id}`, icon: 'add-circle-outline', title: 'Invite people', detail: 'Show a code, or send a link' } as LinkRow] : []),
   ];

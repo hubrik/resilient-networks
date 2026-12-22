@@ -10,12 +10,12 @@ import { usePosts } from '../components/Notices';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { STARTERS } from '../content/posts';
 import { NO_LIVE, getGroup, getItem, getLive, getRoom, getSetting, setSetting, useQuery, type Item } from '../db';
-import { MAX_OPTIONS, MAX_PINS, POST_TYPES, postData, postOf, type PostType } from '../lib/core/news.ts';
+import { MAX_OPTIONS, MAX_PINS, POST_TYPES, postData, postOf, seenKey, type PostType } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 
 type Draft = { title: string; body: string; type: PostType; pin: boolean; until: number | null; options?: string[] };
 const EMPTY: Draft = { title: '', body: '', type: 'update', pin: false, until: null };
-type Start = { draft: Draft; old?: Item; from?: string; suggestion?: string; /** A draft from the organizers' room. */ shared?: string };
+type Start = { draft: Draft; old?: Item; from?: string; source?: string; suggestion?: string; /** A draft from the organizers' room. */ shared?: string };
 
 export default function WritePost() {
   const { group = '', id, pass, suggestion, shared } = useLocalSearchParams<{ group?: string; id?: string; pass?: string; suggestion?: string; shared?: string }>();
@@ -35,14 +35,14 @@ export default function WritePost() {
       if (suggestion) return { draft, suggestion };
       if (shared) return { draft: { ...draft, pin: p.pin }, shared };
       const { group: g } = await getGroup(db, src.group_id);
-      return { draft, from: p.from ?? g?.name };
+      return { draft, from: p.from ?? g?.name, source: seenKey(p) };
     })().then((s) => { if (live) setStart(s); });
     return () => { live = false; };
   }, [db, group, id, pass, suggestion, shared]);
   return <Page title={id ? 'Change a post' : 'Write a post'}><LockGate>{start && <Form key={group} gid={group} {...start} />}</LockGate></Page>;
 }
 
-function Form({ gid, draft, old, from, suggestion, shared }: Start & { gid: string }) {
+function Form({ gid, draft, old, from, source, suggestion, shared }: Start & { gid: string }) {
   const db = useSQLiteContext();
   const engine = useEngine();
   const { group } = useQuery((d) => getGroup(d, gid), { group: null, members: [] }, gid);
@@ -74,7 +74,7 @@ function Form({ gid, draft, old, from, suggestion, shared }: Start & { gid: stri
     if (!d.title.trim()) return setNote('Write a title first.');
     if (d.type === 'ask' && new Set(options.map((o) => o.trim()).filter(Boolean)).size < 2) return setNote('Write at least two different answers.');
     if (organizer && d.type === 'urgent' && !sure) return setSure(true);
-    const data = postData({ ...d, options, from, suggestion }, Date.now(), old as never);
+    const data = postData({ ...d, options, from, source, suggestion }, Date.now(), old as never);
     await engine.saveItem(gid, organizer ? 'notice' : 'suggest', organizer ? data : { what: data.what, title: data.title, type: data.type }, old?.id);
     if (shared) await engine.removeItem(shared);
     typed.current = null;

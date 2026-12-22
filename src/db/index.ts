@@ -1,6 +1,7 @@
 // On-device database. The phone is the source of truth; sync to a server is
 // optional and happens in the background when any connection exists.
 import { meetingOf } from '../lib/core/meetings.ts';
+import { toPass, type TotalsAnswers } from '../lib/core/links.ts';
 import { answersTask } from '../lib/core/news.ts';
 import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
@@ -184,6 +185,26 @@ export const reachable = async (db: SQLiteDatabase) =>
     `SELECT count(*) AS n FROM groups g WHERE g.share_status = 1 AND g.state IN ('joining', 'pending', 'active')
      AND (g.kind != 'Connection' OR g.state != 'active' OR (SELECT count(*) FROM members m WHERE m.group_id = g.id) > 1)`,
   ))!.n;
+
+/** The larger groups a group is linked to. `larger` is that group on this phone, if this person is in it. */
+export async function getLinks(db: SQLiteDatabase, groupId: string) {
+  const items = (await getItems(db, groupId, 'link')) as unknown as { id: string; data: { what: string; to: string; totals?: boolean } }[];
+  const answers = await getSetting<TotalsAnswers>(db, `totals:${groupId}`, {});
+  return Promise.all(items.map(async (i) => ({
+    id: i.id, name: String(i.data.what), totals: i.data.totals === true,
+    /** Whether this phone may send them. Undefined until this person has answered. */
+    mine: answers[String(i.data.to)] as boolean | undefined,
+    larger: await db.getFirstAsync<{ id: string; name: string }>("SELECT id, name FROM groups WHERE remote_id = ? AND state = 'active'", String(i.data.to)),
+  })));
+}
+/** News from linked larger groups that nobody has passed on yet, newest first. */
+export async function getToPass(db: SQLiteDatabase, groupId: string) {
+  const here = await getItems(db, groupId, 'notice');
+  const no = (await getSetting<string[]>(db, 'notPassed', [])).filter((k) => k.startsWith(`${groupId}|`)).map((k) => k.slice(groupId.length + 1));
+  const from = await Promise.all((await getLinks(db, groupId)).map(async ({ larger }) =>
+    (larger ? toPass(await getItems(db, larger.id, 'notice') as never, here, no, Date.now()).map((x) => ({ ...x, from: larger.name, larger: larger.id })) : [])));
+  return from.flat().sort((a, b) => b.post.posted - a.post.posted);
+}
 
 /** The organizers' room of a group: who is in it, and which organizers are not. Null until it is open on this phone. */
 export async function getRoom(db: SQLiteDatabase, groupId: string) {
