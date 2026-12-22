@@ -6,6 +6,7 @@ import { MyName, useMyName } from '../components/MyName';
 import { close, Page, Toggle } from '../components/Page';
 import { Scanner } from '../components/Qr';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
+import { kindOf } from '../content/kinds';
 import type { InvitePreview } from '../lib/core/engine.ts';
 import { CONNECTION, decodeInvite } from '../lib/core/invite.ts';
 import { useGoHome } from '../lib/nav';
@@ -43,7 +44,8 @@ export default function Join() {
   if (p || preview) {
     const connection = p?.k === CONNECTION;
     const kind = p?.k ?? preview!.kind;
-    const wide = kind === 'City or region' || !!preview?.broadcast;
+    const wide = kind === 'City or region' || !!preview?.broadcast || !!p?.q;
+    const { noLocation } = kindOf(kind) ?? {};
     const title = connection ? `${p!.n || 'Someone'} wants to connect` : p?.g || preview?.label || kind;
     return (
       <Page title={connection ? 'Connect' : 'Join a group'} closeLabel="Not now">
@@ -54,8 +56,9 @@ export default function Join() {
           <H size={17}>{connection ? 'What they will see' : wide ? 'What the organizers will see' : 'What members will see'}</H>
           <P>{'\u2022'} The name you chose</P>
           <P>{'\u2022'} Your check-ins, if you leave the switch below on</P>
-          <P mute size={14}>Never your contacts or notes, and your location only if you turn it on later. Only the people in the group can read it. We cannot.</P>
-          {wide && <P mute size={14}>In a group this size, members do not see each other.</P>}
+          <P mute size={14}>{noLocation || wide ? 'Never your contacts, notes or location.' : 'Never your contacts or notes, and your location only if you turn it on later.'} Only the people in the group can read it. We cannot.</P>
+          {wide && <P mute size={14}>Members do not see each other here.</P>}
+          {kind === 'Organization' && <P mute size={14}>Joining is your choice, and so is each check-in.</P>}
         </Card>
         <Toggle label="Share my check-ins" hint="“I'm safe”, “I need help”, and when I open Emergency. You can change this any time." value={share} onChange={setShare} />
         {preview?.needs_approval && <P mute size={14}>An organizer will confirm you before you can see the group.</P>}

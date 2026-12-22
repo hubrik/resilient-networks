@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { safetyPictures, sealMessage, toB64, unwrapKey, uuid, wrapKey } from '../src/lib/core/crypto.ts';
+import { fromB64, newIdentity, safetyPictures, sealMessage, toB64, unwrapKey, uuid, wrapKey } from '../src/lib/core/crypto.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const DB_URL = process.env.TEST_SUPABASE_DB ?? '';
-const sql = (q: string) => execFileSync('psql', [DB_URL, '-Atc', q], { encoding: 'utf8' }).trim();
+const sql = (q: string) => execFileSync('psql', [DB_URL, '-Atc', q], { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 const opts = { skip: haveServer ? false : 'no local Supabase configured' };
 const remote = async (p: Phone, g: string) => (await p.one('SELECT remote_id FROM groups WHERE id = ?', g))!.remote_id as string;
 const localId = async (p: Phone, rid: string) => (await p.one('SELECT id FROM groups WHERE remote_id = ?', rid))?.id as string;
@@ -345,6 +345,49 @@ test('if the server swaps someone\'s keys, nothing is shared with the new ones u
   assert.ok(open(), 'accepted by the person, so now it is shared');
 });
 
+test('a member who vouches with false keys cannot hide another person, or lock them out', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const { g, rid } = await together(a, [b, c]);
+  const [ub, uc] = [await b.uid(), await c.uid()];
+  const x = newIdentity();
+  const lie = async (user: string, epoch: number) => {
+    const key = fromB64((await c.one('SELECT key FROM group_keys WHERE remote_id = ? AND epoch = ?', rid, epoch))!.key);
+    const id = uuid();
+    const body = sealMessage(key, c.me, { group: rid, epoch, sender: uc, id }, { t: 'vouch', user, sign: x.signPub, box: x.boxPub, at: 1 });
+    assert.equal((await c.sb.from('envelopes').insert({ group_id: rid, sender: uc, id, epoch, body })).error, null);
+  };
+  await lie(ub, 1);
+  await a.sync();
+  await b.say('help', 'trapped');
+  await rounds(b, a);
+  assert.equal((await a.one('SELECT message FROM checkins WHERE user_id = ?', ub))!.message, 'trapped');
+  assert.equal((await a.one('SELECT new_sign FROM peers WHERE user_id = ?', ub))!.new_sign, null, 'no false “new phone”');
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'new key');
+  await rounds(a, b);
+  assert.ok(await b.one('SELECT 1 FROM group_keys WHERE epoch = 2'), 'Ben still gets the next key');
+
+  // The same lie about someone whose keys no phone has yet, before they join.
+  const d = await phone('Dee');
+  await d.engine.ensureUser();
+  await rounds(c);
+  await lie(await d.uid(), 2);
+  await rounds(a, b);
+  const pay = decodeInvite((await a.engine.invitePayload(await a.engine.invite(g)))!)!;
+  await a.sync();
+  await d.engine.acceptPayload(pay, false);
+  await d.say('help', 'also trapped');
+  await rounds(d, a, b, d, a, b);
+  for (const p of [a, b]) assert.equal((await p.one('SELECT message FROM checkins WHERE user_id = ?', await d.uid()))?.message, 'also trapped', p.name);
+  // Ben never checked Dee himself. He can still pass a key on to her, because Ana's true word took the lie's place.
+  assert.equal((await b.one('SELECT sign_pub FROM vouches WHERE user_id = ?', await d.uid()))!.sign_pub, d.me.signPub);
+
+  // A phone that was fooled before this was fixed recovers by itself.
+  await a.db.runAsync('UPDATE peers SET new_sign = ?, new_box = ? WHERE user_id = ?', x.signPub, x.boxPub, ub);
+  await b.say('help', 'still trapped');
+  await rounds(b, a);
+  assert.equal((await a.one('SELECT message FROM checkins WHERE user_id = ?', ub))!.message, 'still trapped');
+});
+
 test('if the server adds someone to a group, no phone hands them the key', opts, async () => {
   const [a, b] = [await phone('Ana'), await phone('Ben')];
   const { g, rid } = await together(a, [b]);
@@ -493,6 +536,80 @@ test('the last organizer leaving hands over, and deleting an account leaves the 
   await rounds(x, b);
   assert.equal((await b.one('SELECT message FROM checkins'))!.message, 'still working');
   assert.equal(sql(`select epoch from public.groups where id = '${rid}'`), '2');
+});
+
+test('an organizer hands over without leaving, and nothing they made is lost', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const { g, rid, ids } = await together(a, [b, c]);
+  const [ub, uc] = [await b.uid(), await c.uid()];
+  const what = async (p: Phone, kind: string) => (await p.all('SELECT data FROM items WHERE kind = ? AND removed = 0 ORDER BY at', kind)).map((r) => JSON.parse(r.data).what);
+  // The only organizer cannot, whatever their app says.
+  await a.engine.stepDown(g);
+  await a.sync();
+  assert.equal((await a.one("SELECT error FROM ops WHERE kind = 'stepdown'"))!.error, 'last organizer');
+  assert.equal((await a.one('SELECT role FROM groups WHERE id = ?', g))!.role, 'organizer');
+  assert.ok((await b.sb.rpc('make_organizer', { gid: rid, uid: uc })).error);
+
+  await a.engine.makeOrganizer(g, ub);
+  await rounds(a, b, c);
+  const inv = await a.engine.invite(g);
+  await a.sync();
+  const pay = decodeInvite((await a.engine.invitePayload(inv))!)!;
+  // Cy is offline for all of this. Ana writes two things and steps down before anyone has read them.
+  c.net.on = false;
+  await a.engine.saveItem(g, 'place', { what: 'The hall', type: 'meet' });
+  await a.engine.setSetup(g, 'team.ask', { v: true });
+  const old = await c.engine.saveItem(ids[1], 'skill', { what: 'Rude words' });
+  c.net.on = true; await c.sync(); await a.sync(); c.net.on = false;
+  await a.engine.removeItem(old);
+  await a.engine.stepDown(g);
+  await a.sync();
+  assert.equal((await a.one('SELECT role FROM groups WHERE id = ?', g))!.role, 'member');
+  c.net.on = true;
+  await rounds(c, b, a);
+  assert.deepEqual([await what(c, 'place'), await what(b, 'place')], [['The hall'], ['The hall']], 'written while they were an organizer');
+  assert.ok((await what(b, 'log')).includes('Ana stepped down as an organizer'));
+  assert.equal((await b.one("SELECT role FROM members WHERE user_id = ?", await a.uid()))!.role, 'member');
+
+  // From now on they are a member like any other.
+  await a.engine.saveItem(g, 'place', { what: 'The wrong hall', type: 'meet' });
+  await rounds(a, b, c);
+  assert.deepEqual(await what(c, 'place'), ['The hall']);
+  assert.ok((await a.sb.rpc('make_organizer', { gid: rid, uid: uc })).error);
+  const late = await phone('Late');
+  await late.engine.acceptPayload(pay, false);
+  await late.sync();
+  assert.equal((await late.all("SELECT * FROM groups WHERE state = 'active'")).length, 0, 'their invitations stopped working');
+
+  // Someone who joins after a new key, and so cannot read anything Ana sent, still gets all of it.
+  await b.engine.removeMember(ids[0], uc, false);
+  await rounds(b, a);
+  const d = await phone('Dee');
+  const inv2 = await b.engine.invite(ids[0], { inPerson: true });
+  await b.sync();
+  await d.engine.acceptPayload(decodeInvite((await b.engine.invitePayload(inv2))!)!, true);
+  await rounds(d, b, a, d);
+  assert.deepEqual(await what(d, 'place'), ['The hall']);
+  assert.equal((await d.all('SELECT * FROM setup')).length, 1);
+  assert.deepEqual(await what(d, 'skill'), [], 'what they took down stays down');
+});
+
+test('two organizers cannot both step down, and a wide group shows them nothing of the members after', opts, async () => {
+  const [a, b, m] = [await phone('Ana'), await phone('Ben'), await phone('Mo')];
+  const { g, rid, ids } = await together(a, [b, m], 'City or region');
+  await a.engine.makeOrganizer(g, await b.uid());
+  await rounds(a, b, m);
+  await m.engine.saveItem(ids[1], 'suggest', { what: 'Private idea' });
+  await m.say('help', 'stuck');
+  await rounds(m, a, b);
+  assert.equal((await a.all("SELECT * FROM items WHERE kind = 'suggest'")).length, 1);
+  const r = await Promise.all([a.sb.rpc('step_down', { gid: rid }), b.sb.rpc('step_down', { gid: rid })]);
+  assert.equal(r.filter((x) => x.error).length, 1);
+  const gone = r[0].error ? b : a;
+  await gone.sync();
+  assert.equal((await gone.all("SELECT * FROM items WHERE kind = 'suggest'")).length, 0);
+  assert.equal((await gone.all('SELECT * FROM checkins WHERE user_id = ?', await m.uid())).length, 0);
+  assert.equal((await gone.all('SELECT * FROM members WHERE user_id = ?', await m.uid())).length, 0);
 });
 
 test('access rules: outsiders and direct writes', opts, async () => {

@@ -8,7 +8,10 @@ import { Platform } from 'react-native';
 import { getSetting, setSetting } from '../db';
 import { onRefresh } from '../db/bus';
 import type { MyTimer } from './core/engine.ts';
+import { meetingOf } from './core/meetings.ts';
 import { reminders, type ReminderInput } from './core/plan.ts';
+import { getMyTodos } from './todo';
+import { getYearly } from './yearly';
 
 export const remindersPossible = Platform.OS !== 'web' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 const load = () => import('expo-notifications');
@@ -42,7 +45,9 @@ async function wanted(db: SQLiteDatabase) {
     mine: await getSetting<MyTimer | null>(db, 'timer', null),
     others: (await getTimers(db)).map((t) => ({ ...t, user: t.user_id })),
     kit: of('kit', 'pantry').filter((k) => Number.isFinite(k.expires)).map((k) => ({ id: k.id, what: String(k.what), expires: k.expires })),
-    meetings: of('meeting').filter((m) => Number.isFinite(m.when)).map((m) => ({ id: m.id, what: String(m.what), when: m.when })),
+    meetings: of('meeting').map((m) => meetingOf({ id: m.id, owner: '', at: 0, data: m })).filter((m) => m.at !== null).map((m) => ({ id: m.id, what: m.title, when: m.at! })),
+    tasks: (await getMyTodos(db)).filter((x) => x.due).map((x) => ({ id: x.ref, what: x.title, due: x.due!, group: x.group })),
+    yearly: await getYearly(db),
     seasonal: await getSetting(db, 'seasonal', true),
   };
   return reminders(input);

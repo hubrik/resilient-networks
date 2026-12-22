@@ -13,7 +13,7 @@ Built and in the repo (`hubrik/resilient-networks`):
 - Guided preparation path (7 steps), saved on the phone.
 - One-button Emergency flow with a decision tree, voice guidance, battery saver and practice mode.
 - My people: personal network, groups at any size, per-group privacy switches, people without smartphones.
-- Neighbourhood organizer project (7 steps, including pooled food and supplies).
+- Guided setup for six kinds of group (a neighbourhood has 8 steps, including pooled food and supplies), shared by the group's organizers, with a to-do list.
 - Recover: steps, damage record with photos, support resources, reconnect.
 - Ask: assistant that searches guides saved on the phone, with slots for cloud and on-device AI.
 - Outbox that stores every message first and sends when a connection exists.
