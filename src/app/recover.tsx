@@ -30,7 +30,7 @@ export default function Recover() {
             { href: '/recover?part=steps', title: 'Recovery steps', detail: `${done} of ${RECOVERY_STEPS.length} done`, icon: 'checkmark-circle-outline' },
             { href: '/recover?part=record', title: 'Damage record', detail: 'Photos and notes for your claim', icon: 'camera-outline' },
             { href: '/recover?part=support', title: 'Help you can get', detail: 'Money, a place to stay, someone to talk to', icon: 'heart-outline' },
-            { href: '/people', title: 'How your people are', detail: 'Who is safe, and who to call', icon: 'people-outline' },
+            { href: '/my-people', title: 'How your people are', detail: 'Who is safe, and who to call', icon: 'people-outline' },
             { href: '/lessons', title: 'What we learned', detail: 'What to keep, and what to change', icon: 'bulb-outline' },
           ]}
         />

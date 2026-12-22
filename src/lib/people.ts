@@ -1,0 +1,20 @@
+// How one person in My people is shown, on People and in the full list.
+import type { FindRow } from '../components/Finder';
+import { CIRCLES, type Circle } from '../content/recover';
+import type { Person } from '../db';
+import type { Theme } from './theme';
+import { when } from './when';
+
+const ORDER = Object.keys(CIRCLES) as Circle[];
+export const byCircle = (a: Person, b: Person) => ORDER.indexOf(a.circle) - ORDER.indexOf(b.circle);
+
+export function personRow(p: Person, t: Theme): FindRow {
+  const base = { key: p.id, href: `/person/${p.id}`, title: p.name, find: [p.name, p.role, CIRCLES[p.circle]].join(' ') } as const;
+  if (p.circle === 'resources') return { ...base, detail: p.role };
+  const status = p.status === 'unknown' ? 'No word yet' : `${p.status === 'safe' ? 'Safe' : 'Needs help'}${p.status_at ? `, ${when(p.status_at)}` : ''}`;
+  return {
+    ...base,
+    detail: [p.role, p.i_check_on ? 'you check on them' : '', p.no_phone ? 'no smartphone' : '', status].filter(Boolean).join(' · '),
+    tone: p.status === 'safe' ? t.safeText : p.status === 'help' ? t.redText : undefined,
+  };
+}

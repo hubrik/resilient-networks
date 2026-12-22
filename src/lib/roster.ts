@@ -3,8 +3,10 @@ import { when } from '../lib/when';
 import { useNow } from '../components/LateCard';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { NO_LIVE, getGroup, getGroups, getLive, useQuery, type Group } from '../db';
+import type { LinkRow } from '../components/List';
 import { overdue } from './core/plan.ts';
 import { getTimers } from './reminders';
+import type { Theme } from './theme';
 
 export type Look = 'help' | 'waiting' | 'safe';
 export type Line = { id: string; name: string; look: Look; detail: string; paper?: boolean; phone?: string };
@@ -32,12 +34,14 @@ function linesOf(live: Live): Line[] {
 const STATE: Record<Group['state'], string> = {
   local: 'Only on this phone', joining: 'Joining when connected', pending: 'Waiting for an organizer', active: '', left: 'No longer a member',
 };
-export type GroupRow = Group & { summary: string; look: Look | null; asking: boolean };
+export type GroupRow = Group & { summary: string; look: Look | null; asking: boolean; /** Waiting for an organizer's yes. */ joining: number };
 
-/** Every group with one line on how it is, for the lists on Home and People. */
+export const groupRow = (g: GroupRow, t: Theme): LinkRow => ({ key: g.id, href: `/group/${g.id}`, icon: 'people-outline', title: g.name, detail: g.summary, tone: g.look === 'help' ? t.redText : undefined });
+
+/** Every group with one line on how it is, for Home, People and the list of groups. */
 export async function getGroupRows(db: SQLiteDatabase): Promise<GroupRow[]> {
   return Promise.all((await getGroups(db)).map(async (g) => {
-    const plain = { ...g, summary: STATE[g.state] || g.kind, look: null, asking: false };
+    const plain = { ...g, summary: STATE[g.state] || g.kind, look: null, asking: false, joining: 0 };
     if (g.state !== 'active' || (g.broadcast && g.role !== 'organizer')) return plain;
     const live = await getLive(db, g.id);
     const lines = linesOf(live);
@@ -49,7 +53,7 @@ export async function getGroupRows(db: SQLiteDatabase): Promise<GroupRow[]> {
     ].filter(Boolean);
     // Like the question itself, this closes after two days.
     const asking = !!live.rollcall && live.rollcall.started_at > Date.now() - 2 * 86400_000;
-    return { ...plain, summary: parts.join(', ') || 'Just you so far', look: n('help') ? 'help' as const : null, asking };
+    return { ...plain, summary: parts.join(', ') || 'Just you so far', look: n('help') ? 'help' as const : null, asking, joining };
   }));
 }
 

@@ -2,7 +2,7 @@
 
 The app makes the poster, because the code on it belongs to your group and must stay private to your building.
 
-1. Open **People**, then your group, then **Invite people**.
+1. Open **People**, then **Groups**, then your group, then **Invite people**.
 2. Turn on **I confirm each person first**. Anyone who walks past can scan a poster, so an organizer should say yes to each person.
 3. Tap **Print a poster**. You can print it, or save it as a PDF from the print screen.
 
