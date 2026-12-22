@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { safetyPictures, sealMessage, unwrapKey, uuid } from '../src/lib/core/crypto.ts';
+import { fromB64, newIdentity, safetyPictures, sealMessage, unwrapKey, uuid } from '../src/lib/core/crypto.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const DB_URL = process.env.TEST_SUPABASE_DB ?? '';
@@ -342,6 +342,49 @@ test('if the server swaps someone\'s keys, nothing is shared with the new ones u
   await a.engine.acceptNewKeys(uid);
   await a.sync();
   assert.ok(open(), 'accepted by the person, so now it is shared');
+});
+
+test('a member who vouches with false keys cannot hide another person, or lock them out', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const { g, rid } = await together(a, [b, c]);
+  const [ub, uc] = [await b.uid(), await c.uid()];
+  const x = newIdentity();
+  const lie = async (user: string, epoch: number) => {
+    const key = fromB64((await c.one('SELECT key FROM group_keys WHERE remote_id = ? AND epoch = ?', rid, epoch))!.key);
+    const id = uuid();
+    const body = sealMessage(key, c.me, { group: rid, epoch, sender: uc, id }, { t: 'vouch', user, sign: x.signPub, box: x.boxPub, at: 1 });
+    assert.equal((await c.sb.from('envelopes').insert({ group_id: rid, sender: uc, id, epoch, body })).error, null);
+  };
+  await lie(ub, 1);
+  await a.sync();
+  await b.say('help', 'trapped');
+  await rounds(b, a);
+  assert.equal((await a.one('SELECT message FROM checkins WHERE user_id = ?', ub))!.message, 'trapped');
+  assert.equal((await a.one('SELECT new_sign FROM peers WHERE user_id = ?', ub))!.new_sign, null, 'no false “new phone”');
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'new key');
+  await rounds(a, b);
+  assert.ok(await b.one('SELECT 1 FROM group_keys WHERE epoch = 2'), 'Ben still gets the next key');
+
+  // The same lie about someone whose keys no phone has yet, before they join.
+  const d = await phone('Dee');
+  await d.engine.ensureUser();
+  await rounds(c);
+  await lie(await d.uid(), 2);
+  await rounds(a, b);
+  const pay = decodeInvite((await a.engine.invitePayload(await a.engine.invite(g)))!)!;
+  await a.sync();
+  await d.engine.acceptPayload(pay, false);
+  await d.say('help', 'also trapped');
+  await rounds(d, a, b, d, a, b);
+  for (const p of [a, b]) assert.equal((await p.one('SELECT message FROM checkins WHERE user_id = ?', await d.uid()))?.message, 'also trapped', p.name);
+  // Ben never checked Dee himself. He can still pass a key on to her, because Ana's true word took the lie's place.
+  assert.equal((await b.one('SELECT sign_pub FROM vouches WHERE user_id = ?', await d.uid()))!.sign_pub, d.me.signPub);
+
+  // A phone that was fooled before this was fixed recovers by itself.
+  await a.db.runAsync('UPDATE peers SET new_sign = ?, new_box = ? WHERE user_id = ?', x.signPub, x.boxPub, ub);
+  await b.say('help', 'still trapped');
+  await rounds(b, a);
+  assert.equal((await a.one('SELECT message FROM checkins WHERE user_id = ?', ub))!.message, 'still trapped');
 });
 
 test('if the server adds someone to a group, no phone hands them the key', opts, async () => {

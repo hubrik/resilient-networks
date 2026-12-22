@@ -426,16 +426,25 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   // ----------------------------------------------------------- other people
+  /** Reads the groups shared with someone from the start, to pick up what was skipped. */
+  const readAgain = (user: string) => db.runAsync('UPDATE groups SET cursor = 0 WHERE id IN (SELECT group_id FROM members WHERE user_id = ?)', user);
   /** Remembers someone's keys the first time. A later change is held until the person accepts it. */
   async function pin(user: string, sign: string, box: string, verified = false) {
     const p = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT * FROM peers WHERE user_id = ?', user);
     if (!p) {
       await db.runAsync('INSERT INTO peers (user_id, sign_pub, box_pub, verified) VALUES (?, ?, ?, ?)', user, sign, box, verified ? 1 : 0);
+      // A vouch can arrive before the keys do. If it named others, read again: a true one may have come after it.
+      const wrong = await db.runAsync('DELETE FROM vouches WHERE user_id = ? AND (sign_pub != ? OR box_pub != ?)', user, sign, box);
+      if (wrong.changes) await readAgain(user);
     } else if (p.sign_pub === sign && p.box_pub === box) {
-      if (verified) await db.runAsync('UPDATE peers SET verified = 1, new_sign = NULL, new_box = NULL WHERE user_id = ?', user);
+      if (verified) await db.runAsync('UPDATE peers SET verified = 1 WHERE user_id = ?', user);
+      // The keys this phone holds are the right ones after all, so what it skipped meanwhile can be read.
+      const held = await db.runAsync('UPDATE peers SET new_sign = NULL, new_box = NULL WHERE user_id = ? AND new_sign IS NOT NULL', user);
+      if (held.changes) await readAgain(user);
     } else if (verified) {
       // Seen in person, which beats anything the server said.
       await db.runAsync('UPDATE peers SET sign_pub = ?, box_pub = ?, verified = 1, new_sign = NULL, new_box = NULL WHERE user_id = ?', sign, box, user);
+      await readAgain(user);
     } else {
       await db.runAsync('UPDATE peers SET new_sign = ?, new_box = ? WHERE user_id = ?', sign, box, user);
     }
@@ -778,9 +787,11 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       }
       case 'vouch': {
         if (!by || p.user === uid || !isKey(p.user) || !isKey(p.sign) || !isKey(p.box)) return;
-        // A member vouches with the keys they checked. Keys this phone has never seen are taken from them;
-        // different ones are held until the person accepts the change, as with any other change of keys.
-        await pin(p.user, p.sign, p.box);
+        // A member vouches with the keys they checked. Their word never changes the keys this phone holds, nor holds
+        // back the person's messages: otherwise any member could silence another by naming false keys.
+        const known = (await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT sign_pub, box_pub FROM peers WHERE user_id = ?', p.user))
+          ?? (await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT sign_pub, box_pub FROM vouches WHERE group_id = ? AND user_id = ?', g.id, p.user));
+        if (known && (known.sign_pub !== p.sign || known.box_pub !== p.box)) return;
         await vouch(g.id, p.user, p.sign, p.box, false);
         return;
       }
