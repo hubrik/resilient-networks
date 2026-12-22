@@ -145,6 +145,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
 
 export type Setup = { title: string; steps: SetupStep[]; questions?: Question[] };
 const STREET = 'One street or building';
+const SEVERAL = 'Several communities';
 export const SETUPS: Record<string, Setup | undefined> = {
   Family: { title: 'Get your family ready', steps: FAMILY, questions: [{ key: 'about.has', label: 'Who is at home?', options: ['Children', 'Pets', 'Someone who needs extra help'], many: true }] },
   'Extended family': { title: 'Get your relatives ready', steps: RELATIVES },
@@ -155,15 +156,14 @@ export const SETUPS: Record<string, Setup | undefined> = {
     { key: 'about.who', label: 'Who works here?', options: ['Staff', 'Volunteers', 'Both'] },
     { key: 'about.sites', label: 'How many sites?', options: ['One', 'Several'] },
   ] },
-  City: { title: 'Get your city ready', steps: CITY },
-  Region: { title: 'Get your region ready', steps: REGION },
-  // Started before the two were apart.
-  'City or region': { title: 'Get your city ready', steps: CITY },
+  'City or region': { title: 'Get your city ready', steps: CITY, questions: [{ key: 'about.area', label: 'What does this group cover?', options: ['One city or town', SEVERAL], later: true }] },
 };
-/** The steps that fit a group. A community group that is really one street can use the neighbourhood's. */
+const said = (rows: SetupRows, key: string, answer: string) => Array.isArray(rows[key]?.v) && (rows[key].v as string[]).includes(answer);
+/** The steps that fit a group. A community group that is really one street can use the neighbourhood's, and a region has its own. */
 export function setupOf(g: { kind: string } | null, rows: SetupRows): Setup | undefined {
   if (g?.kind === 'Community' && usesStreet(rows)) return { ...SETUPS.Neighbourhood!, questions: SETUPS.Community!.questions };
+  if (g?.kind === 'City or region' && said(rows, 'about.area', SEVERAL)) return { ...SETUPS[g.kind]!, title: 'Get your region ready', steps: REGION };
   return g ? SETUPS[g.kind] : undefined;
 }
-const usesStreet = (rows: SetupRows) => Array.isArray(rows['about.steps']?.v) && (rows['about.steps'].v as string[]).includes(STREET);
+const usesStreet = (rows: SetupRows) => said(rows, 'about.steps', STREET);
 export const AS_STREET = { 'about.steps': [STREET] };

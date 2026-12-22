@@ -77,10 +77,11 @@ test('changing who does a task keeps its tick, and works with no group key or co
 
 test('each kind has its own steps, and answers bring tasks in or take them out', () => {
   const titles = new Set<string>();
-  for (const k of KINDS.filter((x) => x.kind !== 'City or region')) titles.add(setupOf({ kind: k.kind }, {})!.steps.map((s) => s.title).join());
+  for (const k of KINDS.filter((x) => !x.hidden)) titles.add(setupOf({ kind: k.as?.kind ?? k.kind }, Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }])))!.steps.map((s) => s.title).join());
   assert.equal(titles.size, 8);
-  assert.equal(setupOf({ kind: 'City or region' }, {})!.steps, SETUPS.City!.steps, 'started before the two were apart');
-  for (const k of ['City', 'Region']) for (const s of SETUPS[k]!.steps) for (const t of s.tasks) assert.ok(!t.go || canGo(t.go, { broadcast: 1 }), `${k} ${s.id}.${t.key}: goes to a page these groups do not have`);
+  const area = (v?: string) => setupOf({ kind: 'City or region' }, v ? { 'about.area': { v: [v] } } : {})!;
+  assert.equal(area().steps, area('One city or town').steps, 'started before the two were apart');
+  for (const k of ['One city or town', 'Several communities']) for (const s of area(k).steps) for (const t of s.tasks) assert.ok(!t.go || canGo(t.go, { broadcast: 1 }), `${k} ${s.id}.${t.key}: goes to a page these groups do not have`);
   const care = SETUPS.Family!.steps.find((s) => s.id === 'care')!;
   const keys = (has?: string[]) => fitting(care, has ? { 'about.has': { v: has } } : {}).map((t) => t.key);
   assert.deepEqual(keys(), ['pickup', 'pets', 'medicine', 'keys'], 'never asked, so nothing is hidden');

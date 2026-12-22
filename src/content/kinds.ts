@@ -9,8 +9,10 @@ export type Kind = {
   confirm?: boolean;
   /** Nobody can share where they are, as in a workplace. */
   noLocation?: boolean;
-  /** From an older version. Nobody starts a new one. */
-  old?: boolean;
+  /** Saved under this kind, with these answers, so that older versions keep its privacy settings and can read its invitations. */
+  as?: { kind: string; rows: Record<string, string[]> };
+  /** Only how others are saved. Nobody picks it. */
+  hidden?: boolean;
 };
 
 export const PARTS: { part: Kind['part']; title: string; detail: string }[] = [
@@ -25,9 +27,9 @@ export const KINDS: Kind[] = [
   { kind: 'Friends', part: 'close', about: 'People who look out for each other', purpose: 'So we look out for each other.', quiet: false },
   { kind: 'Neighbourhood', part: 'live', about: 'A street, a building or co-housing', purpose: 'So neighbours can check on and help each other.', quiet: false, confirm: true },
   { kind: 'Community', part: 'live', about: 'A village, a rural area, a club or a faith group', purpose: 'So our community can prepare and recover together.', quiet: false, choice: true, confirm: true },
-  { kind: 'City', part: 'live', about: 'A town, a city or a district', purpose: 'So the whole town hears the same news, and every neighbourhood has someone to turn to.', quiet: true, confirm: true },
-  { kind: 'Region', part: 'live', about: 'Several towns and communities', purpose: 'So communities can help each other when one of them cannot cope alone.', quiet: true, confirm: true },
-  { kind: 'City or region', part: 'live', about: 'A town, a city, or several communities', purpose: '', quiet: true, old: true },
+  { kind: 'City', part: 'live', about: 'A town, a city or a district', purpose: 'So the whole town hears the same news, and every neighbourhood has someone to turn to.', quiet: true, confirm: true, as: { kind: 'City or region', rows: { 'about.area': ['One city or town'] } } },
+  { kind: 'Region', part: 'live', about: 'Several towns and communities', purpose: 'So communities can help each other when one of them cannot cope alone.', quiet: true, confirm: true, as: { kind: 'City or region', rows: { 'about.area': ['Several communities'] } } },
+  { kind: 'City or region', part: 'live', about: 'A town, a city, or several communities', purpose: '', quiet: true, confirm: true, hidden: true },
   { kind: 'Organization', part: 'work', about: 'Staff, volunteers or both', purpose: 'So we can reach everyone, and keep important work going.', quiet: true, choice: true, confirm: true, noLocation: true },
 ];
 export const kindOf = (kind: string) => KINDS.find((k) => k.kind === kind);
