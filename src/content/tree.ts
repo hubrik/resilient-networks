@@ -51,10 +51,10 @@ const q = (text: string, icon: IconName, answers: Answer[], showAlert = false): 
 const a = (title: string, icon: IconName, steps: (string | [text: string, go: Go])[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, steps: steps.map((s) => (typeof s === 'string' ? { text: s } : { text: s[0], go: s[1] })), ...extra });
 
 const CALL: Go = { label: 'Call 911', tel: '911' };
-const ALERTS: Go = { label: 'Alerts', href: '/alerts' };
-const KIT: Go = { label: 'Kit list', href: '/step/kit?now=1' };
-const PEOPLE: Go = { label: 'People', href: '/people' };
-const PLACES: Go = { label: 'Places', href: '/places' };
+const ALERTS: Go = { label: 'See alerts', href: '/alerts' };
+const KIT: Go = { label: 'Open my kit list', href: '/step/kit?now=1' };
+const PEOPLE: Go = { label: 'See my people', href: '/people' };
+const PLACES: Go = { label: 'See my places', href: '/places' };
 
 export const TREE: Record<string, Node> = {
   start: q('Is anyone hurt or in danger right now?', 'heart', [
@@ -80,7 +80,7 @@ export const TREE: Record<string, Node> = {
     'Close windows and doors. Leave the lights on.',
     ['Go by the route officials give.', ALERTS],
     ['Your people are told where you are going.', PEOPLE],
-    ['Register with Emergency Support Services when you arrive.', { label: 'Register', url: 'https://ess.gov.bc.ca/' }],
+    ['Register with Emergency Support Services when you arrive.', { label: 'Register online', url: 'https://ess.gov.bc.ca/' }],
   ], { showPlan: true }),
   ready: a('Get ready to leave', 'briefcase', [
     ['Put your kit, medication and pets in the car, facing out.', KIT],
@@ -93,13 +93,13 @@ export const TREE: Record<string, Node> = {
     'Stay inside with windows and doors closed.',
     'Run an air cleaner, or a box fan with a furnace filter.',
     'Wear an N95 mask if you go out.',
-    ['Report a new fire: 1-800-663-5555, or *5555 on a cell.', { label: 'Call', tel: '18006635555' }],
+    ['Report a new fire: 1-800-663-5555, or *5555 on a cell.', { label: 'Report a fire', tel: '18006635555' }],
   ]),
   check: a('Find out your status', 'search', [
     ['Check the latest alert saved on this phone.', ALERTS],
     'Tune your radio to local news.',
     ['Ask a neighbour who has signal.', PEOPLE],
-    ['If in doubt, get ready to leave now.', { label: 'Get ready', to: 'ready' }],
+    ['If in doubt, get ready to leave now.', { label: 'Get ready to leave', to: 'ready' }],
   ], { links: [{ label: "I've been ordered out", icon: 'exit', to: 'order' }] }),
   flood: q('Is water rising near you?', 'water', [
     { label: 'Yes', icon: 'alert', to: 'floodGo', urgent: true },
@@ -138,7 +138,7 @@ export const TREE: Record<string, Node> = {
     'Expect aftershocks. Stay away from slopes.',
   ], { showPlan: true }),
   quakeStay: a('Check and stay alert', 'eye', [
-    ['Check everyone for injuries.', { label: 'First aid', to: 'aid' }],
+    ['Check everyone for injuries.', { label: 'First aid steps', to: 'aid' }],
     'Put on shoes. There may be broken glass.',
     'Expect aftershocks.',
     ['Text instead of calling to keep lines free.', PEOPLE],

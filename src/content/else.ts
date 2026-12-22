@@ -60,11 +60,11 @@ export const ELSE_SOURCES = {
 } as const;
 export type ElseSourceId = keyof typeof ELSE_SOURCES;
 
-const ALERTS: Go = { label: 'Alerts', href: '/alerts' };
-const PLAN: Go = { label: 'Plan', href: '/step/plan?now=1' };
-const PEOPLE: Go = { label: 'People', href: '/people' };
-const PLACES: Go = { label: 'Places', href: '/places' };
-const RECORDS: Go = { label: 'Damage record', href: '/recover?part=record' };
+const ALERTS: Go = { label: 'See alerts', href: '/alerts' };
+const PLAN: Go = { label: 'Open my plan', href: '/step/plan?now=1' };
+const PEOPLE: Go = { label: 'See my people', href: '/people' };
+const PLACES: Go = { label: 'See my places', href: '/places' };
+const RECORDS: Go = { label: 'Open my damage record', href: '/recover?part=record' };
 
 export const ELSE: Record<string, Node> = {
   else: q('What is the problem?', 'help-buoy', [
@@ -96,7 +96,7 @@ export const ELSE: Record<string, Node> = {
     ['Check the latest alert and your radio.', ALERTS],
     ['Follow your household plan.', PLAN],
     ['Ask a neighbour what they know.', PEOPLE],
-    ['Search the guides on this phone.', { label: 'Ask', href: '/ask' }],
+    ['Search the guides on this phone.', { label: 'Ask the assistant', href: '/ask' }],
   ], { links: [{ label: 'Start again', icon: 'refresh', to: 'start' }] }),
 
   // Outages.
@@ -160,7 +160,7 @@ export const ELSE: Record<string, Node> = {
     'Bring in loose things from outside only if it is safe.',
     'Outside? Keep away from trees, and watch for things blowing or falling.',
     'Driving? Slow down, hold the wheel with both hands, and keep back from tall trucks.',
-    ['A power line is down? Stay 10 metres back.', { label: 'Power line down', to: 'lines' }],
+    ['A power line is down? Stay 10 metres back.', { label: 'What to do near a power line', to: 'lines' }],
   ]),
   winter: q('Where are you?', 'snow', [
     { label: 'At home, with heat', icon: 'home', to: 'winterHome' },
@@ -328,8 +328,8 @@ export const ELSE: Record<string, Node> = {
     'Move away as fast as you can. If it is in the building, get out.',
     'Do not touch it or walk through it.',
     ['Call 911 once you are clear.', CALL],
-    ['On your skin or clothes?', { label: 'Rinse it off', to: 'burnChem' }],
-    ['Told to stay inside?', { label: 'Seal up', to: 'shelter' }],
+    ['On your skin or clothes?', { label: 'How to rinse it off', to: 'burnChem' }],
+    ['Told to stay inside?', { label: 'How to seal up', to: 'shelter' }],
     'Do not go back until officials say it is safe.',
   ], { links: [{ label: 'Someone breathed it in', icon: 'cloud', to: 'fumes' }] }),
   tsunami: a('Go to high ground now', 'trending-up', ['tsunami', 'rcTsunami'], [

@@ -70,10 +70,10 @@ through a tool that summarizes pages. Check the wording against the originals.
 `other`
 
 1. If anyone is in danger, call 911. **[Call 911]**
-2. Check the latest alert and your radio. **[Alerts]**
-3. Follow your household plan. **[Plan]**
-4. Ask a neighbour what they know. **[People]**
-5. Search the guides on this phone. **[Ask]**
+2. Check the latest alert and your radio. **[See alerts]**
+3. Follow your household plan. **[Open my plan]**
+4. Ask a neighbour what they know. **[See my people]**
+5. Search the guides on this phone. **[Ask the assistant]**
 
 Then: Start again → Is anyone hurt or in danger right now?
 
@@ -88,7 +88,7 @@ Sources: [Government of Canada, Make an emergency plan](https://www.canada.ca/en
 3. Turn off heaters, the stove and electronics. Leave one light on, so you know when power is back.
 4. Keep the fridge and freezer closed.
 5. Never run a generator, barbecue or camp stove indoors. Keep a generator 6 metres from any building.
-6. Check on neighbours who live alone. **[People]**
+6. Check on neighbours who live alone. **[See my people]**
 
 Then: It is getting cold inside → Keep the warmth in; Is my food still safe? → Check your food
 
@@ -98,12 +98,12 @@ Sources: [Government of Canada, Power outages](https://www.canada.ca/en/services
 
 `nonet`
 
-1. This app works with no internet. Your plan, guides and contacts are on this phone. **[Plan]**
+1. This app works with no internet. Your plan, guides and contacts are on this phone. **[Open my plan]**
 2. Text instead of calling. A text can get through when a call cannot. The app sends your messages when a connection returns.
 3. Turn on a battery or crank radio for official news.
 4. Save your battery: dim the screen and close other apps.
-5. Go to your meeting place if you planned to. **[Places]**
-6. Check on the neighbours on your list. **[People]**
+5. Go to your meeting place if you planned to. **[See my places]**
+6. Check on the neighbours on your list. **[See my people]**
 
 Then: I need 911 and cannot get through → Keep trying for help; I cannot reach my people → Find your people
 
@@ -161,7 +161,7 @@ Sources: [Government of Canada, Tornadoes](https://www.canada.ca/en/services/pol
 2. Bring in loose things from outside only if it is safe.
 3. Outside? Keep away from trees, and watch for things blowing or falling.
 4. Driving? Slow down, hold the wheel with both hands, and keep back from tall trucks.
-5. A power line is down? Stay 10 metres back. **[Power line down]**
+5. A power line is down? Stay 10 metres back. **[What to do near a power line]**
 
 Sources: [US National Weather Service, High wind safety](https://www.weather.gov/safety/wind-hazards); [PreparedBC, Get prepared for storms and severe weather](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/know-your-hazards/severe-weather/storms); [Environment Canada, Be prepared for summer weather](https://www.canada.ca/en/environment-climate-change/services/seasonal-weather-hazards/publications/severe-summer.html)
 
@@ -182,7 +182,7 @@ Sources: [US National Weather Service, High wind safety](https://www.weather.gov
 3. Pipes might freeze? Let a tap trickle.
 4. Going out? Dress for the wind, take someone with you, and come in if your fingers or toes go numb.
 5. Shovel slowly and take breaks.
-6. Check on neighbours if it is safe to go. **[People]**
+6. Check on neighbours if it is safe to go. **[See my people]**
 
 Then: Someone is very cold → Are they awake and moving well enough to talk and drink?
 
@@ -197,7 +197,7 @@ Sources: [Government of Canada, Winter storms](https://www.canada.ca/en/services
 3. Wear loose, warm layers, a hat and mitts. Use blankets. Have warm food and drinks if you can.
 4. Never heat with an oven, barbecue, camp stove or outdoor heater. The fumes can kill.
 5. Let a tap trickle so pipes do not freeze.
-6. Too cold to stay, or fingers and toes going numb? Go somewhere heated. **[Places]**
+6. Too cold to stay, or fingers and toes going numb? Go somewhere heated. **[See my places]**
 
 Then: Someone is very cold → Are they awake and moving well enough to talk and drink?
 
@@ -225,8 +225,8 @@ Sources: [CAA, Winter driving](https://www.caa.ca/app/uploads/2021/02/winterdriv
 1. Stay in the coolest room. Use air conditioning if you have it. A fan alone may not be enough.
 2. Keep windows and curtains closed in the day. Open up in the evening when it is cooler, if the air is not smoky.
 3. Drink water often. Take cool showers or baths, or wear a wet shirt.
-4. Over 31 °C inside is dangerous. Go somewhere cooler, such as a library or a friend with air conditioning. **[Places]**
-5. Check on people who are older, ill or alone, several times a day. **[People]**
+4. Over 31 °C inside is dangerous. Go somewhere cooler, such as a library or a friend with air conditioning. **[See my places]**
+5. Check on people who are older, ill or alone, several times a day. **[See my people]**
 6. Never leave a child or pet in a parked vehicle.
 
 Then: Someone feels ill from the heat → Are they confused, acting oddly or passing out?
@@ -257,7 +257,7 @@ Sources: [PreparedBC, Extreme heat guide](https://www2.gov.bc.ca/assets/gov/publ
 2. Water near outlets, wires or the electrical panel? Stay out of it, and call your power company.
 3. Cannot turn it off? Call your town or water provider.
 4. Renting? Tell your landlord. If you own it, call a plumber.
-5. Take photos of the damage before you clean up, and call your insurer. **[Damage record]**
+5. Take photos of the damage before you clean up, and call your insurer. **[Open my damage record]**
 
 Sources: [City of Toronto, Pipe leak or burst](https://www.toronto.ca/services-payments/water-environment/water-sewer-related-emergency/pipe-leak-or-burst/); [City of Greater Sudbury, Safety during a sewer backup](https://www.greatersudbury.ca/live/water-wastewater-treatment-compliance/wastewater/sewer-backups/sewer-backups-accordion/safety-during-a-sewer-backup/)
 
@@ -284,7 +284,7 @@ Sources: [City of Toronto, Prevent or thaw frozen pipes](https://www.toronto.ca/
 2. Keep everyone out. It can make you sick. Wear gloves, boots and a mask if you must go in.
 3. Water near outlets, wires or the furnace? Stay out, and call your power or gas company.
 4. Call your town, or your landlord if you rent. You may need a plumber.
-5. Take photos of the damage, and call your insurer. **[Damage record]**
+5. Take photos of the damage, and call your insurer. **[Open my damage record]**
 
 Sources: [City of Greater Sudbury, Safety during a sewer backup](https://www.greatersudbury.ca/live/water-wastewater-treatment-compliance/wastewater/sewer-backups/sewer-backups-accordion/safety-during-a-sewer-backup/); [City of Calgary, What are sewage backups?](https://www.calgary.ca/water/wastewater/sewage-backup.html)
 
@@ -369,10 +369,10 @@ Sources: [CAA, Stranded driver tips](https://www.caasco.com/-/media/caasco/advoc
 
 1. Never cross a flooded road.
 2. Water rising around your vehicle? Leave it, and go to higher ground.
-3. Check official road reports and the radio for another way. **[Alerts]**
+3. Check official road reports and the radio for another way. **[See alerts]**
 4. Keep emergency routes clear for responders.
 5. Snow slide ahead, and you cannot turn around? Stay in with your seatbelt on, and call 911. **[Call 911]**
-6. Text someone where you are and which way you are going. **[People]**
+6. Text someone where you are and which way you are going. **[See my people]**
 
 Sources: [Government of BC, In case of emergency while driving](https://www2.gov.bc.ca/gov/content/transportation/driving-and-cycling/traveller-information/in-case-of-emergency); [PreparedBC, Flood preparedness guide](https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/preparedbc_flood_preparedness_guide_fillable.pdf)
 
@@ -380,10 +380,10 @@ Sources: [Government of BC, In case of emergency while driving](https://www2.gov
 
 `reach`
 
-1. See who has checked in. **[People]**
+1. See who has checked in. **[See my people]**
 2. Text instead of calling. If you call, keep it short.
 3. Ask one person who lives far away to pass messages between you.
-4. Go to the meeting place in your plan, if it is safe. **[Places]**
+4. Go to the meeting place in your plan, if it is safe. **[See my places]**
 
 Then: I think someone is missing → Report it now
 
@@ -407,9 +407,9 @@ Sources: [Government of Canada, Telecommunications in an emergency](https://ised
 1. Stop what you are doing and read all of it.
 2. Check if you are in the area it names.
 3. If you are, do what it says right away.
-4. Check it with your local government or the radio. **[Alerts]**
+4. Check it with your local government or the radio. **[See alerts]**
 5. Told to boil water? **[Make water safe]**
-6. Make sure your neighbours know. **[People]**
+6. Make sure your neighbours know. **[See my people]**
 
 Sources: [Government of BC, How emergency alerts work](https://www2.gov.bc.ca/gov/content/safety/public-safety/emergency-alerts/how-alerts-work); [Government of Quebec, What to do when you get an alert](https://alerte.gouv.qc.ca/en/a-propos/que-faire)
 
@@ -444,8 +444,8 @@ Sources: [Government of Canada, Hazardous material releases](https://www.canada.
 1. Move away as fast as you can. If it is in the building, get out.
 2. Do not touch it or walk through it.
 3. Call 911 once you are clear. **[Call 911]**
-4. On your skin or clothes? **[Rinse it off]**
-5. Told to stay inside? **[Seal up]**
+4. On your skin or clothes? **[How to rinse it off]**
+5. Told to stay inside? **[How to seal up]**
 6. Do not go back until officials say it is safe.
 
 Then: Someone breathed it in → Get to fresh air
@@ -482,7 +482,7 @@ Sources: [PreparedBC, Earthquake and tsunami guide](https://www2.gov.bc.ca/asset
 2. Go to a neighbour or your vehicle, and call 911. **[Call 911]**
 3. Do not look around or face anyone yourself.
 4. When police say you can go in, do not touch or move anything.
-5. List what is missing or broken, and take photos. Get the police file number and call your insurer. **[Damage record]**
+5. List what is missing or broken, and take photos. Get the police file number and call your insurer. **[Open my damage record]**
 
 Then: They are in here with me → Run, hide, or fight
 
@@ -549,7 +549,7 @@ Sources: [Government of Canada, Respiratory infectious diseases: reduce your ris
 
 1. Put your feet flat on the ground. Take 10 slow breaths, and count each one.
 2. Drink some water. Eat and rest when you can.
-3. Be with someone, or text them. **[People]**
+3. Be with someone, or text them. **[See my people]**
 4. Pick one small thing to do next. Leave the rest for later.
 5. Children with you? Hold them, tell them what is happening in simple words, and what you will do next.
 6. Too much to carry? Call or text 9-8-8, day or night. **[Call 9-8-8]**

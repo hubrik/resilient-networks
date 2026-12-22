@@ -5,7 +5,7 @@ import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step } from '../components/EmergencyKit';
+import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step, Steps } from '../components/EmergencyKit';
 import { close as leave } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
@@ -151,11 +151,11 @@ export default function Emergency() {
         <>
           <Head icon={node.icon} calm={CALM.action} text={node.title} note={node.note} />
           {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => call('911')} style={{ minHeight: 72, borderRadius: 20 }} />}
-          <Panel>
+          <Steps>
             {node.steps.map((s, i) => (
-              <Step key={s.text} first={!i} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
+              <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
             ))}
-          </Panel>
+          </Steps>
           {node.showPlan && (
             <Panel title="Your plan">
               <Fact first icon="location" label="Meet at" value={plan.meet} />

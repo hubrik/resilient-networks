@@ -7,6 +7,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { IconName } from '../content/tree';
 import { AlwaysDark, useTheme } from '../lib/theme';
+import { TaskLink, Tick } from './Task';
+import { Card } from './ui';
 
 /** Wide enough to read, narrow enough that a tablet does not stretch the buttons. */
 const WIDTH = 600;
@@ -121,45 +123,39 @@ export function Pick({ icon, label, urgent, onPress }: { icon: IconName; label: 
   );
 }
 
+function Title({ text }: { text: string }) {
+  const t = useTheme();
+  return <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700', color: t.ink }}>{text}</Text>;
+}
+
 /** Rows that belong together, with a thin line between them. */
 export function Panel({ title, children }: { title?: string; children: ReactNode }) {
   const t = useTheme();
   return (
     <View style={{ gap: 8 }}>
-      {!!title && <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700', color: t.ink }}>{title}</Text>}
+      {!!title && <Title text={title} />}
       <View style={[styles.panel, { backgroundColor: t.bg, borderColor: t.line }]}>{children}</View>
     </View>
   );
 }
 
-/** A step to tick off. `go` opens what the step mentions. It is its own button, so opening it never ticks the step. */
-export function Step({ label, checked, first, go, onToggle }: { label: string; checked: boolean; first?: boolean; go?: { label: string; web?: boolean; onPress: () => void }; onToggle: () => void }) {
-  const t = useTheme();
+/** Things to do, each on its own card, like the tasks in group setup. */
+export function Steps({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderColor: t.line }}>
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="checkbox"
-        accessibilityLabel={label}
-        accessibilityState={{ checked }}
-        style={({ pressed }) => [styles.row, { flex: 1, minHeight: 64, opacity: pressed ? 0.6 : 1 }]}
-      >
-        <View style={[styles.tick, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
-          {checked && <Ionicons name="checkmark" size={20} color="#ffffff" />}
-        </View>
-        <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500', color: checked ? t.mute : t.ink }}>{label}</Text>
-      </Pressable>
-      {go && (
-        <Pressable
-          onPress={go.onPress}
-          accessibilityRole={go.web ? 'link' : 'button'}
-          accessibilityLabel={`${go.label}. ${label}`}
-          style={({ pressed }) => [styles.go, { borderColor: t.lakeText, backgroundColor: t.card, opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, fontWeight: '700', color: t.lakeText }}>{go.label}</Text>
-        </Pressable>
-      )}
+    <View style={{ gap: 12 }}>
+      {!!title && <Title text={title} />}
+      {children}
     </View>
+  );
+}
+
+/** One thing to do. `go` opens what it mentions, and stays there once the step is ticked. */
+export function Step({ label, checked, go, onToggle }: { label: string; checked: boolean; go?: { label: string; web?: boolean; onPress: () => void }; onToggle: () => void }) {
+  return (
+    <Card style={{ gap: 0, paddingVertical: go ? 8 : 10 }}>
+      <Tick big label={label} checked={checked} onToggle={onToggle} />
+      {go && <TaskLink big label={go.label} web={go.web} spoken={`${go.label}. ${label}`} onPress={go.onPress} />}
+    </Card>
   );
 }
 
@@ -219,6 +215,4 @@ const styles = StyleSheet.create({
   pick: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14 },
   panel: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
-  go: { minHeight: 44, justifyContent: 'center', borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, marginRight: 14, marginVertical: 10 },
-  tick: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

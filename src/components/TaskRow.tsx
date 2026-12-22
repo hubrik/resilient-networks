@@ -9,6 +9,7 @@ import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import type { useWork } from '../lib/todo';
 import { DateField } from './DateField';
+import { TaskLink, Tick } from './Task';
 import { Button, Card, Chip, Field, LinkButton, P } from './ui';
 
 type Work = ReturnType<typeof useWork>;
@@ -60,19 +61,9 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
     <Card style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: children ? 'flex-start' : 'center', gap: 8 }}>
         {children ? <View style={{ flex: 1 }}>{children}</View> : (
-          <Pressable
-            onPress={tick} disabled={!canTick}
-            accessibilityRole="checkbox" accessibilityState={{ checked: over, disabled: !canTick }} accessibilityLabel={status ? `${label}. ${status}` : label}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
-          >
-            <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: s.done ? t.safe : t.mute, backgroundColor: s.done ? t.safe : 'transparent' }}>
-              {s.done && <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text>}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, color: over ? t.mute : t.ink }}>{label}</Text>
-              {!!status && <P mute size={13}>{status}</P>}
-            </View>
-          </Pressable>
+          <Tick label={label} checked={s.done} faded={over} disabled={!canTick} spoken={status ? `${label}. ${status}` : label} onToggle={tick}>
+            {!!status && <P mute size={13}>{status}</P>}
+          </Tick>
         )}
         {hasMore && (
           <Pressable
@@ -84,13 +75,7 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
         )}
       </View>
       {children && !!status && <P mute size={13}>{status}</P>}
-      {go && !over && (
-        <Pressable onPress={() => router.push(go.href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: 40, opacity: pressed ? 0.6 : 1 })}>
-          {go.icon && <Ionicons name={go.icon} size={18} color={t.lakeText} />}
-          <Text style={{ color: t.lakeText, fontWeight: '700', fontSize: 16 }}>{go.label}</Text>
-          <Ionicons name="chevron-forward" size={18} color={t.lakeText} />
-        </Pressable>
-      )}
+      {go && !over && <TaskLink label={go.label} icon={go.icon} onPress={() => router.push(go.href)} />}
       {open && (
         <View style={{ gap: 12, borderTopWidth: 1, borderColor: t.line, paddingTop: 12 }}>
           {!!help.info && <P size={15}>{help.info}</P>}
