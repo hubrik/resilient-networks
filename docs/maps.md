@@ -10,6 +10,8 @@
 
 A public bucket `maps` in the project's Supabase storage (in Canada). `maps/index.json` lists the areas; phones download the area's file and fonts once, on Wi-Fi if they can (`src/lib/maps.ts`). Downloads say nothing about the person: every phone fetches the same files. The phone saves which maps it has, not where they are: iOS gives the app a new folder path with each install or update, so `getMapPacks` works the path out every time.
 
+Letters come in files of 256. If one is missing, MapLibre draws no names at all in that tile, so the app fills the gaps with blank files and only the unknown letters are left out. Add ranges to `scripts/make-map.sh` to have them drawn.
+
 To make or update an area's map, run `sh scripts/make-map.sh` on a computer with internet access (see the top of the script). It cuts the area out of the Protomaps daily OpenStreetMap build, fetches the fonts, uploads them, and updates `index.json` last, so phones only see a map once all of it is there. The Kootenays to zoom 14 is expected to be a few hundred MB at most; check the size the script prints.
 
 ## Licences

@@ -2,7 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { setSetting, useQuery } from '../db';
-import type { MapManifest } from '../lib/core/mapstyle.ts';
+import { hasUpdate, type MapManifest } from '../lib/core/mapstyle.ts';
 import { downloadMap, getMapPacks, listMaps, mapsConfigured, megabytes, removeMap } from '../lib/maps';
 import { close, Confirm } from './Page';
 import { Button, Card, P, useOnline } from './ui';
@@ -29,7 +29,7 @@ export function MapFiles() {
       {!online && <P mute size={14}>Connect to the internet to download or update a map.</P>}
       {online && !offer && <P mute size={14}>{mapsConfigured() ? 'Looking for maps…' : 'Maps are not set up for this version of the app.'}</P>}
       {offer?.maps
-        .filter((m) => packs.find((p) => p.id === m.id)?.file !== m.file)
+        .filter((m) => packs.every((p) => p.id !== m.id || hasUpdate(p, offer, m)))
         .map((m) => (
           <Button
             key={m.id}

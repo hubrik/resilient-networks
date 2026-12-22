@@ -1,7 +1,7 @@
 // The offline map's style (src/lib/core/mapstyle.ts).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { locatePacks, mapStyle, packFiles, readManifest } from '../src/lib/core/mapstyle.ts';
+import { BLANK_LETTERS, BLANK_SIZE, blanksFor, hasUpdate, locatePacks, mapStyle, packFiles, readManifest } from '../src/lib/core/mapstyle.ts';
 
 const manifest = {
   v: 1,
@@ -32,6 +32,28 @@ test('a map is still found after the phone moves the app to a new folder', () =>
   const style = mapStyle(pack, []);
   assert.equal(style.glyphs, 'file:///Application/NEW/Documents/maps/ca-bc-rdck/fonts/{fontstack}/{range}.pbf');
   assert.equal(style.sources.protomaps.url, 'pmtiles://file:///Application/NEW/Documents/maps/ca-bc-rdck/ca-bc-rdck-20261221.pmtiles');
+});
+
+test('every file of letters the map can ask for is there, blank if need be', () => {
+  const have = ['0-255.pbf', '256-511.pbf', '8192-8447.pbf'];
+  const blanks = blanksFor(have);
+  assert.equal(new Set([...have, ...blanks]).size, 256);
+  assert.ok(!blanks.some((f) => have.includes(f)));
+  // ʔ, a combining mark, syllabics, and both halves of an emoji.
+  for (const c of 'ʔ\u0313ᓇ🏠'.split('')) {
+    const from = c.charCodeAt(0) & ~255;
+    assert.ok(blanks.includes(`${from}-${from + 255}.pbf`), c);
+  }
+  // A later download must see that these hold no letters.
+  assert.ok(BLANK_LETTERS.length < BLANK_SIZE);
+});
+
+test('new letters are offered for a map that is already on the phone', () => {
+  const m = readManifest(manifest)!;
+  const mine = { ...m.maps[0], fonts: m.fonts, ranges: m.ranges };
+  assert.equal(hasUpdate(mine, m, m.maps[0]), false);
+  assert.equal(hasUpdate(mine, { ...m, ranges: [...m.ranges, '512-767'] }, m.maps[0]), true);
+  assert.equal(hasUpdate(mine, m, { ...m.maps[0], file: 'ca-bc-rdck-20261222.pmtiles' }), true);
 });
 
 test('a broken or tampered list of maps is refused', () => {

@@ -68,6 +68,29 @@ export function mapStyle(pack: MapPack, places: MapPlace[], dark = false) {
   };
 }
 
+/** All the ranges of letters the map library can ask for: 0-255, 256-511, up to 65280-65535. */
+const ALL_RANGES = Array.from({ length: 256 }, (_, i) => `${i * 256}-${i * 256 + 255}`);
+
+/**
+ * A file of letters with no letters in it. When one file of letters is
+ * missing, the map library draws no names at all in that part of the map, so
+ * one name in another script (or an emoji) hides its neighbours. With a blank
+ * file there, only the letters nobody has are left out.
+ */
+export const BLANK_LETTERS = new Uint8Array([10, 0]);
+/** Files smaller than this hold no letters: ours, or the ones the font's makers publish. */
+export const BLANK_SIZE = 100;
+
+/** The files of letters to fill with blanks, for a font that has these files already. */
+export const blanksFor = (have: Iterable<string>) => {
+  const names = new Set(have);
+  return ALL_RANGES.map((r) => `${r}.pbf`).filter((f) => !names.has(f));
+};
+
+/** Whether the server has a newer map than this one, or letters this one lacks. */
+export const hasUpdate = (mine: SavedPack, offer: MapManifest, m: MapManifest['maps'][number]) =>
+  mine.file !== m.file || offer.fonts.some((f) => !mine.fonts.includes(f)) || offer.ranges.some((r) => !mine.ranges.includes(r));
+
 /** Every file a map needs, as paths under its folder. */
 export const packFiles = (pack: Pick<MapPack, 'file' | 'fonts' | 'ranges'>) => [
   pack.file,
