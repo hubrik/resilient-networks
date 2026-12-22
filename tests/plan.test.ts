@@ -67,7 +67,7 @@ test('reminders: only future ones, one per late person, and no names on the lock
       { user: 'ben', due: NOW + HOUR, done: 0, at: NOW, safeAt: null }, { user: 'ben', due: NOW + HOUR, done: 0, at: NOW, safeAt: null },
       { user: 'cy', due: NOW + HOUR, done: 1, at: NOW, safeAt: null }, { user: 'dee', due: NOW + HOUR, done: 0, at: NOW - 5, safeAt: NOW },
     ],
-    kit: [{ id: 'k', what: 'Water', expires: NOW + 30 * 24 * HOUR }, { id: 'old', what: 'Beans', expires: NOW }], meetings: [],
+    kit: [{ id: 'k', what: 'Water', expires: NOW + 30 * 24 * HOUR }, { id: 'old', what: 'Beans', expires: NOW }], meetings: [], tasks: [],
   });
   assert.deepEqual(r.filter((x) => x.id.startsWith('late')).map((x) => x.id), ['late-ben']);
   assert.ok(!r.some((x) => /\b(ben|cy|dee)\b/.test(x.title + x.body)));

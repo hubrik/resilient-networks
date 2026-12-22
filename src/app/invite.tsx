@@ -8,6 +8,7 @@ import { MyName, useMyName } from '../components/MyName';
 import { Page, Row, Toggle } from '../components/Page';
 import { Qr } from '../components/Qr';
 import { Button, Card, Chip, H, P } from '../components/ui';
+import { kindOf } from '../content/kinds';
 import { getGroup, getInvites, getPeople, useQuery } from '../db';
 import { linkFor } from '../lib/invites';
 import { printPoster } from '../lib/print';
@@ -23,11 +24,12 @@ export default function Invite() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] });
   const invites = useQuery((d) => getInvites(d, id), []);
   const people = useQuery(getPeople, []).filter((p) => p.phone && !p.no_phone && p.circle !== 'resources');
-  const [approval, setApproval] = useState(false);
+  const [asks, setApproval] = useState<boolean | null>(null);
   const [to, setTo] = useState<string[]>([]);
   const [show, setShow] = useState<{ link: string; code: string | null } | null>(null);
   const [note, setNote] = useState('');
   if (!group || !engine) return null;
+  const approval = asks ?? !!kindOf(group.kind)?.confirm;
 
   const make = async (o: { inPerson?: boolean; code?: boolean; days?: number }) => {
     const inv = await engine.invite(id, { ...o, approval });

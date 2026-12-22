@@ -6,7 +6,7 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 
 | Cannot read | Can see |
 | --- | --- |
-| Check-in text and status, names people chose, household plan and kit, roll calls, who is helping whom, paper members, locations, timed check-ins, and shared lists (skills, needs, pantry, meetings, buddies, practice drills, organizer messages, readiness, what was learned) | Which account is in which group, and who is an organizer |
+| Check-in text and status, names people chose, household plan and kit, roll calls, who is helping whom, paper members, locations, timed check-ins, and shared lists (skills, needs, pantry, meetings with who is coming and what was decided, buddies, practice drills, organizer messages and the answers to them, readiness, what was learned, a group's setup steps and to-do list, with who is doing what) | Which account is in which group, and who is an organizer |
 | Group name and purpose, unless a short code or poster is made (then it stores the group's name as the label) | Group kind and size, when messages are sent and how big they are |
 | Private keys, the 12 words, invitation secrets in QR codes and links | Email address, if one is added; notification tokens; IP addresses, as with any server |
 
@@ -23,7 +23,10 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 - **On the phone.** SQLCipher, with a random key in secure storage. **Expo Go cannot encrypt**; the privacy screen says so there. Photos of documents, belongings and damage are stored inside it; damage photos added by older versions are ordinary files in the app's private folder. Android backup is off.
 - **Location.** Off for every group until turned on, roughly (two decimals, about a kilometre) or exactly; rounding happens before encryption. Sent only while Emergency or a timed check-in is open. Closing it, or turning the switch off, replaces the stored location with an empty one. Phones and the server delete locations after three days.
 - **Timed check-ins.** The deadline is an encrypted message, and each recipient's phone keeps the time itself. Phones send back an encrypted receipt, so the person can see who would be told. The server never learns that there is a deadline.
-- **Shared lists.** Every phone checks who may change what: people edit their own entries, organizers set meetings and may take an entry down but not reword it, and anyone may edit the pantry. A modified app cannot get around this on other people's phones.
+- **Shared lists.** Every phone checks who may change what: people edit their own entries, organizers set meetings, setup steps and the to-do list, and may take an entry down but not reword it, and anyone may edit the pantry. Members answer a task ("I'll do this", "This is done") in their own name. Every member can read what organizers write in setup, so its tasks never ask for the names of people who need help. A modified app cannot get around this on other people's phones.
+- **Groups where only organizers see members.** The default for an organization, a city or a region, and a choice for a community. It is set before the first invitation and cannot change after it. The invitation carries it, so someone sees who will see them before they join, even offline. Versions from before this cannot read such an invitation, and need the short code or an update. Organizations have no location sharing.
+- **Handing over.** An organizer can step down and stay as a member. The server does it only for the person asking, and refuses the last organizer, even when two ask at once. Their invitations stop working. It keeps the number of the last message they wrote as an organizer: phones accept their organizer entries up to that number and refuse later ones, so nothing is lost for a phone that was offline. Their phone sends everything it has before it asks. In a group where only organizers see members, their phone then forgets the members and what they sent.
+- **When an organizer is gone.** Meetings, places, tasks, news and setup belong to the group. One remaining organizer's phone sends them again in its own name, so people who join later can read them. The record of what organizers did is never taken over.
 - **Messages from organizers.** Only organizers can write them, and every phone labels them "From an organizer. Not an official alert."
 - **Group readiness.** Off until someone turns it on. Each person's share, to the nearest 10%, goes encrypted to the group's phones. The app shows only the average of three or more people, but a modified app could read one person's number.
 - **Online assistant.** Off until someone turns it on, and only in builds where it is set up. Questions go in readable form to our server and to Anthropic, without the account id. We keep only a daily count for each account. Danger and questions about current orders are answered on the phone and never sent. An answer that cites none of the app's guides, or that claims to know about an order, is thrown away.
@@ -50,6 +53,8 @@ To be reviewed at each phase.
 
 ## Known limits
 
+- **Stepping down in a group where only organizers see members** hides what that organizer wrote from the server's answers to members. A phone that was offline gets it once another organizer's phone has sent it again.
+- **A phone that already has something keeps it.** Stepping down does not take back what the person could see until then.
 - **Metadata.** The server knows group membership and timing.
 - **A timed check-in is only as good as its delivery.** A phone that has not opened the app since it was started will not raise the alarm, which is why the screen lists whose phones have it.
 - **Alerts are not signed by us.** The plan proposed a server that signs them. Going straight to the agencies avoids running one and trusting it, but relies on HTTPS and on their feeds keeping the same format. If a feed changes, the app says it could not check.

@@ -8,6 +8,7 @@ import { useMyName } from '../components/MyName';
 import { Page, Toggle } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, Card, H, P } from '../components/ui';
+import { kindOf } from '../content/kinds';
 import { getConnections, getGroups, getSetting, setGroupShare, setSetting, useQuery } from '../db';
 import { LocationShare } from '../components/LocationShare';
 import { bluetoothPossible, enableBluetooth } from '../lib/bluetooth';
@@ -46,7 +47,7 @@ function Body() {
             <P mute size={13}>{g.broadcast ? 'Seen by organizers' : 'Seen by every member'}</P>
           </Pressable>
           <Toggle label="My check-ins" value={!!g.share_status} onChange={(v) => setGroupShare(db, g.id, 'share_status', v)} />
-          {engine && !g.broadcast && <LocationShare id={g.id} level={g.share_location} />}
+          {engine && !g.broadcast && !kindOf(g.kind)?.noLocation && <LocationShare id={g.id} level={g.share_location} />}
           {!!g.household && engine && <Toggle label="My household plan and kit list" value onChange={() => engine.setHousehold(g.id, false)} />}
         </Card>
       ))}
