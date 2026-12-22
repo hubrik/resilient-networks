@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Links } from '../components/List';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Screen } from '../components/Screen';
 import { Button, Field } from '../components/ui';
 import { getSetting, useQuery } from '../db';
@@ -38,8 +38,8 @@ function AskBox() {
     router.push(v ? `/ask?q=${encodeURIComponent(v)}` : '/ask');
   };
   return (
-    <View style={{ gap: 10 }}>
-      <Field label="Ask a question" value={q} onChangeText={setQ} onSubmitEditing={ask} returnKeyType="send" placeholder="e.g. What goes in my kit?" />
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+      <View style={{ flex: 1 }}><Field label="Ask a question" value={q} onChangeText={setQ} onSubmitEditing={ask} returnKeyType="send" placeholder="What goes in my kit?" /></View>
       <Button label="Ask" color={t.fire} onPress={ask} />
     </View>
   );

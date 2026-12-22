@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Page } from '../components/Page';
 import { Qr, Scanner } from '../components/Qr';
 import { Button, P } from '../components/ui';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { getSetting, useQuery } from '../db';
 import { bluetoothPossible, useLastSwap } from '../lib/bluetooth';
 import { decodeCarried, encodeCarried } from '../lib/core/engine.ts';

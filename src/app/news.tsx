@@ -6,7 +6,7 @@ import { Entry, useBoard } from '../components/Board';
 import { LockGate } from '../components/LockGate';
 import { Notices } from '../components/Notices';
 import { Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { ORGANIZE } from '../content/organize';
 import { getGroup, useQuery } from '../db';

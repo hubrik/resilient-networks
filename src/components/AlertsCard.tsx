@@ -7,7 +7,7 @@ import { useAlerts } from '../lib/alerts';
 import { enqueue } from '../lib/outbox';
 import { useTheme } from '../lib/theme';
 import { Links } from './List';
-import { when } from './PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, P } from './ui';
 
 export function AlertsCard() {

@@ -3,7 +3,8 @@
 **Status (2026-12-21):** built, not yet tried on a phone or with a real map file.
 
 - **Places** (`src/app/places.tsx`): meeting places, shelters, water, routes and hazards, with distance, direction and a compass arrow from GPS alone. Personal, or shared with a group by its organizers (item kind `place`).
-- **Map** (`src/app/map.tsx`): MapLibre draws a downloaded map of the area with the places on top. The style is built on the phone (`src/lib/core/mapstyle.ts`, Protomaps basemap layers) and reads only files on the phone: one `.pmtiles` file for the area, and the letters for labels.
+- **Adding a place** (`src/app/new-place.tsx`): move the downloaded map under a pin, or use where the phone is, or paste a map link.
+- **Map** (`src/app/map.tsx`, `src/components/AreaMap.tsx`): MapLibre draws a downloaded map of the area with the places on top. The style is built on the phone (`src/lib/core/mapstyle.ts`, Protomaps basemap layers) and reads only files on the phone: one `.pmtiles` file for the area, and the letters for labels.
 
 ## Where map files live
 

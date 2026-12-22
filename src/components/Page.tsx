@@ -11,10 +11,12 @@ import { Button, Card, H, KEYBOARD, P } from './ui';
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** `closeLabel` puts a worded button on the right instead of the back arrow. Null leaves out both. */
-export function Page({ title, sub, closeLabel, onClose = close, action, children }: {
+export function Page({ title, sub, closeLabel, onClose = close, action, fixed, children }: {
   title: string; sub?: string; closeLabel?: string | null; onClose?: () => void; children: ReactNode;
   /** One icon on the right, such as a gear. `label` is read aloud. */
   action?: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
+  /** The page does not scroll: its content fills the space, as a map does. */
+  fixed?: boolean;
 }) {
   const t = useTheme();
   const { home, covered } = useWhere();
@@ -38,9 +40,11 @@ export function Page({ title, sub, closeLabel, onClose = close, action, children
           </Pressable>
         )}
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
-        {children}
-      </ScrollView>
+      {fixed ? <View style={{ flex: 1 }}>{children}</View> : (
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
+          {children}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }

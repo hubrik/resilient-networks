@@ -10,7 +10,7 @@ import { LateCard } from '../components/LateCard';
 import { Links, type LinkRow } from '../components/List';
 import { FreshNotices } from '../components/Notices';
 import { Confirm } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { RollcallPrompt } from '../components/RollcallPrompt';
 import { Screen } from '../components/Screen';
 import { Button, P } from '../components/ui';
@@ -112,7 +112,7 @@ function Recovering({ groups }: { groups: GroupRow[] }) {
         <Text accessibilityRole="header" style={{ color: '#fff', fontSize: 25, lineHeight: 30, fontWeight: '800' }}>{i < 0 ? 'You have done every step' : RECOVERY_STEPS[i]}</Text>
         {i === 0 && <Button label="Take photos" color={t.fire} onPress={() => router.push('/recover?part=record')} />}
         {i >= 0 && <Button label="This is done" color={i === 0 ? '#ffffff22' : t.fire} onPress={() => void setAnswer(db, 'recovery', `r${i}`, true)} />}
-        <TextButton label={`${done} of ${RECOVERY_STEPS.length} steps done. See all`} onPress={() => router.push('/recover')} />
+        <TextButton label={`${done} of ${RECOVERY_STEPS.length} steps done. See all`} onPress={() => router.push('/recover?part=steps')} />
       </View>
       <Links
         rows={[

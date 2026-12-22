@@ -19,7 +19,7 @@ const page = { animation: Platform.OS === 'android' ? 'slide_from_right' : 'defa
 const HOMES = ['index', 'people', 'places', 'toolkit'];
 const PAGES = [
   'step/[id]', 'steps', 'add', 'new-group', 'group/[id]', 'everyone', 'news', 'group-settings', 'organize', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
-  'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'recover', 'ask',
+  'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'map-files', 'place/[id]', 'new-place', 'recover', 'ask',
 ];
 
 export default function RootLayout() {

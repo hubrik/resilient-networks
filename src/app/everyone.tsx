@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { ReadyScore } from '../components/Readiness';
 import { Button, Card, Chip, H, P } from '../components/ui';
 import { getGroup, useQuery } from '../db';

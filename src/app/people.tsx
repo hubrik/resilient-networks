@@ -2,7 +2,7 @@
 import { Links, type LinkRow } from '../components/List';
 import { LateCard } from '../components/LateCard';
 import { LockGate } from '../components/LockGate';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { RollcallPrompt } from '../components/RollcallPrompt';
 import { Screen } from '../components/Screen';
 import { Button, H, P } from '../components/ui';

@@ -8,7 +8,7 @@ import { Links, type LinkRow } from '../../components/List';
 import { LockGate } from '../../components/LockGate';
 import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
-import { when } from '../../components/PersonRow';
+import { when } from '../../lib/when';
 import { Button, Card, H, P } from '../../components/ui';
 import { ORGANIZE } from '../../content/organize';
 import { progress } from '../../content/steps';

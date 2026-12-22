@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Page } from '../components/Page';
-import { when } from '../components/PersonRow';
+import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { getSetting, reachable, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';

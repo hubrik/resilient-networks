@@ -190,6 +190,11 @@ export async function getItems(db: SQLiteDatabase, groupId: string, kind?: strin
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
 }
 
+export async function getItem(db: SQLiteDatabase, id: string): Promise<Item | null> {
+  const r = await db.getFirstAsync<Omit<Item, 'data'> & { data: string }>('SELECT * FROM items WHERE id = ? AND removed = 0', id);
+  return r && { ...r, data: JSON.parse(r.data) as Item['data'] };
+}
+
 /** The same kinds of thing from every group this person is in now, newest first, with the group's name. */
 export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise<(Item & { group: string; role: string })[]> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string; role: string }>(
