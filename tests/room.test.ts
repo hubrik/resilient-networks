@@ -398,3 +398,80 @@ test('an organizer cannot make a new phone take another group for the room', opt
   assert.equal((await fresh.one('SELECT room_of FROM groups WHERE remote_id = ?', other))!.room_of, null, 'Chess is still Chess');
   assert.deepEqual(await said(fresh), [SECRET]);
 });
+
+test('someone dropped from the room and listed again does not take a key as if they were new', opts, async () => {
+  for (const how of ['from the room', 'from both', 'without the first key', 'back to the old key'] as const) {
+    const { a, b, c, g, room, remote, parent, ua, ub, uc } = await street();
+    await a.group('Books'); // keeps this phone connecting
+    await a.engine.goOnline('g-Books');
+    await a.engine.saveItem(room, 'person', { what: SECRET });
+    await rounds(a, b);
+    let old = 0;
+    if (how === 'back to the old key') {
+      await a.engine.letIntoRoom(g, ub);
+      await rounds(a, b);
+      await b.engine.stepDown(await local(b));
+      await rounds(b, a);
+      old = epochOf(remote);
+      assert.ok(old > 1);
+    }
+    const from = how === 'from both' ? `'${remote}', '${parent}'` : `'${remote}'`;
+    const quiet = (sql: string) => psql(`begin; alter table public.group_members disable trigger user; ${sql}; alter table public.group_members enable trigger user; commit`);
+    quiet(`create table public.kept_for_test as select * from public.group_members where user_id = '${ua}' and group_id in (${from}); delete from public.group_members where user_id = '${ua}' and group_id in (${from})`);
+    await a.sync();
+    assert.equal(await roomOf(a), null, how);
+    quiet('insert into public.group_members select * from public.kept_for_test; drop table public.kept_for_test');
+    if (how === 'without the first key') psql(`delete from public.group_keys where group_id = '${remote}'`);
+    const since = lastSeq();
+    if (old) psql(`update public.groups set epoch = 1, needs_rekey = false where id = '${remote}'`);
+    else {
+      psql(`update public.group_members set role = 'organizer' where group_id = '${parent}' and user_id = '${uc}'; insert into public.group_members (group_id, user_id, role) values ('${remote}', '${uc}', 'organizer')`);
+      swap(remote, 2, c, uc, a, ua);
+    }
+    await rounds(a);
+    const back = await roomOf(a);
+    if (back) await a.engine.saveItem(back.id, 'person', { what: SECRET });
+    await rounds(a);
+    assert.equal(sentWith(remote, old ? 1 : 2, since), 0, how);
+    if (!old && back) assert.equal(await asks(a, back.id), uc, `${how}: Ana is asked`);
+  }
+});
+
+test('a new phone does not take the newest key to the room from an organizer whom nobody let in', opts, async () => {
+  const { a, c, room, remote, parent, ua, uc } = await street();
+  await a.engine.saveItem(room, 'person', { what: SECRET });
+  await rounds(a);
+  psql(`update public.group_members set role = 'organizer' where group_id = '${parent}' and user_id = '${uc}'; insert into public.group_members (group_id, user_id, role) values ('${remote}', '${uc}', 'organizer')`);
+  swap(remote, 2, c, uc, a, ua);
+  const fresh = await phone('Ana', { me: a.me, sb: a.sb });
+  await fresh.set('account', 'x@example.org');
+  await rounds(fresh);
+  assert.deepEqual(await said(fresh), [SECRET], 'what was there before is read');
+  await fresh.engine.saveItem((await roomOf(fresh))!.id, 'page', { what: 'Later' });
+  await rounds(fresh);
+  assert.equal(sentWith(remote, 2), 0);
+});
+
+test('a server that hides a change of key for a moment does not get a removed person back in', opts, async () => {
+  for (const kind of ['Neighbourhood', 'City or region']) {
+    const { a, c, g, parent, ua, uc } = await street(kind);
+    psql(`create or replace function public.lie_for_test() returns trigger language plpgsql as $f$ begin if new.id = '${parent}' then new.needs_rekey := false; end if; return new; end $f$; create trigger lie_for_test before update on public.groups for each row execute function public.lie_for_test()`);
+    try {
+      await a.engine.removeMember(g, uc, true);
+      await a.sync();
+      await a.sync();
+    } finally {
+      psql('drop trigger lie_for_test on public.groups; drop function public.lie_for_test()');
+    }
+    psql(`update public.groups set needs_rekey = true where id = '${parent}'`);
+    await rounds(a);
+    const next = epochOf(parent) + 1;
+    assert.ok(next > 2);
+    psql(`insert into public.group_members (group_id, user_id) values ('${parent}', '${uc}'); update public.envelopes set seq = seq + 100000 where group_id = '${parent}' and epoch = 1`);
+    swap(parent, next, c, uc, a, ua);
+    await rounds(a);
+    await a.say('help', SECRET);
+    await rounds(a);
+    assert.equal(sentWith(parent, next), 0, kind);
+  }
+});

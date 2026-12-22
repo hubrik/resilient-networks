@@ -316,6 +316,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM settings WHERE key IN (?, ?, ?, ?, ?)', `known:${groupId}`, `knownSent:${groupId}`, `totals:${groupId}`, `gone:${groupId}`, `asks:${groupId}`);
     if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
+    // Only the number of its last key stays. If the server lists this person again, the phone neither goes back to an
+    // earlier key nor takes the next one as if it had never been here.
+    if (g?.remote_id && g.epoch) await saveSetting(`last:${g.remote_id}`, g.epoch);
     await db.runAsync('DELETE FROM groups WHERE id = ?', groupId);
   }
   const roomOf = (groupId: string) => db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE room_of = ?', groupId);
@@ -881,9 +884,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (!g) {
         // After recovering an account on a new phone, or being let into a room.
         await db.runAsync(
-          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast, room_of)
-           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?, ?)`,
-          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0, isRoom ? parent!.id : null,
+          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast, room_of, epoch)
+           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?, ?, ?)`,
+          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0, isRoom ? parent!.id : null, await setting(`last:${r.id}`, 0),
         );
         g = (await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id))!;
       }
@@ -907,9 +910,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         // Totals are only as good as the person who sends them. Nobody keeps these up to date, or can take them back.
         await db.runAsync("DELETE FROM items WHERE group_id = ? AND kind = 'total' AND owner = ?", g.id, old.user_id);
         // The last key they can have held. In a group that hides its members, someone who stepped down goes from view
-        // without a change of key, so there only the server's word tells the two apart.
+        // without a change of key, so a member's phone has only the
+        // server's word to tell the two apart. An organizer's phone sees everyone.
         const last = r.needs_rekey ? r.epoch : r.epoch - 1;
-        gone[old.user_id] = Math.max(gone[old.user_id] ?? 0, r.broadcast ? last : Math.max(was, last));
+        gone[old.user_id] = Math.max(gone[old.user_id] ?? 0, r.broadcast && my.role !== 'organizer' ? last : Math.max(was, last));
         someoneLeft = true;
       }
       if (someoneLeft) {
@@ -997,7 +1001,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     }
     // The first key of a room comes from an organizer this phone trusts in its group. After that, only people let into
     // the room count: the server says who is an organizer, and one false key would bring everything in the room with it.
-    const first = g.room_of && !(await db.getFirstAsync('SELECT 1 FROM group_keys WHERE remote_id = ?', g.remote_id));
+    const first = g.room_of && !(await setting(`last:${g.remote_id}`, 0)) && !(await db.getFirstAsync('SELECT 1 FROM group_keys WHERE remote_id = ?', g.remote_id));
     const home = first ? await group(g.room_of!) : null;
     if (home) {
       const organizers = new Set((await db.getAllAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'", home.id)).map((m) => m.user_id));
@@ -1032,7 +1036,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   async function pullKeys(g: LocalGroup, uid: string): Promise<boolean> {
     const remote = g.remote_id!;
     const rows = check(await server().from('group_keys').select('epoch, sender, wrapped').eq('group_id', remote).eq('recipient', uid)) as { epoch: number; sender: string; wrapped: string }[];
-    const known = await trusted(g, uid);
+    let known = await trusted(g, uid);
+    rows.sort((x, y) => x.epoch - y.epoch); // the first key of a room is the oldest, and only that one counts as the first
     // Discarded so that another member sends a new one.
     const discard = (epoch: number) => server().from('group_keys').delete().eq('group_id', remote).eq('epoch', epoch).eq('recipient', uid);
     const accept = async (epoch: number, key: Uint8Array) => {
@@ -1045,7 +1050,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (await keyFor(remote, k.epoch)) continue;
       const sign = await signerOf(k.sender, uid);
       const key = sign ? unwrapKey(me, sign, { group: remote, epoch: k.epoch, recipient: uid, sender: k.sender }, k.wrapped) : null;
-      if (key && known.has(k.sender)) await accept(k.epoch, key);
+      if (key && known.has(k.sender)) {
+        await accept(k.epoch, key);
+        known = await trusted(g, uid);
+      }
       else if (key) waiting.set(k.epoch, key);
       else if (k.epoch === g.epoch) await discard(k.epoch); // unusable, for example wrapped for a previous phone
     }
