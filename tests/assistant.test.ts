@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DOCS } from '../src/content/guides.ts';
+import { searchGuides } from '../src/lib/assistant.ts';
 import { checked, firstAid } from '../supabase/functions/ask/rules.ts';
 
 const say = (o: object) => JSON.stringify({ answered: true, text: 'Take water.', sources: [1], danger: false, ...o });
@@ -27,4 +28,11 @@ test('an answer is shown only if it names a real guide and claims nothing about 
 });
 test('the server has the same guides as the app (npm run assistant-guides)', () => {
   assert.deepEqual(JSON.parse(readFileSync(new URL('../supabase/functions/ask/guides.json', import.meta.url), 'utf8')), DOCS);
+});
+
+test('a search never answers first aid with a loose step, and sends people to the screens', () => {
+  for (const q of ['how do I use a tourniquet', 'heat stroke', 'he is not breathing', 'my friend is bleeding badly', 'there is a bear outside', 'my wife is having a baby'])
+    assert.match(searchGuides(q).text, /press the red Emergency button/, q);
+  assert.match(searchGuides('water in the basement, flood').text, /moving water/);
+  assert.ok(firstAid('someone is choking'));
 });

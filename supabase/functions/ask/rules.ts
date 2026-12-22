@@ -3,7 +3,7 @@
 export type Doc = { src: string; text: string };
 export type Said = { text: string; source: string };
 
-const LIFE = /\b(not breathing|(can'?t|cannot|can not) breathe|unconscious|unresponsive|won'?t wake|chest pain|heart attack|stroke|trapped|bleeding|drowning|overdos\w*|electrocuted|(house|home|building|car|kitchen) is on fire|someone is dying)\b/;
+const LIFE = /\b(not breathing|choking|(can'?t|cannot|can not) breathe|unconscious|unresponsive|won'?t wake|chest pain|heart attack|stroke|trapped|bleeding|drowning|overdos\w*|electrocuted|(house|home|building|car|kitchen) is on fire|someone is dying)\b/;
 const SELF = /\b(suicid\w*|kill (myself|himself|herself|themsel\w+)|want to die|end my life|hurt myself|self.?harm)\b/;
 const GAS = /\b(smell|smells|smelling)\b.*\b(gas|rotten eggs)\b|\bgas (leak|smell)\b/;
 const ORDER = /\b(evacuat\w*|alert|order|warning)s?\b/;

@@ -1,61 +1,5 @@
 [
  {
-  "src": "Call 911 now",
-  "text": "Tell them where you are and what is happening."
- },
- {
-  "src": "Call 911 now",
-  "text": "Stay on the line and follow their instructions."
- },
- {
-  "src": "Call 911 now",
-  "text": "If it is safe, keep the person warm and stay with them."
- },
- {
-  "src": "Stop the bleeding",
-  "text": "Press hard on the wound with a clean cloth."
- },
- {
-  "src": "Stop the bleeding",
-  "text": "Keep pressing. Do not lift it to check."
- },
- {
-  "src": "Stop the bleeding",
-  "text": "If blood soaks through, add more cloth on top."
- },
- {
-  "src": "Stop the bleeding",
-  "text": "Raise the limb if you can."
- },
- {
-  "src": "Start CPR",
-  "text": "Call 911 and put the phone on speaker."
- },
- {
-  "src": "Start CPR",
-  "text": "Push hard and fast in the centre of the chest, 100 to 120 times a minute."
- },
- {
-  "src": "Start CPR",
-  "text": "Do not stop until help arrives or they start breathing."
- },
- {
-  "src": "Cool the burn",
-  "text": "Cool it with cool running water for 20 minutes."
- },
- {
-  "src": "Cool the burn",
-  "text": "Remove rings and anything tight near the burn."
- },
- {
-  "src": "Cool the burn",
-  "text": "Cover loosely with clean plastic wrap."
- },
- {
-  "src": "Cool the burn",
-  "text": "Call 911 for large burns or burns to the face."
- },
- {
   "src": "Leave now",
   "text": "Take your grab-and-go kit, medication, pets and ID."
  },
@@ -446,6 +390,11 @@
  {
   "src": "Support",
   "text": "9-8-8: Call or text any time if you are struggling. Free and confidential."
+ },
+ {
+  "src": "First aid and danger",
+  "text": "If anyone is hurt or in danger, call 911. Then press the red Emergency button and choose Yes. It has step-by-step help that needs no internet.",
+  "words": "first aid hurt bleeding breathing tourniquet cpr choking asthma allergy epipen burn broken bone sprain cut nosebleed head eye injury heart attack stroke seizure diabetes faint shock dehydration heatstroke hypothermia frostbite poison overdose naloxone sting bite snake tick baby birth labour suicide carbon monoxide drowning ice crash violence missing lost landslide avalanche bear cougar wolf"
  },
  {
   "src": "Gas leak",
