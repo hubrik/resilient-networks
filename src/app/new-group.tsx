@@ -1,5 +1,5 @@
 // Start a group: a name and what kind it is.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -12,8 +12,9 @@ export default function NewGroup() {
   const db = useSQLiteContext();
   const t = useTheme();
   const hood = useQuery((d) => getSetting(d, 'neighbourhood', ''), '');
+  const { kind: asked } = useLocalSearchParams<{ kind?: string }>();
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<string>('Family');
+  const [kind, setKind] = useState<string>(GROUP_KINDS.find((k) => k === asked) ?? 'Family');
   const [note, setNote] = useState('');
   const create = async () => {
     if (!name.trim()) return setNote('Give it a name first.');
