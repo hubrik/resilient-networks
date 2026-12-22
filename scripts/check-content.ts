@@ -4,7 +4,7 @@ import { TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
 import { KINDS } from '../src/content/kinds.ts';
-import { GO, SETUPS } from '../src/content/setup.ts';
+import { GO, SETUPS, setupOf } from '../src/content/setup.ts';
 import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
@@ -56,7 +56,8 @@ for (const p of BUNDLED) {
 }
 
 // Group setup: keys are saved and shared between phones, so they must be unique and in the form the engine accepts.
-for (const [kind, setup] of Object.entries(SETUPS)) {
+const REGION = setupOf({ kind: 'City or region' }, { 'about.area': { v: ['Several communities'] } });
+for (const [kind, setup] of [...Object.entries(SETUPS), ['City or region', REGION] as const]) {
   const seen = new Set<string>();
   const answers = new Map([...setup!.steps.flatMap((s) => s.tasks.map((t) => [`${s.id}.${t.key}`, t.options ?? []] as const)), ...(setup!.questions ?? []).map((q) => [q.key, q.options] as const)]);
   for (const k of answers.keys()) if (!/^[a-z]{1,20}\.[a-z]{1,20}$/.test(k)) errors.push(`setup ${kind}: "${k}" must be lowercase letters`);

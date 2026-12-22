@@ -31,7 +31,7 @@ export default function NewGroup() {
   const [note, setNote] = useState('');
   const [at, setAt] = useState<Ask>(asked ? 'name' : 'part');
 
-  const kinds = KINDS.filter((k) => k.part === part);
+  const kinds = KINDS.filter((k) => k.part === part && !k.hidden);
   const questions = (kind && SETUPS[kind.kind]?.questions?.filter((q) => !q.later)) || [];
   const path: Ask[] = [...(asked ? [] : ['part', ...(kinds.length > 1 ? ['kind'] : [])]), 'name', ...(questions.length ? ['questions'] : []), 'see'] as Ask[];
   const go = (to: Ask) => { setNote(''); setAt(to); };
@@ -70,7 +70,7 @@ export default function NewGroup() {
         <H>Who is it for?</H>
         {PARTS.map((p) => (
           <Choice key={p.part} title={p.title} detail={p.detail} onPress={() => {
-            const of = KINDS.filter((k) => k.part === p.part);
+            const of = KINDS.filter((k) => k.part === p.part && !k.hidden);
             setPart(p.part);
             if (of.length === 1) choose(of[0]); else go('kind');
           }} />
@@ -115,11 +115,11 @@ export default function NewGroup() {
 
   const hush = quiet ?? kind.quiet;
   const create = async () => {
-    const rows: Record<string, unknown> = {};
+    const rows: Record<string, unknown> = { ...kind.as?.rows };
     // "None of these" is an answer where several can be picked. Nothing picked from the rest is not.
     for (const q of questions) if (q.many || answer(q.key).length) rows[q.key] = answer(q.key);
     if (kind.kind === 'Family') for (const key of fromOwnPlan(own)) rows[key] = true;
-    router.replace(`/group/${await addGroup(db, called.trim(), kind.kind, { purpose: meant.trim(), quiet: hush, rows })}`);
+    router.replace(`/group/${await addGroup(db, called.trim(), kind.as?.kind ?? kind.kind, { purpose: meant.trim(), quiet: hush, rows })}`);
   };
   return (
     <Page title="Start a group" sub={called} onClose={back}>

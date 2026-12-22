@@ -11,7 +11,7 @@ import { haveServer, phone, type Phone } from './helpers.ts';
 
 const NOW = Date.parse('2026-12-22T18:00:00Z');
 const DAY = 86400_000;
-const NONE: Facts = { offers: 0, matches: 0, asked: 0, members: 1, organizers: 1, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0 };
+const NONE: Facts = { offers: 0, matches: 0, asked: 0, members: 1, organizers: 1, meetings: 0, met: 0, meetingPlaces: 0, places: 0, skills: 0, dated: 0, drills: 0 };
 const steps = SETUPS.Neighbourhood!.steps;
 const step = (id: string) => steps.find((s) => s.id === id)!;
 
@@ -77,9 +77,11 @@ test('changing who does a task keeps its tick, and works with no group key or co
 
 test('each kind has its own steps, and answers bring tasks in or take them out', () => {
   const titles = new Set<string>();
-  for (const k of KINDS.filter((x) => x.kind !== 'City or region')) titles.add(setupOf({ kind: k.kind }, {})!.steps.map((s) => s.title).join());
-  assert.equal(titles.size, 6);
-  assert.equal(setupOf({ kind: 'City or region' }, {}), undefined);
+  for (const k of KINDS.filter((x) => !x.hidden)) titles.add(setupOf({ kind: k.as?.kind ?? k.kind }, Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }])))!.steps.map((s) => s.title).join());
+  assert.equal(titles.size, 8);
+  const area = (v?: string) => setupOf({ kind: 'City or region' }, v ? { 'about.area': { v: [v] } } : {})!;
+  assert.equal(area().steps, area('One city or town').steps, 'started before the two were apart');
+  for (const k of ['One city or town', 'Several communities']) for (const s of area(k).steps) for (const t of s.tasks) assert.ok(!t.go || canGo(t.go, { broadcast: 1 }), `${k} ${s.id}.${t.key}: goes to a page these groups do not have`);
   const care = SETUPS.Family!.steps.find((s) => s.id === 'care')!;
   const keys = (has?: string[]) => fitting(care, has ? { 'about.has': { v: has } } : {}).map((t) => t.key);
   assert.deepEqual(keys(), ['pickup', 'pets', 'medicine', 'keys'], 'never asked, so nothing is hidden');

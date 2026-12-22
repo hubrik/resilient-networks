@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 12;
+const VERSION = 13;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -133,6 +133,12 @@ export async function migrate(db: Db) {
     -- The last message someone wrote while they were an organizer, so it still counts after they step down.
     ALTER TABLE members ADD COLUMN organizer_until INTEGER NOT NULL DEFAULT 0;
     -- Read every group again: the last version skipped suggested posts, answers to questions, and what comes out of a meeting.
+    UPDATE groups SET cursor = 0;
+  `);
+  if (v < 13) await db.execAsync(`
+    -- The organizers' room of a group is a group of its own, with its own key. This is the id of the group it belongs to.
+    ALTER TABLE groups ADD COLUMN room_of TEXT;
+    -- Read every group again: the last version skipped what is written in a room.
     UPDATE groups SET cursor = 0;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);

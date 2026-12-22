@@ -6,7 +6,7 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 
 | Cannot read | Can see |
 | --- | --- |
-| Check-in text and status, names people chose, household plan and kit, roll calls, who is helping whom, paper members, locations, timed check-ins, and shared lists (skills, needs, pantry, meetings with who is coming and what was decided, buddies, practice drills, organizer messages and the answers to them, readiness, what was learned, a group's setup steps and to-do list, with who is doing what) | Which account is in which group, and who is an organizer |
+| Check-in text and status, names people chose, household plan and kit, roll calls, who is helping whom, paper members, locations, timed check-ins, and shared lists (skills, needs, pantry, meetings with who is coming and what was decided, buddies, practice drills, organizer messages and the answers to them, readiness, what was learned, a group's setup steps and to-do list, with who is doing what, and everything in an organizers' room) | Which account is in which group, who is an organizer, and which organizers are in the room |
 | Group name and purpose, unless a short code or poster is made (then it stores the group's name as the label) | Group kind and size, when messages are sent and how big they are |
 | Private keys, the 12 words, invitation secrets in QR codes and links | Email address, if one is added; notification tokens; IP addresses, as with any server |
 
@@ -27,6 +27,12 @@ For reviewers. It says what is protected, from whom, and what is not. **It has n
 - **Shared lists.** Every phone checks who may change what: people edit their own entries, organizers set meetings, setup steps and the to-do list, and may take an entry down but not reword it, and anyone may edit the pantry. Members answer a task ("I'll do this", "This is done") in their own name. Every member can read what organizers write in setup, so its tasks never ask for the names of people who need help. A modified app cannot get around this on other people's phones.
 - **Groups where only organizers see members.** The default for an organization, a city or a region, and a choice for a community. It is set before the first invitation and cannot change after it. The invitation carries it, so someone sees who will see them before they join, even offline. Versions from before this cannot read such an invitation, and need the short code or an update. Organizations have no location sharing.
 - **Handing over.** An organizer can step down and stay as a member. The server does it only for the person asking, and refuses the last organizer, even when two ask at once. Their invitations stop working. It keeps the number of the last message they wrote as an organizer: phones accept their organizer entries up to that number and refuse later ones, so nothing is lost for a phone that was offline. Their phone sends everything it has before it asks. In a group where only organizers see members, their phone then forgets the members and what they sent.
+- **The organizers' room.** Notes, drafts of news, and people who may need help, for organizers only. It is a second group inside the group, with its own key and member list, so nothing in it ever uses a key that a member holds.
+  - The server lets only active organizers of the group into its room, however they are added, and refuses invitations to it. Someone who steps down, leaves, is removed or deletes their account is out in the same moment. The room then gets a new key, and their phone forgets what was in it.
+  - The organizer who opens the room says so in a signed message in the group, with the room's id. Phones take a group for the room only on that word, never the server's, and a group a phone already has never turns into one. They take the room's first key only from an organizer they already trust in the group.
+  - The key goes only to organizers whom someone in the room let in by name. A server that calls a member an organizer gets them nothing. After each change of key, phones ignore older words about who may have it, so someone who has left cannot be brought back by listing them again.
+  - Phones refuse to send room entries to the group, and ignore any that arrive there.
+  - Everyone in the group can see that a room was opened. `tests/room.test.ts` tries every way in that we know of, with an ordinary member's phone, with a former organizer's phone and old keys, and with a server that lies.
 - **When an organizer is gone.** Meetings, places, tasks, news and setup belong to the group. One remaining organizer's phone sends them again in its own name, so people who join later can read them. The record of what organizers did is never taken over.
 - **Messages from organizers.** Only organizers can write them, and every phone labels them "From an organizer. Not an official alert."
 - **Group readiness.** Off until someone turns it on. Each person's share, to the nearest 10%, goes encrypted to the group's phones. The app shows only the average of three or more people, but a modified app could read one person's number.
@@ -54,6 +60,9 @@ To be reviewed at each phase.
 
 ## Known limits
 
+- **Who is an organizer is the server's word.** A server that works together with a member of the group could call that member an organizer. Phones would then accept what they write as an organizer, and a key they made for the room. Neither can do it alone.
+- **The organizers' room trusts the person who lets someone in.** The app shows who the server says is an organizer, and asks before letting them in. An organizer in the room can always repeat, copy or photograph what is there. "Export my data" on an organizer's phone includes it, readable. The export of a group does not.
+- **What only a departing organizer had read is lost.** If nobody else has opened the room when the last person in it leaves or steps down, its contents go. The app says so before stepping down.
 - **Stepping down in a group where only organizers see members** hides what that organizer wrote from the server's answers to members. A phone that was offline gets it once another organizer's phone has sent it again.
 - **A phone that already has something keeps it.** Stepping down does not take back what the person could see until then.
 - **Metadata.** The server knows group membership and timing.

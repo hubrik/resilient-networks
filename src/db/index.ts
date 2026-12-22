@@ -102,7 +102,7 @@ export type Group = {
 };
 export const getGroups = (db: SQLiteDatabase) =>
   db.getAllAsync<Group>(
-    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE kind != \'Connection\' ORDER BY created_at',
+    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE kind != \'Connection\' AND room_of IS NULL ORDER BY created_at',
   );
 export async function getGroup(db: SQLiteDatabase, id: string) {
   const g = await db.getFirstAsync<Group>(
@@ -185,6 +185,23 @@ export const reachable = async (db: SQLiteDatabase) =>
      AND (g.kind != 'Connection' OR g.state != 'active' OR (SELECT count(*) FROM members m WHERE m.group_id = g.id) > 1)`,
   ))!.n;
 
+/** The organizers' room of a group: who is in it, and which organizers are not. Null until it is open on this phone. */
+export async function getRoom(db: SQLiteDatabase, groupId: string) {
+  const r = await db.getFirstAsync<{ id: string }>('SELECT id FROM groups WHERE room_of = ?', groupId);
+  if (!r) return null;
+  // In the room means able to read it: a phone in the room has vouched for them. The server's list alone does not count.
+  const people = await db.getAllAsync<{ user_id: string; name: string; me: number; inside: number; opened: number; waiting: number; error: string | null }>(
+    `SELECT m.user_id, m.name, m.user_id = ?1 AS me, m.user_id = ?1 OR v.user_id IS NOT NULL AS inside, coalesce(x.name_at, 0) > 0 AS opened,
+       o.id IS NOT NULL AND o.error IS NULL AS waiting, o.error
+     FROM members m LEFT JOIN vouches v ON v.group_id = ?2 AND v.user_id = m.user_id
+       LEFT JOIN members x ON x.group_id = ?2 AND x.user_id = m.user_id
+       LEFT JOIN ops o ON o.id = (SELECT max(id) FROM ops WHERE group_id = ?2 AND kind = 'letin' AND json_extract(body, '$.user') = m.user_id)
+     WHERE m.group_id = ?3 AND m.role = 'organizer' AND m.status = 'active' ORDER BY me DESC, m.name COLLATE NOCASE`,
+    await getSetting(db, 'userId', ''), r.id, groupId,
+  );
+  return { id: r.id, people };
+}
+
 /** Where stepping down has got to: waiting for a connection, or refused. */
 export const getStepDown = (db: SQLiteDatabase, groupId: string) =>
   db.getFirstAsync<{ error: string | null }>("SELECT error FROM ops WHERE group_id = ? AND kind = 'stepdown' ORDER BY id DESC LIMIT 1", groupId);
@@ -227,7 +244,7 @@ export type GroupWork = { uid: string; rows: SetupRows; facts: Facts; replies: T
   /** This person's own replies, by what they answer, so they can be taken back. */
   replyIds: Record<string, { offer: string[]; done: string[] }>;
 };
-export const NO_WORK: GroupWork = { uid: '', rows: {}, facts: { members: 0, organizers: 0, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0, offers: 0, matches: 0, asked: 0 }, replies: [], tasks: [], asks: [], names: {}, replyIds: {} };
+export const NO_WORK: GroupWork = { uid: '', rows: {}, facts: { members: 0, organizers: 0, meetings: 0, met: 0, meetingPlaces: 0, places: 0, skills: 0, dated: 0, drills: 0, offers: 0, matches: 0, asked: 0 }, replies: [], tasks: [], asks: [], names: {}, replyIds: {} };
 export async function getWork(db: SQLiteDatabase, groupId: string): Promise<GroupWork> {
   const now = Date.now();
   const rows = await db.getAllAsync<{ key: string; data: string }>('SELECT key, data FROM setup WHERE group_id = ?', groupId);
@@ -248,6 +265,7 @@ export async function getWork(db: SQLiteDatabase, groupId: string): Promise<Grou
       members: members.length,
       organizers: members.filter((m) => m.role === 'organizer').length,
       meetings: meetings.length, met: meetings.filter((m) => (m.at ?? Infinity) < now).length,
+      places: of('place').filter((i) => i.data.type !== 'hazard').length,
       meetingPlaces: of('place').filter((i) => i.data.type === 'meet').length,
       skills: of('skill').length, dated: of('pantry').filter((i) => !!i.data.expires).length,
       drills: of('drill').filter((i) => i.data.ended && (i.data.started ?? 0) > now - 365 * 86400_000).length + (own?.n ?? 0),

@@ -12,7 +12,7 @@ export type SetupRows = Record<string, SetupData>;
 export type TaskReply = { to: string; owner: string; at: number; done?: boolean };
 /** What the app can see for itself. */
 export type Facts = {
-  members: number; organizers: number; meetings: number; met: number; meetingPlaces: number; skills: number; dated: number; /** Practices finished in the last year. */ drills: number;
+  members: number; organizers: number; meetings: number; met: number; meetingPlaces: number; places: number; skills: number; dated: number; /** Practices finished in the last year. */ drills: number;
   offers: number; /** Buddies matched. */ matches: number; /** Times everyone was asked to check in, in the last year. */ asked: number;
 };
 export type Probe = (f: Facts) => boolean;

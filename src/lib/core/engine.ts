@@ -40,7 +40,13 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   task: 'organizer',
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
+  // Which group is the organizers' room: its id is the item's id. Written by the organizer who opens it, and never
+  // changed. Without this word a phone does not believe the server about a room.
+  room: 'organizer',
+  page: 'organizer', person: 'organizer', draft: 'organizer',
 };
+/** Only in the organizers' room, where nothing else is accepted: notes, people who may need help, and drafts of news. */
+const ROOM_KINDS = ['page', 'person', 'draft'];
 /** How many people a phone writes down for itself in each group (see `known`). Organizers come first: they change the key. */
 const KNOWN = 30;
 /** For a query. The names are fixed, above. */
@@ -77,6 +83,8 @@ type Payload =
 type LocalGroup = {
   id: string; name: string; kind: string; remote_id: string | null; state: string; role: string; epoch: number; purpose: string;
   broadcast: number; household: number; share_status: number; share_location: number; cursor: number;
+  /** For an organizers' room: the group it belongs to. */
+  room_of: string | null;
 };
 export type InvitePreview = {
   group_id: string; kind: string; broadcast: boolean; label: string | null; needs_approval: boolean; members: number;
@@ -138,7 +146,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   /** Records what this organizer did, for everyone in the group to see. */
   const note = async (groupId: string, what: string) => {
     const g = await group(groupId);
-    if (!g?.remote_id || g.state !== 'active' || g.role !== 'organizer' || g.kind === CONNECTION) return;
+    if (!g?.remote_id || g.state !== 'active' || g.role !== 'organizer' || g.kind === CONNECTION || g.room_of) return;
     await db.runAsync("INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, 'log', ?, ?)", uuid(), groupId, JSON.stringify({ what }), now());
   };
   const memberOf = async (groupId: string, user: string) => {
@@ -307,6 +315,75 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
     await db.runAsync('DELETE FROM groups WHERE id = ?', groupId);
   }
+  const roomOf = (groupId: string) => db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE room_of = ?', groupId);
+  async function forgetRoom(groupId: string) {
+    const room = await roomOf(groupId);
+    if (!room) return;
+    await db.runAsync('DELETE FROM ops WHERE group_id = ?', room.id);
+    await forget(room.id);
+  }
+  /**
+   * Opens the organizers' room: a small group of its own inside a group, with its own key. Needs a connection, so
+   * that two organizers cannot each make one. Only this person is in it until they let others in.
+   */
+  async function openRoom(groupId: string): Promise<string> {
+    await goOnline(groupId);
+    if (!(await sync())) throw new Error('This needs a connection. Try again when you have one.');
+    const have = await roomOf(groupId);
+    if (have) return have.id;
+    const g = await group(groupId);
+    if (!g?.remote_id || g.state !== 'active' || g.role !== 'organizer') throw new Error('Only organizers can open the room.');
+    const uid = await ensureUser();
+    const remote = uuid();
+    const key = randomBytes(32);
+    const name = `${g.name} organizers`; // seen only by versions of the app from before rooms
+    await saveKey(remote, 1, key);
+    // Said in the group first, signed: every phone, this one too, takes a group for the room only on an organizer's word.
+    await saveItem(groupId, 'room', {}, remote);
+    const undo = async () => {
+      await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', remote);
+      await db.runAsync('DELETE FROM items WHERE id = ?', remote); // if it was sent already, it names a group that does not exist
+    };
+    let made = false;
+    try {
+      made = await call<boolean>('create_room', {
+        gid: g.remote_id, rid: remote, p_meta: sealWith(key, { name, purpose: '' }, metaContext(remote, 1)),
+        p_wrapped: wrapKey(key, me, me.boxPub, { group: remote, epoch: 1, recipient: uid, sender: uid }),
+      });
+    } catch (e) {
+      // With no answer the room may exist all the same. The next sync finds it, with the key just saved.
+      if (e instanceof Refused) await undo();
+      throw new Error(e instanceof Refused ? 'The room cannot be opened yet. Try again later.' : 'This needs a connection. Try again when you have one.');
+    }
+    if (!made) {
+      await undo();
+      throw new Error('Another organizer has already opened the room. Ask them to let you in.');
+    }
+    await sync(); // brings the room in, the same way as on every other phone
+    await note(groupId, 'Opened a private room for organizers');
+    changed();
+    const room = await roomOf(groupId);
+    if (!room) throw new Error('The room is open. It will be here when you next connect.');
+    return room.id;
+  }
+  /**
+   * Lets another organizer into the room. A person decides this by name: the server's word that someone is an
+   * organizer is not enough to be given the key.
+   */
+  async function letIntoRoom(groupId: string, user: string) {
+    const room = await roomOf(groupId);
+    // The keys this phone was shown for them in the group itself.
+    const k = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>(
+      `SELECT p.sign_pub, p.box_pub FROM peers p JOIN vouches v ON v.user_id = p.user_id AND v.sign_pub = p.sign_pub AND v.box_pub = p.box_pub
+       JOIN members m ON m.group_id = v.group_id AND m.user_id = p.user_id AND m.role = 'organizer' AND m.status = 'active'
+       WHERE v.group_id = ? AND p.user_id = ? AND p.new_sign IS NULL`, groupId, user,
+    );
+    if (!room) throw new Error('This group has no organizers’ room yet.');
+    if (!k) throw new Error('Their phone has not finished joining yet, or it has changed. Try again after you have both been online.');
+    await vouch(room.id, user, k.sign_pub, k.box_pub, true);
+    await addOp('letin', room.id, { user });
+  }
+
   /** Leaves (or deletes a local) group. The phone forgets it at once; the server is told when there is a connection. */
   async function leave(groupId: string) {
     const g = await group(groupId);
@@ -316,6 +393,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (unsent) await db.runAsync('DELETE FROM ops WHERE group_id = ?', groupId);
     // Sent even for a group that may only be half created: leaving one we are not in does nothing.
     if (g.remote_id && g.state !== 'left') await addOp('leave', groupId, { remote: g.remote_id });
+    await forgetRoom(groupId); // the server takes them out of it when they leave
     await forget(groupId);
     changed();
   }
@@ -420,6 +498,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   /** Adds or changes something a group keeps together, or (with no group) something only on this phone. */
   async function saveItem(groupId: string, kind: string, data: Record<string, unknown>, id: string = uuid()) {
+    // What is for the room must never be sent to the whole group by mistake.
+    if (ROOM_KINDS.includes(kind) !== !!(groupId && (await group(groupId))?.room_of)) throw new Error('That does not belong here.');
     await db.runAsync(
       `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`, id, groupId, kind, JSON.stringify(data), now(),
@@ -429,7 +509,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   async function removeItem(id: string) {
     const i = await db.getFirstAsync<{ group_id: string; owner: string; kind: string }>('SELECT group_id, owner, kind FROM items WHERE id = ?', id);
-    if (i?.kind === 'log') return;
+    if (i?.kind === 'log' || i?.kind === 'room') return;
     if (i?.owner && ITEM_RULES[i.kind] !== 'anyone') await note(i.group_id, 'Took down something another person posted');
     if (i?.group_id) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", now(), id);
     else await db.runAsync('DELETE FROM items WHERE id = ?', id);
@@ -594,6 +674,13 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await call('make_organizer', { gid: remote, uid: body.user });
         return note(g.id, `Made ${m.name} an organizer`);
       }
+      case 'letin':
+        try {
+          return await call('add_to_room', { rid: remote, uid: body.user });
+        } catch (e) {
+          if (e instanceof Refused) await db.runAsync('DELETE FROM vouches WHERE group_id = ? AND user_id = ?', g.id, body.user);
+          throw e;
+        }
       case 'stepdown': {
         // Phones refuse what a former organizer writes from now on, so everything written until now has to go first.
         await publish(uid);
@@ -635,6 +722,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   // ---------------------------------------------------- sync: groups and keys
   type RemoteGroup = { id: string; name: string | null; kind: string; epoch: number; sealed_meta: string | null; needs_rekey: boolean; broadcast: boolean };
+  /** Something only a newer server has. An older one refuses the question; any other trouble is worth trying again. */
+  const optional = <T>(r: unknown): T[] => ((r as Res<T[]>).status === 400 ? [] : check(r as Res<T[]>));
   type RemoteMember = { group_id: string; user_id: string; role: string; status: string; hello: string | null; invited_by: string | null };
 
   async function rotate(g: LocalGroup, uid: string) {
@@ -673,9 +762,11 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const s = server();
     const groups = check(await s.from('groups').select('id, name, kind, epoch, sealed_meta, needs_rekey, broadcast')) as RemoteGroup[];
     const members = check(await s.from('group_members').select('group_id, user_id, role, status, hello, invited_by').limit(5000)) as RemoteMember[];
-    // A server without step_down has no such column. Any other trouble is worth trying again.
-    const until = await s.from('group_members').select('group_id, user_id, organizer_until').not('organizer_until', 'is', null);
-    const formerly = new Map((until.status === 400 ? [] : check(until as Res<{ group_id: string; user_id: string; organizer_until: number }[]>)).map((m) => [`${m.group_id}|${m.user_id}`, m.organizer_until]));
+    const formerly = new Map(optional<{ group_id: string; user_id: string; organizer_until: number }>(
+      await s.from('group_members').select('group_id, user_id, organizer_until').not('organizer_until', 'is', null),
+    ).map((m) => [`${m.group_id}|${m.user_id}`, m.organizer_until]));
+    const rooms = new Map(optional<{ id: string; room_of: string }>(await s.from('groups').select('id, room_of').not('room_of', 'is', null)).map((r) => [r.id, r.room_of]));
+    groups.sort((x, y) => Number(rooms.has(x.id)) - Number(rooms.has(y.id))); // a room after the group it belongs to
     const users = [...new Set(members.map((m) => m.user_id))].filter((u) => u !== uid);
     for (let i = 0; i < users.length; i += 100) {
       const ps = check(await s.from('profiles').select('id, sign_pub, box_pub').in('id', users.slice(i, i + 100))) as { id: string; sign_pub: string | null; box_pub: string | null }[];
@@ -687,10 +778,16 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id IS NOT NULL AND state IN ('active', 'pending')")) {
       if (mine.has(g.remote_id!)) continue;
       if (await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind IN ('create', 'accept') AND error IS NULL", g.id)) continue;
+      if (g.room_of) { // no longer an organizer: nothing from the room stays on this phone
+        await db.runAsync('DELETE FROM ops WHERE group_id = ?', g.id);
+        await forget(g.id);
+        continue;
+      }
       await db.runAsync("UPDATE groups SET state = 'left', household = 0 WHERE id = ?", g.id);
       await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
       for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches', 'setup']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
       if (g.kind === CONNECTION) await forget(g.id);
+      else await forgetRoom(g.id);
     }
 
     for (const r of groups) {
@@ -698,15 +795,22 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (!my) continue;
       if (await db.getFirstAsync("SELECT id FROM ops WHERE kind = 'leave' AND json_extract(body, '$.remote') = ?", r.id)) continue;
       let g = await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id);
+      // Which group is a room, and whose, is for an organizer to say (see ITEM_RULES), not the server. One that only the
+      // server calls a room is left alone, and a group this phone already has never turns into one.
+      const home = await db.getFirstAsync<LocalGroup>("SELECT g.* FROM items i JOIN groups g ON g.id = i.group_id WHERE i.id = ? AND i.kind = 'room' AND i.removed = 0", r.id);
+      const parent = home?.state === 'active' && home.role === 'organizer' ? home : null;
+      if (!g && (home || rooms.has(r.id) || r.kind === 'Organizers') && !parent) continue;
       if (!g) {
-        // After recovering an account on a new phone.
+        // After recovering an account on a new phone, or being let into a room.
         await db.runAsync(
-          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast)
-           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?)`,
-          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0,
+          `INSERT INTO groups (id, name, kind, created_at, share_status, share_location, share_needs, remote_id, state, role, broadcast, room_of)
+           VALUES (?, ?, ?, ?, 0, 0, 0, ?, 'active', ?, ?, ?)`,
+          `g${uuid()}`, r.name ?? r.kind, r.kind, now(), r.id, my.role, r.broadcast ? 1 : 0, parent?.id ?? null,
         );
         g = (await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id))!;
       }
+      // Once a room, always that group's room, whatever the server says later.
+      if (g.room_of && g.room_of !== parent?.id) continue;
       const handedOver = g.role === 'organizer' && my.role === 'member';
       await db.runAsync("UPDATE groups SET state = 'active', role = ?, epoch = ?, broadcast = ? WHERE id = ?", my.role, r.epoch, r.broadcast ? 1 : 0, g.id);
       g = { ...g, epoch: r.epoch, role: my.role, state: 'active' };
@@ -797,6 +901,12 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     for (const [user, sign] of await setting<[string, string][]>(`known:${g.id}`, [])) {
       if (!all.has(user) && (await db.getFirstAsync('SELECT 1 FROM peers WHERE user_id = ? AND sign_pub = ? AND new_sign IS NULL', user, sign))) all.set(user, sign);
     }
+    // In a room, also the organizers of its group whom this phone trusts there. They are how the first key arrives.
+    const home = g.room_of ? await group(g.room_of) : null;
+    if (home) {
+      const organizers = new Set((await db.getAllAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'", home.id)).map((m) => m.user_id));
+      for (const [user, sign] of await trusted(home, uid)) if (organizers.has(user) && !all.has(user)) all.set(user, sign);
+    }
     return all;
   }
   /**
@@ -805,6 +915,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
    * take. It is never a reason to give anyone a key.
    */
   async function known(g: LocalGroup, uid: string): Promise<Payload | null> {
+    if (g.room_of) return null; // its group has one
     const all = await trusted(g, uid);
     all.delete(uid);
     if (!all.size) return null;
@@ -883,7 +994,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         if (!key || !sign) continue;
         const p = openMessage<Payload>(key, sign, { group: g.remote_id!, epoch: e.epoch, sender: e.sender, id: e.id }, e.body);
         // One malformed message must not stop the rest from arriving.
-        if (p) await apply(g, e.sender, uid, p, e.seq).catch(() => {});
+        if (p) await apply(g, e.sender, uid, p, e.seq, e.epoch).catch(() => {});
       }
       if (from > start) await db.runAsync('UPDATE groups SET cursor = ? WHERE id = ?', from, g.id);
       if (rows.length < 500) return;
@@ -891,13 +1002,19 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   /** `seq` is its place in the group's messages, when it came from the server. */
-  async function apply(g: LocalGroup, sender: string, uid: string, p: Payload, seq = Infinity) {
+  async function apply(g: LocalGroup, sender: string, uid: string, p: Payload, seq: number, epoch: number) {
     // A wrong clock must not make one person's edits win forever.
     const at = Math.min(Number(p.at) || 0, now() + 5 * 60_000);
     const by = sender === uid ? '' : sender;
     const organizer = !!(await db.getFirstAsync("SELECT user_id FROM members WHERE group_id = ? AND user_id = ? AND (role = 'organizer' OR organizer_until >= ?)", g.id, sender, Math.min(seq, Number.MAX_SAFE_INTEGER)));
     // Newest wins; the same moment is settled by account id, so every phone agrees.
     const newer = (row: { at: number; by: string } | null) => !row || at > row.at || (at === row.at && sender > (row.by || uid));
+    if (g.room_of) {
+      if (!['profile', 'vouch', 'item'].includes(p.t)) return;
+      // In a room, who may have the key is said again after each change of key. Old words for someone who has
+      // left the room must not get them the new one, even if the server lists them again.
+      if (p.t !== 'item' && epoch < g.epoch) return;
+    }
     switch (p.t) {
       case 'profile': {
         // Only someone holding the group key can write this, signed with the keys this phone has for them.
@@ -967,10 +1084,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         return;
       }
       case 'item': {
-        const rule = ITEM_RULES[p.kind];
+        const rule = ROOM_KINDS.includes(p.kind) === !!g.room_of ? ITEM_RULES[p.kind] : undefined;
         const old = await db.getFirstAsync<{ at: number; by: string; owner: string; group_id: string; kind: string }>('SELECT * FROM items WHERE id = ?', p.id);
         if (!rule || !newer(old) || (old && (old.group_id !== g.id || old.kind !== p.kind))) return;
-        if (p.kind === 'log' && (old || p.removed)) return;
+        if ((p.kind === 'log' || p.kind === 'room') && (old || p.removed)) return;
         const mine = !old || (old.owner || uid) === sender;
         // An organizer can take something down, but not put words in someone's mouth.
         if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
@@ -1099,6 +1216,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   /** After handing over in a group where only organizers see members: forgets what only organizers may see. */
   async function putAway(g: LocalGroup, uid: string, theirs: RemoteMember[]) {
     await db.runAsync('DELETE FROM invites WHERE group_id = ?', g.id);
+    await forgetRoom(g.id);
     if (!g.broadcast) return;
     const keep = theirs.filter((m) => m.role === 'organizer' || m.user_id === uid).map((m) => m.user_id);
     for (const i of await db.getAllAsync<{ id: string; owner: string }>(`SELECT id, owner FROM items WHERE group_id = ? AND owner != '' AND kind NOT IN (${ORGANIZER_KINDS})`, g.id))
@@ -1283,7 +1401,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       const p = openMessage<Payload>(key, sign, { group: c.g, epoch: c.e, sender: c.s, id: c.i }, c.b);
       if (!p) continue;
       if (p.t === 'checkin') await db.runAsync('UPDATE relay SET prio = 1 WHERE digest = ?', envelopeDigest(c.g, c.s, c.i, c.e, c.b));
-      await apply(g, c.s, uid, p).catch(() => {});
+      await apply(g, c.s, uid, p, Infinity, c.e).catch(() => {});
       opened++;
     }
     if (kept) {
@@ -1364,7 +1482,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
