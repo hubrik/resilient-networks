@@ -3,25 +3,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
+import { Links } from '../../components/List';
 import { close, Page } from '../../components/Page';
 import { Button, Card, Chip, Field, H, P } from '../../components/ui';
-import { CIRCLES, type Circle } from '../../content/recover';
+import type { Circle } from '../../content/recover';
+import { getSharedGroups, type SharedGroup } from '../../db/shared';
 import { addPerson, getPeople, removePerson, updatePerson, useQuery, type Person } from '../../db';
 import { pickContact } from '../../lib/contacts';
 import { safetyPictures } from '../../lib/core/crypto.ts';
+import { TYPES, circleOf, readRole, writeRole } from '../../lib/core/types.ts';
 import { useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
 
-/** Common roles, with the group and options each one usually means. */
-const ROLES: { label: string; circle: Circle; key?: boolean; check?: boolean }[] = [
-  { label: 'Lives with me', circle: 'household', key: true },
-  { label: 'Out-of-area contact', circle: 'family', key: true },
-  { label: 'Family', circle: 'family', key: true },
-  { label: 'Friend', circle: 'family' },
-  { label: 'Neighbour', circle: 'neighbours' },
-  { label: 'Someone I check on', circle: 'neighbours', check: true },
-];
-const BLANK = { name: '', role: '', circle: 'family' as Circle, phone: '', key: false, check: false, noPhone: false };
+const BLANK = { name: '', types: [] as string[], own: '', circle: 'family' as Circle, phone: '', key: false, check: false, noPhone: false };
 
 export default function PersonScreen() {
   const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
@@ -39,11 +33,19 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
     (d) => d.getFirstAsync<{ user_id: string; sign_pub: string; verified: number }>('SELECT r.* FROM peers r JOIN people p ON p.remote_user = r.user_id WHERE p.id = ?', id), null,
   );
   const [f, setF] = useState(person
-    ? { name: person.name, role: person.role, circle: person.circle, phone: person.phone ?? '', key: !!person.key_contact, check: !!person.i_check_on, noPhone: !!person.no_phone }
+    ? { name: person.name, ...readRole(person.role, person.circle), circle: person.circle, phone: person.phone ?? '', key: !!person.key_contact, check: !!person.i_check_on, noPhone: !!person.no_phone }
     : BLANK);
   const [phones, setPhones] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const put = (x: Partial<typeof BLANK>) => setF((o) => ({ ...o, ...x }));
+
+  const groups = useQuery(getSharedGroups, [] as SharedGroup[]).filter((g) => g.person === id);
+  const tick = (x: (typeof TYPES)[number]) => {
+    const on = !f.types.includes(x.label);
+    const types = on ? [...f.types, x.label] : f.types.filter((l) => l !== x.label);
+    // Ticking turns on what the type usually means. Unticking leaves other choices alone.
+    put({ types, circle: circleOf(types), ...(on && x.key && { key: true }), ...(x.check && { check: on }) });
+  };
 
   const choose = async () => {
     try {
@@ -68,8 +70,8 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
   const save = async (another = false) => {
     if (!f.name.trim()) return setNote('Add a name first.');
     const phone = f.phone.trim();
-    if (adding) await addPerson(db, { name: f.name.trim(), role: f.role.trim(), circle: f.circle, phone, iCheckOn: f.check, noPhone: f.noPhone, keyContact: f.key });
-    else await updatePerson(db, id, { name: f.name.trim(), role: f.role.trim(), circle: f.circle, phone, i_check_on: f.check ? 1 : 0, no_phone: f.noPhone ? 1 : 0, key_contact: f.key ? 1 : 0 });
+    if (adding) await addPerson(db, { name: f.name.trim(), role: writeRole(f.types, f.own), circle: f.circle, phone, iCheckOn: f.check, noPhone: f.noPhone, keyContact: f.key });
+    else await updatePerson(db, id, { name: f.name.trim(), role: writeRole(f.types, f.own), circle: f.circle, phone, i_check_on: f.check ? 1 : 0, no_phone: f.noPhone ? 1 : 0, key_contact: f.key ? 1 : 0 });
     if (!another) return close();
     setNote(`${f.name.trim()} added.`);
     setF(BLANK);
@@ -93,6 +95,12 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
         </View>
       )}
       {!!note && <Card><P>{note}</P></Card>}
+      {groups.length > 0 && (
+        <>
+          <H size={17}>Groups you share</H>
+          <Links rows={groups.map((g) => ({ href: `/group/${g.id}`, title: g.name, icon: 'people-outline' }))} />
+        </>
+      )}
       <Field label="Name" value={f.name} onChangeText={(name) => put({ name })} placeholder="e.g. Jordan" />
       <Field label="Phone number" value={f.phone} onChangeText={(phone) => put({ phone })} keyboardType="phone-pad" placeholder="Used for calls and texts" />
       {phones.length > 1 && (
@@ -101,14 +109,11 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
         </View>
       )}
       <Text style={{ fontWeight: '700', color: t.ink }}>Who are they to you?</Text>
+      <P mute size={14}>Tap all that fit. Only you see this.</P>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {ROLES.map((r) => <Chip key={r.label} label={r.label} on={f.role === r.label} onPress={() => put({ role: r.label, circle: r.circle, key: !!r.key, check: !!r.check })} />)}
+        {TYPES.map((x) => <Chip key={x.label} label={x.label} on={f.types.includes(x.label)} onPress={() => tick(x)} />)}
       </View>
-      <Field label="Or in your own words" value={f.role} onChangeText={(role) => put({ role })} placeholder="e.g. Neighbour, 2 doors down" />
-      <Text style={{ fontWeight: '700', color: t.ink }}>Show them under</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(Object.keys(CIRCLES) as Circle[]).map((c) => <Chip key={c} label={CIRCLES[c]} on={f.circle === c} onPress={() => put({ circle: c })} />)}
-      </View>
+      <Field label="Anything else (optional)" value={f.own} onChangeText={(own) => put({ own })} placeholder="e.g. 2 doors down" />
       <Text style={{ fontWeight: '700', color: t.ink }}>In an emergency</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label="Text them my check-ins" on={f.key} onPress={() => put({ key: !f.key })} />
@@ -138,7 +143,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
             </>
           ) : (
             <>
-              <P>If they use the app, connect in person and their check-ins appear here by themselves.</P>
+              <P>If they use the app, connect in person and their check-ins and the groups you share appear here by themselves.</P>
               <Button label="Connect in person" onPress={() => router.push('/connect')} />
             </>
           )}

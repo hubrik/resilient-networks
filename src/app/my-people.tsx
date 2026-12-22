@@ -6,6 +6,7 @@ import { Page } from '../components/Page';
 import { Button, P } from '../components/ui';
 import { CIRCLES } from '../content/recover';
 import { getPeople, useQuery, type Person } from '../db';
+import { getSharedGroups, type SharedGroup } from '../db/shared';
 import { byCircle, personRow } from '../lib/people';
 import { useTheme } from '../lib/theme';
 
@@ -18,6 +19,7 @@ export default function MyPeople() {
 function Body() {
   const t = useTheme();
   const people = useQuery(getPeople, null as Person[] | null);
+  const shared = useQuery(getSharedGroups, [] as SharedGroup[]);
   if (!people) return null;
   if (!people.length) return (
     <>
@@ -25,6 +27,6 @@ function Body() {
       <Button label="Add from my contacts" color={t.fire} onPress={add} />
     </>
   );
-  const part = (local: boolean) => people.filter((p) => (p.circle === 'resources') === local).sort(byCircle).map((p) => personRow(p, t));
+  const part = (local: boolean) => people.filter((p) => (p.circle === 'resources') === local).sort(byCircle).map((p) => personRow(p, t, shared));
   return <Finder label="Search my people" parts={[{ rows: part(false) }, { title: CIRCLES.resources, rows: part(true) }]} />;
 }
