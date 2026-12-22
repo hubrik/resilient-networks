@@ -17,10 +17,11 @@ export type PostData = {
   /** When the words last changed. */ changed?: number;
   /** The group it was passed on from. */ from?: string;
   /** No replies on this one. */ quiet?: boolean;
+  /** The meeting it is about. */ meeting?: string;
   /** The suggestion it came from. */ suggestion?: string;
 };
 type Raw = { id: string; owner: string; at: number; data: PostData };
-export type Post = Required<Pick<PostData, 'title' | 'type' | 'pin' | 'quiet' | 'posted'>> & Pick<PostData, 'changed' | 'from' | 'until'> & { id: string; owner: string; body: string };
+export type Post = Required<Pick<PostData, 'title' | 'type' | 'pin' | 'quiet' | 'posted'>> & Pick<PostData, 'changed' | 'from' | 'until' | 'meeting'> & { id: string; owner: string; body: string };
 
 const DAY = 86400_000;
 export const POST_CURRENT = 30 * DAY;
@@ -36,12 +37,12 @@ export function postOf(i: Raw): Post {
   return {
     id: i.id, owner: i.owner, title, body: what.slice(title.length).trim(),
     type: POST_TYPES.some((x) => x.type === d.type) ? d.type! : 'update',
-    pin: d.pin === true, quiet: d.quiet === true, posted: time(d.posted) ?? i.at, changed: time(d.changed), until: time(d.until), from: text(d.from) || undefined,
+    pin: d.pin === true, quiet: d.quiet === true, posted: time(d.posted) ?? i.at, changed: time(d.changed), until: time(d.until), from: text(d.from) || undefined, meeting: text(d.meeting) || undefined,
   };
 }
 
 /** What to save. With `old`, the first sending time is kept, and new words are marked as a change. */
-export function postData(p: { title: string; body: string; type: PostType; pin?: boolean; until?: number | null; from?: string; suggestion?: string }, now: number, old?: Raw): PostData {
+export function postData(p: { title: string; body: string; type: PostType; pin?: boolean; until?: number | null; from?: string; suggestion?: string; meeting?: string }, now: number, old?: Raw): PostData {
   const title = p.title.trim();
   const body = p.body.trim();
   const what = body ? `${title}\n${body}` : title;
@@ -49,6 +50,7 @@ export function postData(p: { title: string; body: string; type: PostType; pin?:
   const rest = { ...old?.data, what, title, type: p.type, pin: !!p.pin, until: p.until ?? null, posted: before?.posted ?? now };
   if (before && (old!.data.what !== what || before.type !== p.type)) rest.changed = now;
   if (p.from) rest.from = p.from;
+  if (p.meeting) rest.meeting = p.meeting;
   if (p.suggestion) rest.suggestion = p.suggestion;
   return rest;
 }

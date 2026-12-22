@@ -116,7 +116,7 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
 }
 
 /** Who does it. In a large group the organizers come first, and the rest are found by name. */
-export function Who({ w, value, onChange }: { w: Work; value?: string; onChange: (who: string | null) => void }) {
+export function Who({ w, value, onChange, label = 'Who will do this?' }: { w: Work; value?: string; label?: string; onChange: (who: string | null) => void }) {
   const t = useTheme();
   const [find, setFind] = useState('');
   const { names, uid } = w.work;
@@ -126,7 +126,7 @@ export function Who({ w, value, onChange }: { w: Work; value?: string; onChange:
   if (all.length < 2) return null;
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontWeight: '700', color: t.ink }}>Who will do this?</Text>
+      <Text style={{ fontWeight: '700', color: t.ink }}>{label}</Text>
       {all.length > MANY && <Field label="Find someone" value={find} onChangeText={setFind} autoCorrect={false} maxLength={60} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {shown.map((u) => <Chip key={u} label={w.nameOf(u)} on={value === u} onPress={() => onChange(value === u ? null : u)} />)}

@@ -1,90 +1,53 @@
-// When a group meets, and who is coming.
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
-import { Adder } from '../components/Adder';
-import { Entry, useBoard } from '../components/Board';
-import { DateField } from '../components/DateField';
+// When a group meets: what is next, what still needs a date, and what has been.
+import { router, useLocalSearchParams } from 'expo-router';
+import { Links, type LinkRow } from '../components/List';
 import { LockGate } from '../components/LockGate';
+import { longDay, useMeetings } from '../components/Meeting';
 import { Page } from '../components/Page';
+import { Button, Card, H, P } from '../components/ui';
+import { heads, isOver, nextDate, rsvps, type Meeting } from '../lib/core/meetings.ts';
 import { when } from '../lib/when';
-import { Button, Chip, Field, P } from '../components/ui';
-import type { SetupStep } from '../content/setup';
-import { getGroup, useQuery } from '../db';
-import { dayAt } from '../lib/core/plan.ts';
-import { useWork } from '../lib/todo';
 
 export default function MeetingsPage() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
-  const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  const { setup } = useWork(id);
-  if (!group) return <Page title="Meetings"><P>This group is not on this phone.</P></Page>;
-  const organizer = group.role === 'organizer';
+  const x = useMeetings(id);
+  if (!x.group) return <Page title="Meetings"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title="Meetings" sub={group.name}>
-      <LockGate>
-        {group.broadcast ? <P>Members do not see each other in this group, so it has no meetings.</P> : <Meetings id={id} organizer={organizer} steps={setup?.steps ?? []} />}
-      </LockGate>
+    <Page title="Meetings" sub={x.group.name}>
+      <LockGate>{x.group.broadcast ? <P>Members do not see each other in this group, so it has no meetings.</P> : <Lists id={id} x={x} />}</LockGate>
     </Page>
   );
 }
 
-function Meetings({ id, organizer, steps }: { id: string; organizer: boolean; steps: SetupStep[] }) {
-  const { engine, of, replies, people, reply, remove } = useBoard(id, organizer);
-  const [now] = useState(Date.now);
-  if (!engine) return null;
-  const at = (i: { data: { when?: number } }) => i.data.when ?? 0;
-  const all = of('meeting');
-  // The next one first, then the ones that have been.
-  const list = [...all.filter((i) => at(i) > now).sort((a, b) => at(a) - at(b)), ...all.filter((i) => at(i) <= now).sort((a, b) => at(b) - at(a))];
+function Lists({ id, x }: { id: string; x: ReturnType<typeof useMeetings> }) {
+  const { meetings, now, organizer, items, unsent } = x;
+  const over = (m: Meeting) => m.off || isOver(m, now);
+  const open = meetings.filter((m) => !over(m)).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const past = meetings.filter(over).sort((a, b) => (b.when ?? 0) - (a.when ?? 0));
+  // One that repeats, has been, and has nothing after it yet.
+  const again = organizer ? past.find((m) => m.repeat && !m.off && m.at && !meetings.some((o) => o.after === m.id)) : undefined;
+  const row = (m: Meeting): LinkRow => {
+    const r = rsvps(m.id, items);
+    const mine = r.find((a) => !a.owner);
+    const answer = m.at === null ? (mine?.dates.length ? 'You answered' : 'Which dates work for you?') : mine?.going === 'yes' ? 'You are coming' : mine?.going === 'no' ? 'You are not coming' : mine?.going === 'maybe' ? 'You might come' : 'Can you come?';
+    return {
+      key: m.id, href: `/meeting?group=${id}&id=${m.id}`, icon: 'calendar-outline', title: m.title,
+      detail: [m.at === null ? 'Finding a date' : when(m.at), heads(r) ? `${heads(r)} coming` : '', answer, unsent.includes(m.id) ? 'Waiting to send' : ''].filter(Boolean).join(' · '),
+    };
+  };
   return (
     <>
-      {list.length === 0 && <P mute>No meetings planned.{organizer ? '' : ' Organizers add them here.'}</P>}
-      {list.map((i) => (
-        <Entry key={i.id} i={i} by={`${when(at(i))}${at(i) <= now ? ' (past)' : ''}`}>
-          {!!i.data.agenda && <P size={15}>{i.data.agenda}</P>}
-          {replies(i).length > 0 && <P>Coming: {people(i)}</P>}
-          {at(i) > now && reply(i, "I'll be there")}
-          {organizer && remove(i)}
-        </Entry>
-      ))}
-      {organizer && <Adder label="Plan a meeting" ghost>{(close) => <NewMeeting steps={steps} onAdd={(d) => { void engine.saveItem(id, 'meeting', d); close(); }} />}</Adder>}
-    </>
-  );
-}
-
-function NewMeeting({ steps, onAdd }: { steps: SetupStep[]; onAdd: (d: Record<string, unknown>) => void }) {
-  const [what, setWhat] = useState('');
-  const [now] = useState(Date.now);
-  const [day, setDay] = useState<number | null>(null);
-  const [time, setTime] = useState<number | null>(() => new Date(now).setHours(19, 0, 0, 0));
-  const [where, setWhere] = useState('');
-  const [agenda, setAgenda] = useState('');
-  const [note, setNote] = useState('');
-  return (
-    <>
-      {steps.length > 0 && <P mute size={14}>Start from one of your group's steps, or write your own.</P>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {steps.map((s) => (
-          <Chip key={s.id} label={s.title} on={what === s.title} onPress={() => {
-            setWhat(s.title);
-            setAgenda(s.tasks.filter((x) => !x.only).map((x, n) => `${n + 1}. ${x.label}`).join('\n'));
-          }} />
-        ))}
-      </View>
-      <Field label="What" value={what} onChangeText={setWhat} maxLength={100} />
-      <DateField label="Day" value={day} onChange={setDay} start={now + 86400_000} min={now} />
-      <DateField label="Time" mode="time" value={time} onChange={setTime} start={now} />
-      <Field label="Where" value={where} onChangeText={setWhere} maxLength={200} />
-      <Field label="Agenda" value={agenda} onChangeText={setAgenda} multiline maxLength={1200} />
-      <Button label="Add meeting" onPress={() => {
-        if (!what.trim()) return setNote('Write what it is first.');
-        if (!day || !time) return setNote('Choose a day and a time.');
-        const at = dayAt(day, time);
-        if (at <= Date.now()) return setNote('That time has passed. Choose a later one.');
-        onAdd({ what: what.trim(), when: at, detail: where.trim(), agenda: agenda.trim() });
-      }} />
-      {!!note && <P>{note}</P>}
+      {organizer && <Button label="Plan a meeting" onPress={() => router.push(`/plan-meeting?group=${id}`)} />}
+      {again && (
+        <Card>
+          <P>{again.title} happens {again.repeat === 'month' ? 'every month' : again.repeat === 'season' ? 'every season' : 'every year'}. The next one would be {longDay(nextDate(again.at!, again.repeat!, now))}.</P>
+          <Button label="Plan the next one" ghost onPress={() => router.push(`/plan-meeting?group=${id}&after=${again.id}`)} />
+        </Card>
+      )}
+      {open.length === 0 && <P mute>No meetings planned.{organizer ? '' : ' Organizers add them here.'}</P>}
+      {open.length > 0 && <Links rows={open.map(row)} />}
+      {past.length > 0 && <H size={17}>Before</H>}
+      {past.length > 0 && <Links rows={past.slice(0, 30).map((m) => ({ key: m.id, href: `/meeting?group=${id}&id=${m.id}`, icon: 'time-outline', title: m.title, detail: m.off ? 'Cancelled' : when(m.when ?? 0) }))} />}
     </>
   );
 }
