@@ -80,7 +80,7 @@ export type PetSheet = { name: string; line: string; photo: string | null; facts
 /** One page for each pet, with a large photo, for whoever is looking after them or looking for them. */
 const petPages = (pets: PetSheet[]) => page(pets.map((p, i) => `<div style="font-size:12pt;line-height:1.35${i ? ';page-break-before:always' : ''}"><h1>${esc(p.name)}</h1>${p.line ? `<p>${esc(p.line)}</p>` : ''}
 ${p.photo ? `<img src="${esc(p.photo)}" style="display:block;max-width:100%;max-height:80mm;border-radius:4mm;margin:0 0 5mm">` : ''}
-${p.facts.map(([label, v]) => `<p style="margin-bottom:2mm"><b>${esc(label)}</b><br>${esc(v).replace(/\n/g, '<br>')}</p>`).join('')}</div>`).join(''));
+<div style="columns:2">${p.facts.map(([label, v]) => `<p style="margin-bottom:2mm;break-inside:avoid"><b>${esc(label)}</b><br>${esc(v).replace(/\n/g, '<br>')}</p>`).join('')}</div></div>`).join(''));
 export const printPets = (pets: PetSheet[]) => print(petPages(pets));
 /** The same pages as a file. Returns where it is. */
 export const petsPdf = async (pets: PetSheet[]) => (await Print.printToFileAsync({ html: petPages(pets) })).uri;
