@@ -35,5 +35,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The runner also hands out these ports for outgoing connections, such as
+      # image downloads. Now and then one was taken: "address already in use".
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx -y supabase@3.7.0 start
       - run: npm run test:server
