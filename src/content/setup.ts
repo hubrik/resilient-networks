@@ -15,7 +15,7 @@ export const GO = {
   paper: { label: 'Add someone', href: '/paper?group=:g' },
   todo: { label: 'Open To do', href: '/todo?group=:g' },
   place: { label: 'Add a place', href: '/new-place?group=:g' },
-  meeting: { label: 'Open Meetings', href: '/news?group=:g' },
+  meeting: { label: 'Open Meetings', href: '/meetings?group=:g' },
   skills: { label: 'Add skills and tools', href: '/board?group=:g&tab=skill' },
   pantry: { label: 'Open the pantry', href: '/board?group=:g&tab=pantry' },
   lessons: { label: 'Write what you learned', href: '/lessons?group=:g' },
@@ -24,7 +24,7 @@ export const GO = {
   buddies: { label: 'Open Buddies', href: '/board?group=:g&tab=buddy' },
   settings: { label: 'Open group settings', href: '/group-settings?group=:g' },
   group: { label: 'Open the group', href: '/group/:g' },
-  news: { label: 'Write to everyone', href: '/news?group=:g' },
+  news: { label: 'Write to everyone', href: '/write-post?group=:g' },
   trip: { label: 'Set a check-in time', href: '/timer' },
 } as const;
 /** Where members do not see each other, these pages are not there. */

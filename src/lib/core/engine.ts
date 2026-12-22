@@ -31,7 +31,7 @@ export type RelayOffer = { v: 1; salt: string; have: string[] };
 /** Who may change each kind of shared item. Everyone's phone checks this, so a changed app cannot get around it. */
 const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   skill: 'owner', need: 'owner', offer: 'owner', reply: 'owner', buddy: 'owner', pantry: 'anyone', meeting: 'organizer', match: 'organizer',
-  notice: 'organizer', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
+  notice: 'organizer', suggest: 'owner', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
   // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
   place: 'organizer',
   // Something to do. A member says they will do it, or that it is done, with a reply.

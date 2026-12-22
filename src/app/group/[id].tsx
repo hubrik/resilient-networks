@@ -61,7 +61,8 @@ function GroupBody({ id }: { id: string }) {
 
   const rows: LinkRow[] = [
     ...(on ? [
-      { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: group.broadcast ? 'News' : 'News and meetings', detail: news.summary },
+      { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: 'News', detail: news.summary },
+      ...(group.broadcast ? [] : [{ href: `/meetings?group=${id}`, icon: 'calendar-outline', title: 'Meetings', detail: news.meetings }]),
       { href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' },
     ] as LinkRow[] : []),
     ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
@@ -123,7 +124,7 @@ function GroupBody({ id }: { id: string }) {
 
 /** For someone who just joined: who runs this, what others see, and one useful thing to do first. */
 function Welcome({ runBy, group, meeting, onDone }: { runBy: string[]; group: Group; meeting: boolean; onDone: () => void }) {
-  const first = meeting ? { label: 'See the next meeting', href: `/news?group=${group.id}` as const }
+  const first = meeting ? { label: 'See the next meeting', href: `/meetings?group=${group.id}` as const }
     : group.broadcast ? { label: 'Read the news', href: `/news?group=${group.id}` as const }
       : group.kind === 'Family' ? { label: 'See where we meet', href: `/places?group=${group.id}` as const }
         : { label: 'Add something you can do', href: `/board?group=${group.id}&tab=skill` as const };
