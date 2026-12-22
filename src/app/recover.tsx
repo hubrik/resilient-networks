@@ -1,14 +1,14 @@
 // Recover: steps, a damage record, support and reconnecting with people.
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Page } from '../components/Page';
+import { Page, Toggle } from '../components/Page';
 import { Button, Card, CheckRow, Field, H, P } from '../components/ui';
 import { RECOVERY_STEPS, SUPPORT } from '../content/recover';
-import { addRecord, getAnswers, getPeople, getRecord, setAnswer, useQuery } from '../db';
+import { addRecord, getAnswers, getPeople, getRecord, getSetting, setAnswer, setSetting, useQuery } from '../db';
 import { getPhotos, savePhoto, uri, type Photo } from '../lib/files';
 import { useTheme } from '../lib/theme';
 import { StoredPhoto } from '../components/Photo';
@@ -23,7 +23,8 @@ const when = (ms: number) =>
 
 export default function Recover() {
   const t = useTheme();
-  const [part, setPart] = useState<Part>('steps');
+  const params = useLocalSearchParams<{ part?: string }>();
+  const [part, setPart] = useState<Part>(PARTS.find(([k]) => k === params.part)?.[0] ?? 'steps');
   return (
     <Page title="After an emergency">
       <View style={{ flexDirection: 'row', backgroundColor: t.bg, borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
@@ -62,12 +63,14 @@ export default function Recover() {
 function Steps() {
   const db = useSQLiteContext();
   const all = useQuery(getAnswers, {});
+  const recovering = useQuery((d) => getSetting(d, 'recovering', false), true);
   const a = all.recovery ?? {};
   const done = RECOVERY_STEPS.filter((_, i) => a[`r${i}`]).length;
   return (
     <>
       <H>Recovery steps</H>
       <P mute size={14}>{done} of {RECOVERY_STEPS.length} done. Take them one at a time.</P>
+      {!recovering && <Toggle label="Keep these on Home" hint="Home shows one recovery step at a time until things are back to normal." value={false} onChange={() => void setSetting(db, 'recovering', true)} />}
       {RECOVERY_STEPS.map((s, i) => (
         <CheckRow key={s} label={s} checked={!!a[`r${i}`]} onToggle={() => setAnswer(db, 'recovery', `r${i}`, !a[`r${i}`])} />
       ))}
@@ -158,7 +161,7 @@ function Reconnect() {
       <H>Reconnect</H>
       <P mute size={14}>
         {people.length === 0
-          ? 'Add people in My people so you can see how they are doing.'
+          ? 'Add people in People so you can see how they are doing.'
           : waiting.length
             ? `${waiting.length} of your people haven't checked in. Connected people update here by themselves; for everyone else, try a call or text.`
             : 'Everyone in your network has checked in.'}

@@ -6,8 +6,8 @@
 
 1. **Install the app** using the link or test invitation from your organizer.
 2. **Answer the welcome questions.** First name, region, household. You can skip any of them.
-3. **Join the group.** Open **People**, then **Join a group**. Scan the code on the poster or on a neighbour's phone, or type the short code.
-4. **Add three people.** Open **People**, then **Add from my contacts**. Include someone who lives far away.
+3. **Join the group.** Open **People**, tap **+**, then **Join a group**. Scan the code on the poster or on a neighbour's phone, or type the short code.
+4. **Add three people.** Open **People**, tap **+**, then **Add a person**. Include someone who lives far away.
 5. **Turn on notifications** in Settings (the gear on Home), if you want to know when someone checks in.
 
 ## In an emergency

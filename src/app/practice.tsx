@@ -92,7 +92,7 @@ export default function Practice() {
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice together</Text>
         <P>Pick who is practicing, then a scenario. The app walks you through it one moment at a time. Nothing real is sent.</P>
         <H size={17}>Who is practicing?</H>
-        {groups.length === 0 && <P mute>Create a group in My people first, or practice on your own.</P>}
+        {groups.length === 0 && <P mute>Start a group in People first, or practice on your own.</P>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {groups.map((g) => (
             <Pressable key={g.id} onPress={() => setGroupId(g.id)} accessibilityRole="button" accessibilityState={{ selected: groupId === g.id }} style={{ borderWidth: 2, borderColor: groupId === g.id ? t.fire : t.line, borderRadius: 14, padding: 12 }}>

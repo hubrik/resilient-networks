@@ -8,7 +8,7 @@ import { close } from '../components/Page';
 import { useGoHome } from '../lib/nav';
 import { when } from '../components/PersonRow';
 import { Button, Card, CheckRow, LinkButton, P } from '../components/ui';
-import { getAnswers, getPeople, getSetting, useQuery } from '../db';
+import { getAnswers, getPeople, getSetting, setSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
 import { enqueue } from '../lib/outbox';
 import { useRegion } from '../lib/region';
@@ -46,7 +46,7 @@ export default function Evacuate() {
           <>
             <Text style={big}>Glad you made it.</Text>
             <P>Your groups will see that you are safe. Register with your local reception centre or evacuee service if there is one, so officials know too.</P>
-            <Button label="Next: recovery steps" onPress={() => { goHome('/'); router.push('/recover'); }} />
+            <Button label="Next: recovery steps" onPress={() => { void setSetting(db, 'recovering', true); goHome('/'); }} />
           </>
         ) : (
           <>

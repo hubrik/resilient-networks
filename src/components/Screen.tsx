@@ -1,6 +1,6 @@
 // The main screen of each part in the bottom bar: Home, People, Places and Toolkit.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,10 @@ import { Logo } from './Logo';
 import { Page } from './Page';
 import { KEYBOARD, useOnline } from './ui';
 
-function Header({ title, settings }: { title?: string; settings?: boolean }) {
+/** One icon on the right of the title. `label` is read aloud. */
+type Action = { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href };
+
+function Header({ title, action }: { title?: string; action?: Action }) {
   const t = useTheme();
   const online = useOnline();
   return (
@@ -27,9 +30,9 @@ function Header({ title, settings }: { title?: string; settings?: boolean }) {
         <View style={[styles.dot, { backgroundColor: online ? '#4ade80' : '#fbbf24' }]} />
         <Text style={styles.pillText} maxFontSizeMultiplier={1.3}>{online ? 'Online' : 'Offline'}</Text>
       </View>
-      {settings && (
-        <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.6 : 1 }]}>
-          <Ionicons name="settings-outline" size={24} color="#fff" />
+      {action && (
+        <Pressable onPress={() => router.push(action.href)} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.6 : 1 }]}>
+          <Ionicons name={action.icon} size={26} color="#fff" />
         </Pressable>
       )}
     </View>
@@ -37,14 +40,14 @@ function Header({ title, settings }: { title?: string; settings?: boolean }) {
 }
 
 /** Shows the app's name when there is no `title`. */
-export function Screen({ title, settings, children }: { title?: string; settings?: boolean; children: ReactNode }) {
+export function Screen({ title, action, children }: { title?: string; action?: Action; children: ReactNode }) {
   const t = useTheme();
   const bottom = useIsBottom();
   // Opened on top of something else, from Emergency or a notification: it needs a way back.
-  if (!bottom) return <Page title={title ?? 'Home'}>{children}</Page>;
+  if (!bottom) return <Page title={title ?? 'Home'} action={action && { ...action, onPress: () => router.push(action.href) }}>{children}</Page>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }} edges={['top']}>
-      <Header title={title} settings={settings} />
+      <Header title={title} action={action} />
       <ScrollView style={{ flex: 1, backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} {...KEYBOARD}>
         {children}
       </ScrollView>
