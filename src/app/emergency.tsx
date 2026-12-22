@@ -4,17 +4,17 @@ import * as Speech from 'expo-speech';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, View } from 'react-native';
+import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step } from '../components/EmergencyKit';
 import { close as leave } from '../components/Page';
 import { when } from '../lib/when';
-import { Button, CheckRow, P, useOnline } from '../components/ui';
+import { Button, P, useOnline } from '../components/ui';
 import { CALM, TREE, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
 import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
-import { AlwaysDark, useTheme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
 import { CardView, EMPTY_CARD } from './card';
 
@@ -101,115 +101,73 @@ export default function Emergency() {
     setNote(TEXTED[await textKeyContacts(db, body, n).catch(() => 'no-texting' as const)]);
   };
 
-  const calm = t.safeText;
-  const ink = t.ink;
-  const bigText = { fontSize: 30, lineHeight: 35, fontWeight: '800' as const, color: ink };
   const circle = people.filter((p) => p.circle !== 'resources');
+  const word = { safe: 'Safe', help: 'Needs help', unknown: 'No word yet' };
 
   return (
-    <AlwaysDark value={lowPower}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: practice ? t.lake : lowPower ? '#000' : t.red }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}>
-        <HeaderBtn label="Back" onPress={back} hidden={path.length < 2} />
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} style={{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' }}>{practice ? 'PRACTICE' : 'Emergency'}</Text>
-        <HeaderBtn label={voice ? 'Voice on' : 'Voice off'} onPress={() => setSetting(db, 'voice', !voice)} />
-        <HeaderBtn label="Close" onPress={close} />
-      </View>
-      <ScrollView style={{ backgroundColor: t.emergencyBg }} contentContainerStyle={{ padding: 18, gap: 14, paddingBottom: 48 }}>
-        {node.kind === 'question' ? (
-          <>
-            <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 18, fontWeight: '700', color: calm }}>{path.length === 1 ? CALM.first : CALM.next}</Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={bigText}>{node.text}</Text>
-            {node.answers.map((a) => (
-              <Pressable
-                key={a.to + a.label}
-                onPress={() => go(a.to)}
-                accessibilityRole="button"
-                style={({ pressed }) => ({
-                  minHeight: 68, borderRadius: 18, borderWidth: 3, padding: 18, justifyContent: 'center',
-                  borderColor: a.urgent ? t.red : ink, backgroundColor: a.urgent ? t.red : 'transparent',
-                  transform: [{ scale: pressed ? 0.98 : 1 }],
-                })}
-              >
-                <Text maxFontSizeMultiplier={2} style={{ fontSize: 20, fontWeight: '700', color: a.urgent ? '#fff' : ink }}>{a.label}</Text>
-              </Pressable>
-            ))}
-          </>
-        ) : (
-          <>
-            <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 18, fontWeight: '700', color: calm }}>{CALM.action}</Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={bigText}>{node.title}</Text>
-            {node.call911 && <Button label="Call 911" color={t.red} onPress={() => Linking.openURL('tel:911')} style={{ minHeight: 72 }} />}
-            {node.steps.map((s, i) => (
-              <CheckRow key={s} big label={s} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
-            ))}
-            {node.showPlan && (
-              <View style={{ borderWidth: 2, borderColor: t.line, borderRadius: 16, padding: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
-                <PlanItem label="Meet at" value={plan.meet} />
-                <PlanItem label="Call" value={plan.contact} />
-                <PlanItem label="Route" value={routes.main} />
-                <PlanItem label="Or" value={routes.second} />
-              </View>
-            )}
-            {node.links?.map((l) => <Button key={l.to} ghost label={l.label} onPress={() => go(l.to)} />)}
-            {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" color={t.lake} onPress={() => router.push('/evacuate')} />}
-            {card.show && !practice && <Button ghost label={showCard ? 'Hide my medical details' : 'My medical details, for a responder'} onPress={() => setShowCard(!showCard)} />}
-            {showCard && <CardView c={card} />}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button label="I'm safe" color={t.safe} onPress={() => checkIn('checkin')} style={{ flex: 1 }} />
-              <Button label="I need help" color={t.red} onPress={() => checkIn('help')} style={{ flex: 1 }} />
-            </View>
-            {!!note && <P>{note}</P>}
-            {!!said && <Button ghost label="Text my key contacts" onPress={() => text(said)} />}
-            {circle.length > 0 && !practice && (
-              <View style={{ backgroundColor: t.bg, borderRadius: 14, padding: 12, gap: 6 }}>
-                <Text style={{ fontWeight: '700', color: t.ink }}>Your people</Text>
-                {circle.map((p) => (
-                  <Text key={p.id} style={{ color: t.ink }}>
-                    {p.name}: {p.status === 'unknown' ? 'No word yet' : `${p.status === 'safe' ? 'Safe' : 'Needs help'}${p.status_at ? `, ${when(p.status_at)}` : ''}`}
-                  </Text>
-                ))}
-              </View>
-            )}
-            <P mute size={14}>
-              {!reach
-                ? 'You are not in a shared group yet, so check-ins go by text only.'
-                : online
-                  ? 'Connected. Check-ins go to your groups and connected people.'
-                  : 'No connection. Check-ins wait on this phone and go out when a connection returns, within two days. Try a text too.'}
-            </P>
-            {!online && reach && !practice && <Button label="No signal: pass it on by phone" ghost onPress={() => router.push('/pass-on')} />}
-            <P mute size={14}>{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</P>
-            {outbox.slice(0, 3).map((m) => (
-              <P key={m.id} mute size={13}>{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</P>
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
-    </AlwaysDark>
-  );
-}
-
-function HeaderBtn({ label, onPress, hidden }: { label: string; onPress: () => void; hidden?: boolean }) {
-  if (hidden) return null;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#ffffff26', justifyContent: 'center' }}
+    <EmergencyScreen
+      id={id} saver={lowPower} practice={practice} title={practice ? 'PRACTICE' : 'Emergency'} icon={practice ? 'school' : 'warning'}
+      onBack={path.length > 1 ? back : undefined} onClose={close}
+      right={<BarButton icon={voice ? 'volume-high' : 'volume-mute'} label="Voice guidance" on={voice} color={practice ? '#ffffff' : t.ink} onPress={() => setSetting(db, 'voice', !voice)} />}
+      footer={node.kind === 'action' && (
+        <>
+          {!!note && <P size={15}>{note}</P>}
+          {!!said && <Button ghost icon="chatbubble-ellipses" label="Text my key contacts" max={1.5} onPress={() => text(said)} />}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button label="I'm safe" icon="shield-checkmark" color={t.safe} max={1.5} onPress={() => checkIn('checkin')} style={{ flex: 1, minHeight: 60, borderRadius: 20 }} />
+            <Button label="I need help" icon="hand-left" color={t.red} max={1.5} onPress={() => checkIn('help')} style={{ flex: 1, minHeight: 60, borderRadius: 20 }} />
+          </View>
+        </>
+      )}
     >
-      <Text maxFontSizeMultiplier={1.3} style={{ color: '#fff', fontWeight: '700' }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function PlanItem({ label, value }: { label: string; value: unknown }) {
-  const t = useTheme();
-  return (
-    <View style={{ width: '50%', paddingRight: 8 }}>
-      <Text style={{ color: t.mute, fontSize: 13 }}>{label}</Text>
-      <Text style={{ color: t.ink, fontWeight: '700' }}>{value ? String(value) : 'Not set yet'}</Text>
-    </View>
+      {node.kind === 'question' ? (
+        <>
+          <Ask icon={node.icon} calm={path.length === 1 ? CALM.first : CALM.next} text={node.text} />
+          {node.answers.map((a) => <Pick key={a.to + a.label} icon={a.icon} label={a.label} urgent={a.urgent} onPress={() => go(a.to)} />)}
+        </>
+      ) : (
+        <>
+          <Head icon={node.icon} calm={CALM.action} text={node.title} />
+          {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => Linking.openURL('tel:911')} style={{ minHeight: 72, borderRadius: 20 }} />}
+          <Panel>
+            {node.steps.map((s, i) => (
+              <Step key={s} first={!i} label={s} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
+            ))}
+          </Panel>
+          {node.showPlan && (
+            <Panel title="Your plan">
+              <Fact first icon="location" label="Meet at" value={plan.meet} />
+              <Fact icon="call" label="Call" value={plan.contact} />
+              <Fact icon="navigate" label="Route" value={routes.main} />
+              <Fact icon="git-branch" label="Or" value={routes.second} />
+            </Panel>
+          )}
+          {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} onPress={() => go(l.to)} />)}
+          {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
+          {card.show && !practice && <Button ghost icon="medkit" label={showCard ? 'Hide my medical details' : 'My medical details, for a responder'} onPress={() => setShowCard(!showCard)} />}
+          {showCard && <CardView c={card} />}
+          {circle.length > 0 && !practice && (
+            <Panel title="Your people">
+              {circle.map((p, i) => (
+                <Someone key={p.id} first={!i} name={p.name} status={p.status}
+                  detail={`${word[p.status]}${p.status !== 'unknown' && p.status_at ? `, ${when(p.status_at)}` : ''}`} />
+              ))}
+            </Panel>
+          )}
+          <Status icon={online ? 'cloud-done' : 'cloud-offline'}>
+            {!reach
+              ? 'You are not in a shared group yet, so check-ins go by text only.'
+              : online
+                ? 'Connected. Check-ins go to your groups and connected people.'
+                : 'No connection. Check-ins wait on this phone and go out when a connection returns, within two days. Try a text too.'}
+          </Status>
+          {!online && reach && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
+          <Status icon="location">{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</Status>
+          {outbox.slice(0, 3).map((m) => (
+            <Status key={m.id} icon="send">{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</Status>
+          ))}
+        </>
+      )}
+    </EmergencyScreen>
   );
 }
