@@ -3,7 +3,9 @@
 // so nothing here may ask for the names of people who need help.
 //
 // Step and task keys are saved and shared between phones. Do not rename them.
-import type { Facts } from '../lib/core/setup.ts';
+import type { Facts, SetupRows } from '../lib/core/setup.ts';
+import { FAMILY, FRIENDS, RELATIVES } from './setup-close.ts';
+import { COMMUNITY, ORGANIZATION } from './setup-wide.ts';
 import type { Help } from './steps';
 
 /** Where a task gets done in the app. `:g` is the group. */
@@ -18,7 +20,16 @@ export const GO = {
   pantry: { label: 'Open the pantry', href: '/board?group=:g&tab=pantry' },
   lessons: { label: 'Write what you learned', href: '/lessons?group=:g' },
   practice: { label: 'Practise', href: '/practice?group=:g' },
+  offers: { label: 'Add an offer', href: '/board?group=:g&tab=need' },
+  buddies: { label: 'Open Buddies', href: '/board?group=:g&tab=buddy' },
+  settings: { label: 'Open group settings', href: '/group-settings?group=:g' },
+  group: { label: 'Open the group', href: '/group/:g' },
+  news: { label: 'Write to everyone', href: '/news?group=:g' },
+  trip: { label: 'Set a check-in time', href: '/timer' },
 } as const;
+/** Where members do not see each other, these pages are not there. */
+const SHARED_ONLY: (keyof typeof GO)[] = ['meeting', 'skills', 'pantry', 'offers', 'buddies', 'lessons'];
+export const canGo = (go: keyof typeof GO, g: { broadcast: number }) => !g.broadcast || !SHARED_ONLY.includes(go);
 
 export type SetupTask = Help & {
   key: string; label: string; type: 'check' | 'text' | 'choices'; options?: string[];
@@ -27,14 +38,18 @@ export type SetupTask = Help & {
   auto?: (f: Facts) => boolean; sees?: string;
   /** Comes back a year after it was done. */
   yearly?: boolean;
-  /** Only for groups that said this about themselves in "map.place". */
-  only?: 'Houses' | 'One building';
+  /** Only for groups that gave one of these answers, to a question or another task. */
+  only?: { of: string; is: string[] };
   /** Uses the regional link and note from this personal step ("warnings.regional"). */
   like?: string;
 };
+/** Asked when a group starts, and only where the answer changes the steps. */
+export type Question = { key: string; label: string; options: string[]; many?: boolean; /** Asked on the setup page instead. */ later?: boolean };
 export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
 
 const ON_PAPER = 'Keep the names on paper, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
+
+const BUILDING = { of: 'map.place', is: ['One building', 'Both'] };
 
 const NEIGHBOURHOOD: SetupStep[] = [
   {
@@ -54,9 +69,9 @@ const NEIGHBOURHOOD: SetupStep[] = [
       { key: 'area', type: 'text', label: 'Which homes or streets are included?' },
       { key: 'homes', type: 'check', label: 'List every home', yearly: true, info: 'A sketch on paper is enough: each home, and how to reach the people in it.' },
       { key: 'help', type: 'check', label: 'Ask who may need help', yearly: true, info: ON_PAPER },
-      { key: 'exits', type: 'check', label: 'Know every exit and stairway, and who cannot use stairs', only: 'One building', info: `Plan on the elevators being out. ${ON_PAPER}` },
-      { key: 'shutoffs', type: 'check', label: 'Know where water, power and gas shut off, and who may do it', only: 'One building', info: 'If anyone smells gas, everyone leaves first and calls from outside. Only a licensed gas contractor should turn gas back on.' },
-      { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', only: 'One building' },
+      { key: 'exits', type: 'check', label: 'Know every exit and stairway, and who cannot use stairs', only: BUILDING, info: `Plan on the elevators being out. ${ON_PAPER}` },
+      { key: 'shutoffs', type: 'check', label: 'Know where water, power and gas shut off, and who may do it', only: BUILDING, info: 'If anyone smells gas, everyone leaves first and calls from outside. Only a licensed gas contractor should turn gas back on.' },
+      { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', only: BUILDING },
     ],
   },
   {
@@ -126,9 +141,23 @@ const NEIGHBOURHOOD: SetupStep[] = [
   },
 ];
 
-/** Community groups keep the neighbourhood steps until they have their own. */
-export const SETUPS: Record<string, { title: string; steps: SetupStep[] } | undefined> = {
-  Neighbourhood: { title: 'Organize your neighbourhood', steps: NEIGHBOURHOOD },
-  Community: { title: 'Organize your community', steps: NEIGHBOURHOOD },
+export type Setup = { title: string; steps: SetupStep[]; questions?: Question[] };
+const STREET = 'One street or building';
+export const SETUPS: Record<string, Setup | undefined> = {
+  Family: { title: 'Get your family ready', steps: FAMILY, questions: [{ key: 'about.has', label: 'Who is at home?', options: ['Children', 'Pets', 'Someone who needs extra help'], many: true }] },
+  'Extended family': { title: 'Get your relatives ready', steps: RELATIVES },
+  Friends: { title: 'Look out for each other', steps: FRIENDS },
+  Neighbourhood: { title: 'Organize your neighbourhood', steps: NEIGHBOURHOOD, questions: [{ key: 'map.place', label: 'What is it like here?', options: ['Houses', 'One building', 'Both'] }] },
+  Community: { title: 'Organize your community', steps: COMMUNITY, questions: [{ key: 'about.steps', label: 'What does this group cover?', options: ['A whole community', STREET], later: true }] },
+  Organization: { title: 'Get your organization ready', steps: ORGANIZATION, questions: [
+    { key: 'about.who', label: 'Who works here?', options: ['Staff', 'Volunteers', 'Both'] },
+    { key: 'about.sites', label: 'How many sites?', options: ['One', 'Several'] },
+  ] },
 };
-export const setupOf = (g: { kind: string; broadcast: number } | null) => (g && !g.broadcast ? SETUPS[g.kind] : undefined);
+/** The steps that fit a group. A community group that is really one street can use the neighbourhood's. */
+export function setupOf(g: { kind: string } | null, rows: SetupRows): Setup | undefined {
+  if (g?.kind === 'Community' && usesStreet(rows)) return { ...SETUPS.Neighbourhood!, questions: SETUPS.Community!.questions };
+  return g ? SETUPS[g.kind] : undefined;
+}
+const usesStreet = (rows: SetupRows) => Array.isArray(rows['about.steps']?.v) && (rows['about.steps'].v as string[]).includes(STREET);
+export const AS_STREET = { 'about.steps': [STREET] };

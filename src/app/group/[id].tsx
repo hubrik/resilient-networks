@@ -1,6 +1,7 @@
 // One group: what needs you, how everyone is, one main thing to do, and a row for everything else.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, Text, View } from 'react-native';
 import { DrillCards } from '../../components/DrillCard';
 import { LeaveGroup } from '../../components/LeaveGroup';
@@ -10,7 +11,7 @@ import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
 import { when } from '../../lib/when';
 import { Button, Card, H, P } from '../../components/ui';
-import { getGroup, useQuery } from '../../db';
+import { getGroup, getSetting, setSetting, useQuery, type Group } from '../../db';
 import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
@@ -34,6 +35,9 @@ function GroupBody({ id }: { id: string }) {
   const failed = useQuery((d) => joinError(d, id), null, id);
   const work = useWork(id);
   const news = useNews(id);
+  const db = useSQLiteContext();
+  const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
+  const welcomed = useQuery((d) => getSetting<string[]>(d, 'welcomed', []), []);
   if (!group) return null;
 
   const { rollcall } = live;
@@ -43,6 +47,9 @@ function GroupBody({ id }: { id: string }) {
   const canInvite = (group.state === 'local' || organizer) && !!engine && syncConfigured();
   const inviteFirst = canInvite && alone;
   const { setup, next } = work;
+  // A group with no answers yet was here before setup was. It gets an offer it can turn down, and setup stays in the list.
+  const fresh = !Object.keys(work.work.rows).length;
+  const offered = setup && work.organizer && next && !(fresh && later.includes(id)) ? next : null;
   const todo = work.todos.filter((x) => !x.done);
   const mine = todo.filter((x) => x.mine).length;
 
@@ -57,11 +64,11 @@ function GroupBody({ id }: { id: string }) {
       { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: group.broadcast ? 'News' : 'News and meetings', detail: news.summary },
       { href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' },
     ] as LinkRow[] : []),
-    ...((on || group.state === 'local') && !group.broadcast ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
+    ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
     ...(on && !group.broadcast ? [{ href: `/board?group=${id}`, icon: 'hand-left-outline', title: 'Skills and supplies', detail: 'Who can help, and what we share' } as LinkRow] : []),
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),
     // Organizers have the next step as a card. Everyone else, and a group that has finished, finds setup here.
-    ...(setup && (on || work.organizer) && !(work.organizer && next) ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),
+    ...(setup && (on || work.organizer) && !offered ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),
     ...(canInvite && !inviteFirst ? [{ href: `/invite?group=${id}`, icon: 'add-circle-outline', title: 'Invite people', detail: 'Show a code, or send a link' } as LinkRow] : []),
   ];
 
@@ -73,6 +80,9 @@ function GroupBody({ id }: { id: string }) {
       {group.state === 'left' && <Card><P>You are no longer in this group. If that is a surprise, ask an organizer to invite you again.</P></Card>}
       {!!group.purpose && <P>{group.purpose}</P>}
       {needsYou.length > 0 && <><H size={17}>Needs you</H><Links rows={needsYou} /></>}
+      {on && !work.organizer && group.created_at > work.now - 14 * 86400_000 && !welcomed.includes(id) && (
+        <Welcome runBy={active.filter((m) => m.role === 'organizer' && !m.me).map((m) => m.name || 'An organizer')} group={group} meeting={news.next} onDone={() => void setSetting(db, 'welcomed', [...welcomed, id])} />
+      )}
       {on && engine && !hidden && <DrillCards only={id} />}
 
       {on && engine && !hidden && (
@@ -91,22 +101,40 @@ function GroupBody({ id }: { id: string }) {
           {organizer && !rollcall && lines.length > 0 && <Button label="Check on everyone" onPress={() => engine.startRollcall(id)} />}
         </>
       )}
-      {on && hidden && <Card><P>In a group this size, only organizers see check-ins. Yours reach them if you leave sharing on.</P></Card>}
+      {on && hidden && <Card><P>In this group, only organizers see check-ins. Yours reach them if you leave sharing on.</P></Card>}
 
-      {setup && work.organizer && next && (
+      {offered && (
         <Card style={{ gap: 10 }}>
           <P mute size={14}>Next for this group. {work.done} of {work.steps.length} steps done</P>
-          <H size={20}>{next.step.title}</H>
-          <P>{next.step.summary}</P>
-          <Button label={next.p.done ? 'Continue' : 'Start'} onPress={() => router.push(`/setup-step?group=${id}&step=${next.step.id}`)} />
+          <H size={20}>{offered.step.title}</H>
+          <P>{offered.step.summary}</P>
+          <Button label={offered.p.done ? 'Continue' : 'Start'} onPress={() => router.push(`/setup-step?group=${id}&step=${offered.step.id}`)} />
           <Button label="See all steps" ghost onPress={() => router.push(`/setup?group=${id}`)} />
+          {fresh && <Button label="Not now" ghost onPress={() => void setSetting(db, 'setupLater', [...later, id])} />}
         </Card>
       )}
-      {inviteFirst && <Button label="Invite people" ghost={!!(setup && next)} onPress={() => router.push(`/invite?group=${id}`)} />}
+      {inviteFirst && <Button label="Invite people" ghost={!!offered} onPress={() => router.push(`/invite?group=${id}`)} />}
       {organizer && !hidden && !lines.length && <Button label="Add someone without a smartphone" ghost onPress={() => router.push(`/paper?group=${id}`)} />}
       {rows.length > 0 && <Links rows={rows} />}
       {group.state === 'left' && <LeaveGroup group={group} />}
     </>
+  );
+}
+
+/** For someone who just joined: who runs this, what others see, and one useful thing to do first. */
+function Welcome({ runBy, group, meeting, onDone }: { runBy: string[]; group: Group; meeting: boolean; onDone: () => void }) {
+  const first = meeting ? { label: 'See the next meeting', href: `/news?group=${group.id}` as const }
+    : group.broadcast ? { label: 'Read the news', href: `/news?group=${group.id}` as const }
+      : group.kind === 'Family' ? { label: 'See where we meet', href: `/places?group=${group.id}` as const }
+        : { label: 'Add something you can do', href: `/board?group=${group.id}&tab=skill` as const };
+  return (
+    <Card style={{ gap: 10 }}>
+      <H size={20}>Welcome</H>
+      {runBy.length > 0 && <P>{runBy.slice(0, 3).join(', ')} {runBy.length === 1 ? 'runs' : 'run'} this group.</P>}
+      <P>{group.broadcast ? 'Only organizers see your name and your check-ins.' : 'Everyone here sees your name, and your check-ins if you share them.'} You can stop sharing check-ins in the settings, at the top.</P>
+      <Button label={first.label} onPress={() => { onDone(); router.push(first.href); }} />
+      <Button label="Got it" ghost onPress={onDone} />
+    </Card>
   );
 }
 

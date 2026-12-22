@@ -88,6 +88,8 @@ test('invitations survive a QR code or link, and junk is refused', () => {
   assert.deepEqual(decodeInvite(inviteLink(text)), p);
   assert.deepEqual(decodeInvite(inviteLink(text, 'https://example.org/')), p);
   assert.ok(inviteLink(text, 'https://example.org').includes('#'), 'the secret stays out of web server logs');
+  const quiet = { ...p, q: 1 as const };
+  assert.deepEqual(decodeInvite(encodeInvite(quiet)), quiet);
   for (const bad of ['', 'https://evil.example', text.slice(0, -5), `resilientnetworks://join?i=${'A'.repeat(200)}`]) assert.equal(decodeInvite(bad), null);
 });
 

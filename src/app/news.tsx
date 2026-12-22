@@ -10,13 +10,15 @@ import { Notices } from '../components/Notices';
 import { Page } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, Chip, Field, H, P } from '../components/ui';
-import { setupOf, type SetupStep } from '../content/setup';
+import type { SetupStep } from '../content/setup';
 import { getGroup, useQuery } from '../db';
 import { dayAt } from '../lib/core/plan.ts';
+import { useWork } from '../lib/todo';
 
 export default function News() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
+  const { setup } = useWork(id);
   if (!group) return <Page title="News"><P>This group is not on this phone.</P></Page>;
   const organizer = group.role === 'organizer';
   return (
@@ -24,7 +26,7 @@ export default function News() {
       <LockGate>
         {!group.broadcast && <H size={17}>News</H>}
         <Notices group={id} organizer={organizer} />
-        {!group.broadcast && <Meetings id={id} organizer={organizer} steps={setupOf(group)?.steps ?? []} />}
+        {!group.broadcast && <Meetings id={id} organizer={organizer} steps={setup?.steps ?? []} />}
       </LockGate>
     </Page>
   );

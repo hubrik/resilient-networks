@@ -1,15 +1,16 @@
 // A group's guided setup and to-do list: worked out the same on every phone, and merged when phones were offline.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SETUPS } from '../src/content/setup.ts';
+import { KINDS, whoSees } from '../src/content/kinds.ts';
+import { SETUPS, canGo, setupOf } from '../src/content/setup.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { YEAR, fitting, fromOldSteps, stepProgress, taskState, type Facts, type SetupData } from '../src/lib/core/setup.ts';
+import { YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, stepProgress, taskState, type Facts, type SetupData } from '../src/lib/core/setup.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const NOW = Date.parse('2026-12-22T18:00:00Z');
 const DAY = 86400_000;
-const NONE: Facts = { organizers: 1, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0 };
+const NONE: Facts = { offers: 0, matches: 0, asked: 0, members: 1, organizers: 1, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0 };
 const steps = SETUPS.Neighbourhood!.steps;
 const step = (id: string) => steps.find((s) => s.id === id)!;
 
@@ -71,6 +72,36 @@ test('changing who does a task keeps its tick, and works with no group key or co
   assert.deepEqual(out.setup, [{ task: 'map.homes', v: true, on: 5, who: 'Former member' }]);
   await p.engine.leave(g);
   assert.equal((await p.all('SELECT * FROM setup')).length, 0);
+});
+
+test('each kind has its own steps, and answers bring tasks in or take them out', () => {
+  const titles = new Set<string>();
+  for (const k of KINDS.filter((x) => x.kind !== 'City or region')) titles.add(setupOf({ kind: k.kind }, {})!.steps.map((s) => s.title).join());
+  assert.equal(titles.size, 6);
+  assert.equal(setupOf({ kind: 'City or region' }, {}), undefined);
+  const care = SETUPS.Family!.steps.find((s) => s.id === 'care')!;
+  const keys = (has?: string[]) => fitting(care, has ? { 'about.has': { v: has } } : {}).map((t) => t.key);
+  assert.deepEqual(keys(), ['pickup', 'pets', 'medicine', 'keys'], 'never asked, so nothing is hidden');
+  assert.deepEqual(keys([]), ['keys']);
+  assert.deepEqual(keys(['Pets']), ['pets', 'keys']);
+  const street = setupOf({ kind: 'Community' }, { 'about.steps': { v: ['One street or building'] } })!;
+  assert.equal(street.steps, SETUPS.Neighbourhood!.steps);
+  assert.equal(street.questions, SETUPS.Community!.questions, 'and it can be changed back');
+});
+
+test('a workplace starts out private, and says so', () => {
+  const org = KINDS.find((k) => k.kind === 'Organization')!;
+  assert.ok(org.quiet && org.noLocation && org.confirm);
+  for (const quiet of [true, false]) assert.ok(whoSees(org, quiet).includes('Nobody shares where they are.'));
+  assert.ok(!canGo('meeting', { broadcast: 1 }) && canGo('meeting', { broadcast: 0 }) && canGo('place', { broadcast: 1 }));
+});
+
+test('a family starts from what the organizer already did, without copying what they wrote', () => {
+  const own = { household: { pets: ['Dog'], needs: ['Young children', 'Mobility'] }, warnings: { regional: true }, routes: { main: 'Highway 6' }, plan: { contact: 'Aunt Jo 555' } };
+  assert.deepEqual(fromOwnPlan(own), ['dangers.signup', 'reach.contact']);
+  for (const k of fromOwnPlan({ warnings: { regional: true }, routes: { main: 'a', second: 'b' }, plan: { contact: 'c' } })) assert.ok(SETUPS.Family!.steps.some((s) => s.tasks.some((t) => `${s.id}.${t.key}` === k)), k);
+  assert.deepEqual(atHome(own.household), ['Children', 'Pets', 'Someone who needs extra help']);
+  assert.deepEqual(atHome({ pets: ['None'], needs: ['None'] }), []);
 });
 
 // ------------------------------------------------------------- several phones
@@ -140,4 +171,29 @@ test('setup outlasts the organizer who did it: someone who joins later still get
   const gd = await join(b, gb, d);
   await all(b, d);
   assert.deepEqual(await rows(d, gd), { 'map.homes': { v: true } });
+});
+
+test('in a workplace, staff follow the steps but do not see each other', opts, async () => {
+  const [a, b, c] = [await phone('Lead'), await phone('Ben'), await phone('Cy')];
+  const g = await a.group('Bakery', 'Organization');
+  await a.db.runAsync('UPDATE groups SET broadcast = 1 WHERE id = ?', g);
+  const inv = await a.engine.invite(g, { inPerson: true });
+  const invitation = decodeInvite((await a.engine.invitePayload(inv))!)!;
+  assert.equal(invitation.q, 1, 'the invitation says so before anyone joins');
+  b.net.on = false;
+  const gb = await b.engine.acceptPayload(invitation, true);
+  assert.equal((await b.one('SELECT broadcast FROM groups'))!.broadcast, 1, 'even offline');
+  b.net.on = true;
+  const gc = await c.engine.acceptPayload(invitation, true);
+  await a.engine.setSetup(g, 'elsewhere.place', { v: 'The church hall' });
+  const task = await a.engine.saveItem(g, 'task', { what: 'Test the backup' });
+  await all(a, b, c, a, b, c);
+  await b.engine.saveItem(gb, 'reply', { to: task, done: true });
+  await b.say('checkin', 'ok');
+  await all(b, a, c);
+  assert.deepEqual(await rows(c, gc), { 'elsewhere.place': { v: 'The church hall' } });
+  assert.equal((await a.all("SELECT * FROM items WHERE kind = 'reply'")).length, 1, 'the organizer hears the answer');
+  assert.equal((await c.all("SELECT * FROM items WHERE kind = 'reply'")).length, 0, 'a colleague does not');
+  assert.equal((await c.all('SELECT * FROM checkins')).length, 0);
+  assert.equal((await c.all('SELECT * FROM members')).length, 2, 'only the lead and themselves');
 });

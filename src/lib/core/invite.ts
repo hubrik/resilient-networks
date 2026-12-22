@@ -16,10 +16,12 @@ export type InvitePayload = {
   v: string;
   /** Expires, in seconds. */
   e: number;
+  /** Only organizers see members. Left out where members see each other, and where the kind already says it. */
+  q?: 1;
 };
 export const CONNECTION = 'Connection';
 
-export const encodeInvite = (p: InvitePayload) => toB64(utf8ToBytes(JSON.stringify([1, p.s, p.g, p.k, p.n, p.u, p.b, p.v, p.e])));
+export const encodeInvite = (p: InvitePayload) => toB64(utf8ToBytes(JSON.stringify([1, p.s, p.g, p.k, p.n, p.u, p.b, p.v, p.e, ...(p.q ? [1] : [])])));
 
 /** Accepts the bare text, or a link that carries it. null when it is not one of ours. */
 export function decodeInvite(text: string): InvitePayload | null {
@@ -27,12 +29,13 @@ export function decodeInvite(text: string): InvitePayload | null {
   if (!m) return null;
   try {
     const a = JSON.parse(bytesToUtf8(fromB64(m[1]))) as unknown[];
-    if (a[0] !== 1 || a.length !== 9) return null;
-    const [, s, g, k, n, u, b, v, e] = a;
+    if (a[0] !== 1 || (a.length !== 9 && a.length !== 10)) return null;
+    const [, s, g, k, n, u, b, v, e, q] = a;
     for (const x of [s, g, k, n, u, b, v]) if (typeof x !== 'string' || x.length > 200) return null;
     if (typeof e !== 'number' || fromB64(s as string).length !== 16) return null;
     if (fromB64(b as string).length !== 32 || fromB64(v as string).length !== 32) return null;
-    return { s, g, k, n, u, b, v, e } as InvitePayload;
+    if (q !== undefined && q !== 1) return null;
+    return { s, g, k, n, u, b, v, e, ...(q ? { q } : {}) } as InvitePayload;
   } catch {
     return null;
   }

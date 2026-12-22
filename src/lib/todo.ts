@@ -16,7 +16,7 @@ export function todosOf(g: Group, w: GroupWork, now: number): Todo[] {
   const isMe = (u?: string) => u !== undefined && (!u || u === w.uid);
   const todo = (s: TaskState, x: Pick<Todo, 'ref' | 'title' | 'setup'>): Todo => ({ ...s, ...x, group: g.id, mine: (!!s.who && isMe(s.who)) || s.offers.some(isMe) });
   return [
-    ...(setupOf(g)?.steps ?? []).flatMap((s) => fitting(s, w.rows).map((t) =>
+    ...(setupOf(g, w.rows)?.steps ?? []).flatMap((s) => fitting(s, w.rows).map((t) =>
       todo(taskState(w.rows[`${s.id}.${t.key}`] ?? {}, setupRef(s.id, t.key), w.replies, now, t, w.facts), { ref: setupRef(s.id, t.key), title: t.label, setup: { step: s.id, key: t.key } })))
       .filter((x) => !x.skipped && (x.who || x.due || x.offers.length)),
     ...w.tasks.map((i) => todo(taskState(i.data, i.id, w.replies, now), { ref: i.id, title: i.data.what })),
@@ -26,7 +26,7 @@ export function todosOf(g: Group, w: GroupWork, now: number): Todo[] {
 /** What this person took on, in every group. */
 export async function getMyTodos(db: SQLiteDatabase): Promise<Todo[]> {
   const now = Date.now();
-  const lists = await Promise.all((await getGroups(db)).filter((g) => (g.state === 'active' || g.state === 'local') && !g.broadcast).map(async (g) => todosOf(g, await getWork(db, g.id), now)));
+  const lists = await Promise.all((await getGroups(db)).filter((g) => (g.state === 'active' || g.state === 'local')).map(async (g) => todosOf(g, await getWork(db, g.id), now)));
   return lists.flat().filter((x) => x.mine && !x.done);
 }
 
@@ -34,13 +34,13 @@ export function useWork(id: string) {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   const work = useQuery((d) => getWork(d, id), NO_WORK, id);
   const now = useNow();
-  const setup = setupOf(group);
+  const setup = setupOf(group, work.rows);
   const steps = (setup?.steps ?? []).map((step) => ({ step, p: stepProgress(step, work.rows, work.facts, work.replies, now) }));
   return {
     group, work, now, setup, steps,
     done: steps.filter((x) => x.p.complete).length,
     next: steps.find((x) => !x.p.complete),
-    todos: group && !group.broadcast ? todosOf(group, work, now) : [],
+    todos: group ? todosOf(group, work, now) : [],
     organizer: !!group && (group.state === 'local' || (group.state === 'active' && group.role === 'organizer')),
     nameOf: (u?: string) => (u === undefined ? '' : !u || u === work.uid ? 'You' : u in work.names ? work.names[u] || 'A member' : 'A former member'),
   };

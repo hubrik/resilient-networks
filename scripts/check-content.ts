@@ -3,6 +3,7 @@
 import { TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
+import { KINDS } from '../src/content/kinds.ts';
 import { GO, SETUPS } from '../src/content/setup.ts';
 import { STEPS } from '../src/content/steps.ts';
 
@@ -57,11 +58,15 @@ for (const p of BUNDLED) {
 // Group setup: keys are saved and shared between phones, so they must be unique and in the form the engine accepts.
 for (const [kind, setup] of Object.entries(SETUPS)) {
   const seen = new Set<string>();
+  const answers = new Map([...setup!.steps.flatMap((s) => s.tasks.map((t) => [`${s.id}.${t.key}`, t.options ?? []] as const)), ...(setup!.questions ?? []).map((q) => [q.key, q.options] as const)]);
+  for (const k of answers.keys()) if (!/^[a-z]{1,20}\.[a-z]{1,20}$/.test(k)) errors.push(`setup ${kind}: "${k}" must be lowercase letters`);
+  if (!KINDS.some((k) => k.kind === kind)) errors.push(`setup ${kind}: no such kind of group`);
   for (const s of setup!.steps) for (const t of s.tasks) {
     const key = `${s.id}.${t.key}`;
     if (seen.has(key)) errors.push(`setup ${kind}: "${key}" is used twice`);
     seen.add(key);
     if (!/^[a-z]{1,20}\.[a-z]{1,20}$/.test(key)) errors.push(`setup ${kind}: "${key}" must be lowercase letters`);
+    for (const x of t.only?.is ?? []) if (!answers.get(t.only!.of)?.includes(x)) errors.push(`setup ${kind}: "${key}" waits for "${x}", which nobody can answer`);
     if (t.go && !GO[t.go]) errors.push(`setup ${kind}: "${key}" goes to unknown "${t.go}"`);
     if (t.auto && !t.sees) errors.push(`setup ${kind}: "${key}" ticks itself without saying why`);
     if (t.type === 'choices' && !t.options?.length) errors.push(`setup ${kind}: "${key}" has no options`);

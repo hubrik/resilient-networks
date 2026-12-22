@@ -6,7 +6,7 @@ import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { GO, type SetupTask } from '../content/setup';
+import { GO, canGo, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
@@ -58,12 +58,12 @@ export default function SetupStepPage() {
             <TaskRow
               key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
-              go={task.go && w.organizer ? { label: GO[task.go].label, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
+              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}
             >
               {task.type === 'check' ? undefined : task.type === 'text'
                 ? <TextTask label={task.label} value={String(d.v ?? '')} edit={w.organizer && !d.skip} onSave={save} />
-                : <Choices label={task.label} options={task.options ?? []} value={Array.isArray(d.v) ? (d.v as string[]) : []} one={key === 'map.place'} edit={w.organizer && !d.skip} onSave={save} />}
+                : <Choices label={task.label} options={task.options ?? []} value={Array.isArray(d.v) ? (d.v as string[]) : []} one={w.setup?.questions?.some((q) => q.key === key && !q.many) ?? false} edit={w.organizer && !d.skip} onSave={save} />}
             </TaskRow>
           );
         })}

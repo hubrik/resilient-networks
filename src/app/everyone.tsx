@@ -28,7 +28,7 @@ function Body({ id }: { id: string }) {
   const places = Object.fromEntries(useQuery((d) => d.getAllAsync<{ user_id: string; lat: number; lon: number; exact: number; at: number }>('SELECT * FROM locations WHERE group_id = ? AND lat IS NOT NULL', id), [], id).map((x) => [x.user_id, x]));
   const [open, setOpen] = useState<string | null>(null);
   if (!group || !engine || group.state !== 'active') return <P>This group is not active on this phone.</P>;
-  if (hidden) return <P>In a group this size, only organizers see check-ins.</P>;
+  if (hidden) return <P>In this group, only organizers see check-ins.</P>;
 
   const { rollcall, helpers } = live;
   const tree = checkInTree(active.map((m) => ({ id: m.user_id, organizer: m.role === 'organizer' })), live.uid);

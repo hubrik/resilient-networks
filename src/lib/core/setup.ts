@@ -12,7 +12,8 @@ export type SetupRows = Record<string, SetupData>;
 export type TaskReply = { to: string; owner: string; at: number; done?: boolean };
 /** What the app can see for itself. */
 export type Facts = {
-  organizers: number; meetings: number; met: number; meetingPlaces: number; skills: number; dated: number; /** Practices finished in the last year. */ drills: number;
+  members: number; organizers: number; meetings: number; met: number; meetingPlaces: number; skills: number; dated: number; /** Practices finished in the last year. */ drills: number;
+  offers: number; /** Buddies matched. */ matches: number; /** Times everyone was asked to check in, in the last year. */ asked: number;
 };
 export type Probe = (f: Facts) => boolean;
 
@@ -46,10 +47,17 @@ export function taskState(d: SetupData, ref: string, replies: TaskReply[], now: 
   };
 }
 
-/** The tasks that fit this group, going by what it said about itself. */
+/**
+ * The tasks that fit this group, going by what it said about itself. A group that was never asked
+ * sees them all, unless the question is waiting in the same step.
+ */
 export function fitting(step: SetupStep, rows: SetupRows): SetupTask[] {
-  const place = rows['map.place']?.v;
-  return step.tasks.filter((t) => !t.only || (Array.isArray(place) && (place.includes(t.only) || place.includes('Both'))));
+  return step.tasks.filter(({ only }) => {
+    if (!only) return true;
+    const said = rows[only.of]?.v;
+    if (Array.isArray(said)) return said.some((x) => only.is.includes(x));
+    return !step.tasks.some((t) => `${step.id}.${t.key}` === only.of);
+  });
 }
 
 export function stepProgress(step: SetupStep, rows: SetupRows, facts: Facts, replies: TaskReply[], now: number) {
@@ -80,3 +88,17 @@ const OLD: Record<string, string> = {
   'org-pantry.where': 'pantry.where', 'org-pantry.keys': 'pantry.keys', 'org-pantry.water': 'pantry.water', 'org-pantry.food': 'pantry.food', 'org-pantry.rotate': 'pantry.dates',
   'org-practice.drill': 'practice.airplane', 'org-practice.scenario': 'practice.talk', 'org-practice.review': 'practice.review',
 };
+
+/** What a family's organizer already did in their own preparation, so nobody is asked twice. Only ticks: what they wrote stays theirs. */
+export function fromOwnPlan(answers: Record<string, Record<string, unknown>>): string[] {
+  const has = (step: string, key: string) => filled(answers[step]?.[key]);
+  return [
+    has('warnings', 'regional') && 'dangers.signup', has('routes', 'main') && has('routes', 'second') && 'where.out', has('plan', 'contact') && 'reach.contact',
+  ].filter((x): x is string => !!x);
+}
+/** Who is at home, as far as they said. */
+export function atHome(household: Record<string, unknown> = {}): string[] {
+  const list = (k: string) => (Array.isArray(household[k]) ? (household[k] as string[]).filter((x) => x !== 'None') : []);
+  const needs = list('needs');
+  return [needs.includes('Young children') && 'Children', list('pets').length > 0 && 'Pets', needs.some((n) => n !== 'Young children') && 'Someone who needs extra help'].filter((x): x is string => !!x);
+}
