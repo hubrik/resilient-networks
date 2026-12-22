@@ -11,7 +11,7 @@ import { useNews } from '../../components/Notices';
 import { Page } from '../../components/Page';
 import { when } from '../../lib/when';
 import { Button, Card, H, P } from '../../components/ui';
-import { getGroup, getItems, getSetting, setSetting, useQuery, type Group } from '../../db';
+import { getGroup, getItems, getLinks, getSetting, setSetting, useQuery, type Group } from '../../db';
 import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
@@ -37,6 +37,7 @@ function GroupBody({ id }: { id: string }) {
   const failed = useQuery((d) => joinError(d, id), null, id);
   const work = useWork(id);
   const sent = received(useQuery((d) => getItems(d, id, 'total'), [], id), work.now);
+  const links = useQuery((d) => getLinks(d, id), [], id);
   const news = useNews(id);
   const db = useSQLiteContext();
   const later = useQuery((d) => getSetting<string[]>(d, 'setupLater', []), []);
@@ -61,6 +62,7 @@ function GroupBody({ id }: { id: string }) {
   const needsYou: LinkRow[] = !on || !engine || hidden ? [] : [
     ...(yearly?.due ? [{ href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'Ten minutes to see that the plan is still right' } as LinkRow] : []),
     ...(organizer && pending.length ? [{ href: everyone, icon: 'person-add-outline', title: pending.length === 1 ? `${pending[0].name || 'Someone'} would like to join` : `${pending.length} people would like to join`, detail: 'Confirm that you know them' } as LinkRow] : []),
+    ...(organizer ? links : []).filter((l) => l.totals && l.larger && l.mine === undefined).map((l): LinkRow => ({ href: `/linked?group=${id}`, icon: 'git-network-outline', title: `Send totals to ${l.larger!.name}?`, detail: 'Another organizer turned this on. Your phone asks you first' })),
     ...lines.filter((l) => late[l.id]).map((l): LinkRow => ({ href: everyone, icon: 'time-outline', title: `${l.name} has not checked in`, detail: `Planned to by ${when(late[l.id].due)}` })),
     ...active.filter((m) => m.keys_changed && !m.me && !m.blocked).map((m): LinkRow => ({ href: everyone, icon: 'phone-portrait-outline', title: `${m.name || 'Someone'} has a new phone`, detail: 'Check that it is really them' })),
   ];

@@ -1,7 +1,7 @@
 // On-device database. The phone is the source of truth; sync to a server is
 // optional and happens in the background when any connection exists.
 import { meetingOf } from '../lib/core/meetings.ts';
-import { toPass } from '../lib/core/links.ts';
+import { toPass, type TotalsAnswers } from '../lib/core/links.ts';
 import { answersTask } from '../lib/core/news.ts';
 import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
@@ -189,8 +189,11 @@ export const reachable = async (db: SQLiteDatabase) =>
 /** The larger groups a group is linked to. `larger` is that group on this phone, if this person is in it. */
 export async function getLinks(db: SQLiteDatabase, groupId: string) {
   const items = (await getItems(db, groupId, 'link')) as unknown as { id: string; data: { what: string; to: string; totals?: boolean } }[];
+  const answers = await getSetting<TotalsAnswers>(db, `totals:${groupId}`, {});
   return Promise.all(items.map(async (i) => ({
     id: i.id, name: String(i.data.what), totals: i.data.totals === true,
+    /** Whether this phone may send them. Undefined until this person has answered. */
+    mine: answers[String(i.data.to)] as boolean | undefined,
     larger: await db.getFirstAsync<{ id: string; name: string }>("SELECT id, name FROM groups WHERE remote_id = ? AND state = 'active'", String(i.data.to)),
   })));
 }

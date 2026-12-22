@@ -16,6 +16,8 @@ export const FEWEST = 5;
 export const ANSWER_FRESH = 2 * 86400_000;
 const DAY = 86400_000;
 
+/** This phone's own answer to “may I send totals there?”, by the larger group's id on the server. */
+export type TotalsAnswers = Record<string, boolean>;
 export type Total = { safe: number; help: number; waiting: number };
 /** How everyone in the group is, as numbers. Null when the group is too small. */
 export function count(people: { status: string | null; at: number | null }[], askedAt: number | null, now: number): Total | null {

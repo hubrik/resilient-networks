@@ -56,6 +56,13 @@ function Larger({ group }: { group: Group }) {
                 label="Send totals" value={l.totals} onChange={(v) => { setNote(''); void engine.sendTotals(group.id, l.id, v); }}
                 hint={`Only this group’s name and numbers, such as “41 safe, 2 need help”. Never who. Nothing is sent while there are fewer than ${FEWEST} people here.`}
               />
+              {l.totals && l.larger && l.mine !== true && (
+                <>
+                  <P>{l.mine === undefined ? `Another organizer turned this on. Send this group’s totals to ${l.larger.name} from your phone too?` : 'Your phone does not send them. Another organizer’s may.'}</P>
+                  <Button label={l.mine === undefined ? 'Yes, send them' : 'Send them from my phone'} onPress={() => void engine.answerTotals(group.id, l.id, true)} />
+                  {l.mine === undefined && <Button label="No" ghost onPress={() => void engine.answerTotals(group.id, l.id, false)} />}
+                </>
+              )}
               {!l.larger && <P mute size={14}>You are not in {l.name} yourself. The numbers go from the phone of an organizer who is in both groups.</P>}
               <P mute size={14}>News from there shows on your News page, and you choose what to pass on.</P>
               <Confirm label="End the link" sure={`Stop sending totals to ${l.name}, and stop showing its news here?`} onConfirm={() => void engine.unlink(group.id, l.id)} />

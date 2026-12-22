@@ -107,3 +107,52 @@ test('a neighbourhood sends its community numbers and nothing else, only while i
   await rounds(a, city);
   assert.deepEqual(await totals(city), []);
 });
+
+test('a colleague cannot redirect totals from another organizer’s phone, and totals go when their sender leaves', opts, async () => {
+  const [a, b, nelson, other] = [await phone('Ana'), await phone('Ben'), await phone('Nelson mayor'), await phone('Other mayor')];
+  const rounds = async (...ps: Phone[]) => { for (let i = 0; i < 3; i++) for (const p of ps) await p.sync(); };
+  const join = async (host: Phone, g: string, p: Phone) => {
+    const pay = decodeInvite((await host.engine.invitePayload(await host.engine.invite(g)))!)!;
+    await host.sync();
+    const id = await p.engine.acceptPayload(pay, false);
+    await rounds(p, host);
+    return id;
+  };
+  const elm = await a.group('Elm');
+  const elmB = await join(a, elm, b);
+  await a.engine.makeOrganizer(elm, await b.uid());
+  for (const name of ['P1', 'P2', 'P3']) await a.engine.savePaper(elm, { name, phone: '', buddy: '', note: '' });
+  const [n, o] = [await nelson.group('Nelson', 'City or region'), await other.group('Othertown', 'City or region')];
+  const [nA, oA] = [await join(nelson, n, a), await join(other, o, a)];
+  await rounds(a, b);
+  const remote = async (id: string) => (await a.one('SELECT remote_id FROM groups WHERE id = ?', id))!.remote_id as string;
+  const totals = async (p: Phone) => (await p.all("SELECT id FROM items WHERE kind = 'total' AND removed = 0 AND owner != ''")).length;
+  const log = async () => (await b.all("SELECT data FROM items WHERE kind = 'log'")).map((r) => JSON.parse(r.data).what as string).filter((w) => /otals/.test(w));
+
+  await a.engine.linkTo(elm, nA);
+  const link = (await a.one("SELECT id FROM items WHERE kind = 'link'"))!.id as string;
+  await a.engine.sendTotals(elm, link, true);
+  await rounds(a, b, nelson, other);
+  assert.deepEqual([await totals(nelson), await totals(other)], [1, 0]);
+
+  // Ben, with a changed app, points the link at the other town and keeps the old name on it.
+  await b.engine.saveItem(elmB, 'link', { what: 'Nelson', to: await remote(oA), totals: true }, link);
+  await rounds(b, a, nelson, other);
+  assert.deepEqual([await totals(nelson), await totals(other)], [0, 0], 'taken back from Nelson, and not sent on');
+  // Ana can say no, and later yes. The record then names the group as Ana's phone knows it.
+  await a.engine.answerTotals(elm, link, false);
+  await rounds(a, b, other);
+  assert.equal(await totals(other), 0);
+  await a.engine.answerTotals(elm, link, true);
+  await rounds(a, b, other);
+  assert.equal(await totals(other), 1);
+  assert.deepEqual((await log()).sort(), ['Chose not to send totals to Othertown from their phone', 'Started sending totals to Nelson: only numbers, no names', 'Started sending totals to Othertown: only numbers, no names']);
+
+  // Ana leaves the other town: its phones drop what she sent, also when they read everything again.
+  await a.engine.leave(oA);
+  await rounds(a, other);
+  assert.equal(await totals(other), 0);
+  await other.db.runAsync('UPDATE groups SET cursor = 0');
+  await rounds(other);
+  assert.equal(await totals(other), 0);
+});

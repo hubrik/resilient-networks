@@ -12,7 +12,7 @@ import {
   relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
-import { count, linksTo } from './links.ts';
+import { count, linksTo, type TotalsAnswers } from './links.ts';
 import type { SetupData } from './setup.ts';
 
 const DAY = 86400_000;
@@ -314,7 +314,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
-    await db.runAsync('DELETE FROM settings WHERE key IN (?, ?)', `known:${groupId}`, `knownSent:${groupId}`);
+    await db.runAsync('DELETE FROM settings WHERE key IN (?, ?, ?)', `known:${groupId}`, `knownSent:${groupId}`, `totals:${groupId}`);
     if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
     await db.runAsync('DELETE FROM groups WHERE id = ?', groupId);
   }
@@ -534,7 +534,22 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const l = (await linksOf(groupId)).find((x) => x.id === linkId);
     if (!l) return;
     await saveItem(groupId, 'link', { ...l.data, totals: on }, linkId);
-    await note(groupId, on ? `Started sending totals to ${l.data.what}: only numbers, no names` : `Stopped sending totals to ${l.data.what}`);
+    if (!on) return note(groupId, `Stopped sending totals to ${l.data.what}`);
+    if (!(await answerTotals(groupId, linkId, true))) await note(groupId, `Turned on totals to ${l.data.what}`);
+  }
+  /**
+   * Whether this phone may send this group's totals to that larger group. Each organizer who is in both answers for
+   * their own phone, once for each larger group, so a colleague who changes the link cannot send them elsewhere from
+   * here. The phone that sends also writes the record, with the name it knows the larger group by.
+   */
+  async function answerTotals(groupId: string, linkId: string, yes: boolean): Promise<boolean> {
+    const l = (await linksOf(groupId)).find((x) => x.id === linkId);
+    const larger = l && (await db.getFirstAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id = ? AND state = 'active'", String(l.data.to)));
+    if (!larger) return false;
+    await saveSetting(`totals:${groupId}`, { ...(await setting<TotalsAnswers>(`totals:${groupId}`, {})), [larger.remote_id!]: yes });
+    await note(groupId, yes ? `Started sending totals to ${larger.name}: only numbers, no names` : `Chose not to send totals to ${larger.name} from their phone`);
+    changed();
+    return true;
   }
   async function unlink(groupId: string, linkId: string) {
     const l = (await linksOf(groupId)).find((x) => x.id === linkId);
@@ -550,7 +565,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   async function countUp(uid: string) {
     const keep = new Set<string>();
     for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE state = 'active' AND role = 'organizer' AND room_of IS NULL")) {
+      const may = await setting<TotalsAnswers>(`totals:${g.id}`, {});
       for (const l of await linksOf(g.id)) {
+        if (may[String(l.data.to)] !== true) continue;
         const larger = l.data.totals === true ? await db.getFirstAsync<LocalGroup>("SELECT * FROM groups WHERE remote_id = ? AND state = 'active'", String(l.data.to)) : null;
         if (!larger || larger.id === g.id || !linksTo(g.kind, larger.kind)) continue;
         const people = await db.getAllAsync<{ status: string | null; at: number | null }>(
@@ -878,6 +895,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         if (seen.has(old.user_id)) continue;
         await db.runAsync('DELETE FROM members WHERE group_id = ? AND user_id = ?', g.id, old.user_id);
         for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
+        // Totals are only as good as the person who sends them. Nobody keeps these up to date, or can take them back.
+        await db.runAsync("DELETE FROM items WHERE group_id = ? AND kind = 'total' AND owner = ?", g.id, old.user_id);
       }
       if (handedOver) await putAway(g, uid, theirs);
       const left: string[] = [];
@@ -1145,6 +1164,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         const old = await db.getFirstAsync<{ at: number; by: string; owner: string; group_id: string; kind: string }>('SELECT * FROM items WHERE id = ?', p.id);
         if (!rule || !newer(old) || (old && (old.group_id !== g.id || old.kind !== p.kind))) return;
         if ((p.kind === 'log' || p.kind === 'room') && (old || p.removed)) return;
+        if (p.kind === 'total' && by && !(await db.getFirstAsync('SELECT 1 FROM members WHERE group_id = ? AND user_id = ?', g.id, sender))) return;
         const mine = !old || (old.owner || uid) === sender;
         // An organizer can take something down, but not put words in someone's mouth.
         if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
@@ -1540,7 +1560,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
