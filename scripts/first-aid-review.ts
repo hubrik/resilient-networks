@@ -1,14 +1,16 @@
-// Writes docs/first-aid.md: every first aid and danger screen with its sources,
-// for a first aid professional to review. The notes at the top live here.
+// Writes docs/first-aid.md, for a first aid professional to review, and
+// docs/other-emergencies.md, for local emergency professionals: every screen with
+// its sources. The notes at the top live here.
 import { writeFileSync } from 'node:fs';
-import { AID, SOURCES } from '../src/content/aid.ts';
-import { TREE } from '../src/content/tree.ts';
+import { AID } from '../src/content/aid.ts';
+import { ELSE } from '../src/content/else.ts';
+import { SOURCES, TREE, type Node } from '../src/content/tree.ts';
 
 const name = (id: string) => {
   const n = TREE[id];
   return n.kind === 'question' ? n.text : n.title;
 };
-const out = [`# First aid and danger steps, for review
+const FIRST_AID = `# First aid and danger steps, for review
 
 Made from \`src/content/aid.ts\` by \`npm run first-aid-review\`. Do not edit it by hand.
 
@@ -36,16 +38,52 @@ must review them before anyone relies on them.
 - Improvising a tourniquet is only mentioned in the Red Cross guide. The twisting method needs a trained eye.
 
 ## Screens
-`];
-for (const [id, n] of Object.entries(AID)) {
-  out.push(`### ${name(id)}\n\n\`${id}\`${n.kind === 'action' && n.call911 ? ', with a large Call 911 button' : ''}\n`);
-  if (n.note) out.push(`> ${n.note}\n`);
-  if (n.kind === 'question') out.push(`${n.answers.map((a) => `- ${a.label} → ${name(a.to)}`).join('\n')}\n`);
-  else {
-    out.push(`${n.steps.map((s, i) => `${i + 1}. ${s.text}${s.go ? ` **[${s.go.label}]**` : ''}`).join('\n')}\n`);
-    if (n.links) out.push(`Then: ${n.links.map((l) => `${l.label} → ${name(l.to)}`).join('; ')}\n`);
-    out.push(`Sources: ${n.from!.map((s) => `[${SOURCES[s].name}, ${SOURCES[s].title}](${SOURCES[s].url})`).join('; ')}\n`);
+`;
+const OTHER = `# Other emergencies, for review
+
+Made from \`src/content/else.ts\` by \`npm run first-aid-review\`. Do not edit it by hand.
+
+This is what people see when nobody is hurt or in danger and they choose "Something else".
+
+**Not yet reviewed by emergency professionals.** These steps were written from the
+sources listed under each one, on 2026-12-22, by an AI assistant that read them
+through a tool that summarizes pages. Check the wording against the originals.
+
+## Where sources differ, and what we chose
+
+- **Bleach in water.** HealthLink BC and Health Canada both say 2 drops for each litre, but give different amounts in millilitres (0.1 and 0.2). We say drops. Both mean 5.25% bleach, and some bleach sold now is stronger.
+- **Food after an outage.** Health Canada says to throw out food that was at room temperature for 2 hours. Toronto says to throw out fridge food after 4 hours without power. We give both.
+- **A full freezer.** Health Canada and Toronto say 48 hours, the federal outage page 24 to 48, and the Red Cross 24 to 36. We say about 48, and about 24 if half full.
+- **Candles.** The Red Cross allows them with care. The federal page says to use flashlights, and so do we.
+- **Heat indoors.** PreparedBC says over 26 °C is a risk for some people and over 31 °C is dangerous. We name only 31.
+
+## What we could not confirm, and left out or kept general
+
+- How long to run the engine in a stuck car. The sources only say as little as possible, or now and then.
+- How high or how far inland is safe from a tsunami. Local maps say, and region packs could hold it.
+- How many days insulin lasts without a fridge. We say to replace it.
+- Where to get medicine when no pharmacy is open. 8-1-1, 911 and the hospital are our own suggestions. Rules for emergency supplies differ by province, and ours are from BC.
+- What to do when a road is out and a community is cut off for days.
+- Canadian advice on crowds and unrest. Ours comes from the Australian government.
+- Keeping warm with no heat, and high wind, come partly from the US National Weather Service.
+- The screen for powered medical equipment, and the wildfire, flood and earthquake screens, are older. They name no sources and are not listed here.
+
+## Screens
+`;
+const write = (file: string, top: string, nodes: Record<string, Node>) => {
+  const out = [top];
+  for (const [id, n] of Object.entries(nodes)) {
+    out.push(`### ${name(id)}\n\n\`${id}\`${n.kind === 'action' && n.call911 ? ', with a large Call 911 button' : ''}\n`);
+    if (n.note) out.push(`> ${n.note}\n`);
+    if (n.kind === 'question') out.push(`${n.answers.map((a) => `- ${a.label} → ${name(a.to)}`).join('\n')}\n`);
+    else {
+      out.push(`${n.steps.map((s, i) => `${i + 1}. ${s.text}${s.go ? ` **[${s.go.label}]**` : ''}`).join('\n')}\n`);
+      if (n.links) out.push(`Then: ${n.links.map((l) => `${l.label} → ${name(l.to)}`).join('; ')}\n`);
+      out.push(`Sources: ${n.from!.map((s) => `[${SOURCES[s].name}, ${SOURCES[s].title}](${SOURCES[s].url})`).join('; ')}\n`);
+    }
   }
-}
-writeFileSync(new URL('../docs/first-aid.md', import.meta.url), out.join('\n'));
-console.log(`Wrote docs/first-aid.md: ${Object.keys(AID).length} screens.`);
+  writeFileSync(new URL(`../docs/${file}`, import.meta.url), out.join('\n'));
+  console.log(`Wrote docs/${file}: ${Object.keys(nodes).length} screens.`);
+};
+write('first-aid.md', FIRST_AID, AID);
+write('other-emergencies.md', OTHER, ELSE);

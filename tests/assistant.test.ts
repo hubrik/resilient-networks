@@ -36,3 +36,8 @@ test('a search never answers first aid with a loose step, and sends people to th
   assert.match(searchGuides('water in the basement, flood').text, /moving water/);
   assert.ok(firstAid('someone is choking'));
 });
+test('a search finds the right screen for other emergencies', () => {
+  for (const [q, src] of [['frozen pipe', 'Thaw it slowly'], ['do I need to boil water', 'Make water safe'], ['is my food safe after an outage', 'Check your food'], ['tsunami', 'Go to high ground now'], ['is this a scam', 'Stop it from spreading'], ['my insulin is warm', 'Get the medicine you need']])
+    assert.ok(searchGuides(q).source.includes(src), q);
+  assert.doesNotMatch(searchGuides('how do I shut off the gas').text, /main water valve/);
+});

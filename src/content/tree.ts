@@ -2,11 +2,16 @@
 // - every answer points at a node that exists
 // - no question offers more than 4 answers
 // - every path from 'start' ends at an action screen
-// What follows Yes to the first question is in aid.ts.
+// What follows Yes to the first question is in aid.ts, and what follows No and
+// then Something else is in else.ts.
 // Content must be reviewed by local emergency professionals before release.
 
 import type Ionicons from '@expo/vector-icons/Ionicons';
-import { AID, type SourceId } from './aid.ts';
+import { AID, SOURCES as AID_SOURCES, type SourceId } from './aid.ts';
+import { ELSE, ELSE_SOURCES, type ElseSourceId } from './else.ts';
+
+export type Source = SourceId | ElseSourceId;
+export const SOURCES = { ...AID_SOURCES, ...ELSE_SOURCES };
 
 /** Pictures help people who are stressed or do not read English well. They sit beside the words and never replace them. */
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -33,7 +38,7 @@ export type Action = {
   /** Who or what this is for, in a sentence or two. */
   note?: string;
   /** What the steps were checked against. */
-  from?: SourceId[];
+  from?: Source[];
   steps: Step[];
   call911?: boolean;
   showPlan?: boolean;
@@ -48,7 +53,6 @@ const a = (title: string, icon: IconName, steps: (string | [text: string, go: Go
 const CALL: Go = { label: 'Call 911', tel: '911' };
 const ALERTS: Go = { label: 'Alerts', href: '/alerts' };
 const KIT: Go = { label: 'Kit list', href: '/step/kit?now=1' };
-const PLAN: Go = { label: 'Plan', href: '/step/plan?now=1' };
 const PEOPLE: Go = { label: 'People', href: '/people' };
 const PLACES: Go = { label: 'Places', href: '/places' };
 
@@ -64,11 +68,7 @@ export const TREE: Record<string, Node> = {
     { label: 'Earthquake', icon: 'pulse', to: 'quake' },
     { label: 'Something else', icon: 'ellipsis-horizontal', to: 'else' },
   ]),
-  else: q('Which is closest?', 'help-buoy', [
-    { label: 'Power is out, or a storm', icon: 'thunderstorm', to: 'power' },
-    { label: 'Phones and internet are down', icon: 'cloud-offline', to: 'nonet' },
-    { label: 'Something else', icon: 'ellipsis-horizontal', to: 'other' },
-  ]),
+  ...ELSE,
   fire: q('Have you been ordered to evacuate?', 'flame', [
     { label: 'Yes, an Evacuation Order', icon: 'exit', to: 'order', urgent: true },
     { label: 'An Alert: be ready', icon: 'notifications', to: 'ready' },
@@ -152,25 +152,6 @@ export const TREE: Record<string, Node> = {
     ['Call your health provider, or 8-1-1, for advice.', { label: 'Call 8-1-1', tel: '811' }],
     ['If the battery will run out, go to a place with power.', PLACES],
     ['Call 911 if someone is in danger.', CALL],
-  ]),
-  powerOk: a('Ride out the outage', 'flashlight', [
-    'Use flashlights, not candles.',
-    'Keep the fridge and freezer closed.',
-    'Never run a generator or barbecue indoors.',
-    ['Check on neighbours who live alone.', PEOPLE],
-  ]),
-  nonet: a('You can still do everything here', 'cloud-offline', [
-    ['This app works with no internet. Your plan, guides and contacts are on this phone.', PLAN],
-    'Turn on a battery or crank radio for official news.',
-    'Messages you send wait, and go out as soon as any connection returns.',
-    ['Go to your meeting place if you planned to.', PLACES],
-    ['Check on the neighbours on your list.', PEOPLE],
-  ], { showPlan: true }),
-  other: a('Stay safe and get information', 'information-circle', [
-    ['If anyone is in danger, call 911.', CALL],
-    ['Check the latest alert and your radio.', ALERTS],
-    ['Follow your household plan.', PLAN],
-    ['Ask the assistant for help.', { label: 'Ask', href: '/ask' }],
   ]),
 };
 

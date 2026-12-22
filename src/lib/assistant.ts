@@ -17,7 +17,7 @@ export interface Provider {
 }
 
 // ---- layer 3: offline guide search ----
-const STOP = new Set('the a an i to do of in on is it my what how should and or for if can with when are you your there'.split(' '));
+const STOP = new Set('the a an i to do of in on is it my what how should and or for if can with when are you your there out off this that have'.split(' '));
 const toks = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
     .filter((w) => w.length > 2 && !STOP.has(w))
@@ -25,7 +25,7 @@ const toks = (s: string) =>
 
 export function searchGuides(question: string): Reply {
   const qt = toks(question);
-  const scored = DOCS.map((d) => ({ d, n: toks(`${d.text} ${d.src}`).filter((w) => qt.includes(w)).length + 2 * toks(d.words ?? '').filter((w) => qt.includes(w)).length }))
+  const scored = DOCS.map((d) => ({ d, n: d.words ? (d.first ? 2 : 1) * new Set(toks(d.words).filter((w) => qt.includes(w))).size : toks(`${d.text} ${d.src}`).filter((w) => qt.includes(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
   if (!scored.length) {

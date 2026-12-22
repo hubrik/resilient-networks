@@ -10,7 +10,7 @@
 // - No local phone numbers. Those used here work across Canada, apart from 8-1-1.
 // - After a change, run `npm run first-aid-review`.
 // Must be reviewed by a qualified first aid professional before real use.
-import type { Action, Answer, Go, IconName, Node, Question } from './tree';
+import type { Action, Answer, Go, IconName, Node, Question, Source } from './tree';
 
 /** Where the steps come from. All read on 2026-12-22. */
 export const SOURCES = {
@@ -64,18 +64,19 @@ export const SOURCES = {
 } as const;
 export type SourceId = keyof typeof SOURCES;
 
-const q = (text: string, icon: IconName, answers: Answer[], note?: string): Question => ({ kind: 'question', text, icon, answers, note });
-const a = (title: string, icon: IconName, from: SourceId[], steps: (string | [text: string, go: Go])[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, from, steps: steps.map((s) => (typeof s === 'string' ? { text: s } : { text: s[0], go: s[1] })), ...extra });
+/** Also used by else.ts. */
+export const q = (text: string, icon: IconName, answers: Answer[], note?: string): Question => ({ kind: 'question', text, icon, answers, note });
+export const a = (title: string, icon: IconName, from: Source[], steps: (string | [text: string, go: Go])[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, from, steps: steps.map((s) => (typeof s === 'string' ? { text: s } : { text: s[0], go: s[1] })), ...extra });
 
-const CALL: Go = { label: 'Call 911', tel: '911' };
-const NURSE: Go = { label: 'Call 8-1-1', tel: '811' };
+export const CALL: Go = { label: 'Call 911', tel: '911' };
+export const NURSE: Go = { label: 'Call 8-1-1', tel: '811' };
 const POISON: Go = { label: 'Call poison centre', tel: '18447647669' };
 const CPR: Go = { label: 'Start CPR', to: 'cpr' };
 const SIDE: Go = { label: 'Roll them over', to: 'recovery' };
 const SHOCK: Go = { label: 'Treat for shock', to: 'shock' };
 const FIRST_AID: Go = { label: 'First aid steps', to: 'aid' };
 
-const more = (to: string): Answer => ({ label: 'Something else', icon: 'ellipsis-horizontal', to });
+export const more = (to: string): Answer => ({ label: 'Something else', icon: 'ellipsis-horizontal', to });
 
 export const AID: Record<string, Node> = {
   danger: a('Call 911 now', 'call', ['rcmpCall', 'redcross'], [

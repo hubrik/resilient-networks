@@ -9,8 +9,8 @@ import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Stat
 import { close as leave } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
-import { SOURCES } from '../content/aid';
-import { CALM, TREE, type Go, type Node } from '../content/tree';
+import { AID } from '../content/aid';
+import { CALM, SOURCES, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
 import { enqueue, pending } from '../lib/outbox';
@@ -185,7 +185,7 @@ export default function Emergency() {
                 : 'No connection. Check-ins wait on this phone and go out when a connection returns, within two days. Try a text too.'}
           </Status>
           {!online && reach > 0 && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
-          {!!node.from && <Status icon="book">{`Based on: ${[...new Set(node.from.map((s) => SOURCES[s].name))].join(', ')}. Not yet reviewed by a first aid professional. It does not replace training.`}</Status>}
+          {!!node.from && <Status icon="book">{`Based on: ${[...new Set(node.from.map((s) => SOURCES[s].name))].join(', ')}. ${id in AID ? 'Not yet reviewed by a first aid professional. It does not replace training.' : 'Not yet reviewed by emergency professionals. If officials tell you something different, follow them.'}`}</Status>}
           <Status icon="location">{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</Status>
           {outbox.slice(0, 3).map((m) => (
             <Status key={m.id} icon="send">{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</Status>

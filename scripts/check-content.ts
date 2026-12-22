@@ -1,8 +1,9 @@
 // Checks the emergency tree: every link resolves, no question has more than
 // 4 answers, and every path from 'start' reaches an action screen.
 import { existsSync } from 'node:fs';
-import { AID, SOURCES } from '../src/content/aid.ts';
-import { TREE } from '../src/content/tree.ts';
+import { AID } from '../src/content/aid.ts';
+import { ELSE } from '../src/content/else.ts';
+import { SOURCES, TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
 import { KINDS } from '../src/content/kinds.ts';
@@ -24,9 +25,11 @@ for (const [id, n] of Object.entries(TREE)) {
   if (n.kind === 'question' && n.answers.length > 4) errors.push(`${id} has ${n.answers.length} answers (max 4)`);
   if (n.kind === 'question' && n.answers.length < 2) errors.push(`${id} has fewer than 2 answers`);
 }
-// First aid says where every screen of steps comes from, and no source is left behind.
-for (const [id, n] of Object.entries(AID)) if (n.kind === 'action' && !n.from?.length) errors.push(`${id} names no source`);
-for (const s of Object.keys(SOURCES)) if (!Object.values(AID).some((n) => n.kind === 'action' && n.from?.some((f) => f === s))) errors.push(`source "${s}" is not used`);
+// First aid and "Something else" say where every screen of steps comes from, and no source is left behind.
+const sourced = Object.entries({ ...AID, ...ELSE });
+for (const [id, n] of sourced) if (n.kind === 'action' && !n.from?.length) errors.push(`${id} names no source`);
+for (const s of Object.keys(SOURCES)) if (!sourced.some(([, n]) => n.kind === 'action' && n.from?.some((f) => f === s))) errors.push(`source "${s}" is not used`);
+for (const id of Object.keys(ELSE)) if (id in AID) errors.push(`${id} is in both aid.ts and else.ts`);
 // every reachable question must be able to reach an action
 const reach = (id: string, seen = new Set<string>()): boolean => {
   const n = TREE[id];
