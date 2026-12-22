@@ -1,5 +1,6 @@
 // On-device database. The phone is the source of truth; sync to a server is
 // optional and happens in the background when any connection exists.
+import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
@@ -181,7 +182,7 @@ export const reachable = async (db: SQLiteDatabase) =>
 /** Something a group keeps together, or (with an empty group) kept only on this phone. An empty owner is this person. */
 export type Item = {
   id: string; group_id: string; kind: string; owner: string; at: number;
-  data: { what: string; detail?: string; type?: string; lat?: number; lon?: number; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string } & Partial<DrillData>;
+  data: { what: string; detail?: string; type?: string; lat?: number; lon?: number; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string; done?: boolean } & SetupData & Partial<DrillData>;
 };
 export async function getItems(db: SQLiteDatabase, groupId: string, kind?: string): Promise<Item[]> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string }>(
@@ -202,6 +203,38 @@ export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise
      WHERE g.state = 'active' AND i.removed = 0 AND i.kind IN (${kinds.map(() => '?').join(', ')}) ORDER BY i.at DESC`, ...kinds,
   );
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
+}
+
+/** Everything needed to say where a group is with its setup and its to-do list. */
+export type GroupWork = { uid: string; rows: SetupRows; facts: Facts; replies: TaskReply[]; tasks: Item[]; names: Record<string, string>;
+  /** This person's own replies, by what they answer, so they can be taken back. */
+  replyIds: Record<string, { offer: string[]; done: string[] }>;
+};
+export const NO_WORK: GroupWork = { uid: '', rows: {}, facts: { organizers: 0, meetings: 0, met: 0, meetingPlaces: 0, skills: 0, dated: 0, drills: 0 }, replies: [], tasks: [], names: {}, replyIds: {} };
+export async function getWork(db: SQLiteDatabase, groupId: string): Promise<GroupWork> {
+  const now = Date.now();
+  const rows = await db.getAllAsync<{ key: string; data: string }>('SELECT key, data FROM setup WHERE group_id = ?', groupId);
+  const members = await db.getAllAsync<{ user_id: string; name: string; role: string }>("SELECT user_id, name, role FROM members WHERE group_id = ? AND status = 'active'", groupId);
+  const items = await getItems(db, groupId);
+  const of = (kind: string) => items.filter((i) => i.kind === kind);
+  const replyIds: GroupWork['replyIds'] = {};
+  for (const r of of('reply')) if (!r.owner && r.data.to) (replyIds[r.data.to] ??= { offer: [], done: [] })[r.data.done ? 'done' : 'offer'].push(r.id);
+  const own = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM drills WHERE group_id = ? AND ended_at > ?', groupId, now - 365 * 86400_000);
+  return {
+    uid: await getSetting(db, 'userId', ''),
+    rows: Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.data) as SetupData])),
+    facts: {
+      organizers: members.filter((m) => m.role === 'organizer').length,
+      meetings: of('meeting').length, met: of('meeting').filter((i) => (i.data.when ?? Infinity) < now).length,
+      meetingPlaces: of('place').filter((i) => i.data.type === 'meet').length,
+      skills: of('skill').length, dated: of('pantry').filter((i) => !!i.data.expires).length,
+      drills: of('drill').filter((i) => i.data.ended && (i.data.started ?? 0) > now - 365 * 86400_000).length + (own?.n ?? 0),
+    },
+    replies: of('reply').map((i) => ({ to: i.data.to ?? '', owner: i.owner, at: i.at, done: !!i.data.done })),
+    tasks: of('task'),
+    replyIds,
+    names: Object.fromEntries(members.map((m) => [m.user_id, m.name])),
+  };
 }
 
 // --- practice drills ---

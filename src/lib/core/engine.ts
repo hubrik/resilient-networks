@@ -12,6 +12,7 @@ import {
   relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
+import type { SetupData } from './setup.ts';
 
 const DAY = 86400_000;
 const CHECKIN_FRESH = 2 * DAY; // an old "I need help" must never go out as if it were new
@@ -33,9 +34,12 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   notice: 'organizer', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
   // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
   place: 'organizer',
+  // Something to do. A member says they will do it, or that it is done, with a reply.
+  task: 'organizer',
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
 };
+const SETUP_KEY = /^[a-z]{1,20}\.[a-z]{1,20}$/;
 export type MyLocation = { lat: number | null; lon: number | null; at: number };
 export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number };
 /** About a kilometre: enough to know which part of town. */
@@ -60,6 +64,7 @@ type Payload =
   | { t: 'timer'; id: string; due: number; note: string; done: boolean; at: number }
   | { t: 'seen'; user: string; at: number }
   | { t: 'location'; lat: number | null; lon: number | null; exact: boolean; at: number }
+  | { t: 'setup'; key: string; data: string; at: number }
   | { t: 'answer'; step: string; key: string; value: string; at: number };
 
 type LocalGroup = {
@@ -285,7 +290,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   async function forget(groupId: string) {
     const g = await group(groupId);
-    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
+    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches', 'setup']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
@@ -377,6 +382,19 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   async function setPaperStatus(id: string, status: 'safe' | 'help' | 'unknown') {
     await db.runAsync("UPDATE paper SET status = ?, status_at = ?, status_by = '' WHERE id = ?", status, now(), id);
+    changed();
+  }
+
+  /** Changes one task of a group's guided setup. What is not in `patch` stays as it was. */
+  async function setSetup(groupId: string, key: string, patch: SetupData) {
+    const old = await db.getFirstAsync<{ data: string; at: number }>('SELECT data, at FROM setup WHERE group_id = ? AND key = ?', groupId, key);
+    // Later than what it replaces, even if that came from a phone whose clock is ahead.
+    const at = Math.max(now(), (old?.at ?? 0) + 1);
+    await db.runAsync(
+      `INSERT INTO setup (group_id, key, data, at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (group_id, key) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`,
+      groupId, key, JSON.stringify({ ...(old ? (JSON.parse(old.data) as SetupData) : {}), ...patch }), at,
+    );
     changed();
   }
 
@@ -628,7 +646,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind IN ('create', 'accept') AND error IS NULL", g.id)) continue;
       await db.runAsync("UPDATE groups SET state = 'left', household = 0 WHERE id = ?", g.id);
       await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
-      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
+      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches', 'setup']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
       if (g.kind === CONNECTION) await forget(g.id);
     }
 
@@ -842,6 +860,14 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         );
         return;
       }
+      case 'setup': {
+        if (!organizer || typeof p.key !== 'string' || !SETUP_KEY.test(p.key) || String(p.data).length > 2000) return;
+        if (!newer(await db.getFirstAsync<{ at: number; by: string }>('SELECT at, by FROM setup WHERE group_id = ? AND key = ?', g.id, p.key))) return;
+        const data = JSON.parse(p.data) as unknown;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        await db.runAsync('INSERT OR REPLACE INTO setup (group_id, key, data, at, by) VALUES (?, ?, ?, ?, ?)', g.id, p.key, JSON.stringify(data), at, by);
+        return;
+      }
       case 'timer':
         if (!by || !Number.isFinite(p.due)) return;
         await db.runAsync(
@@ -930,6 +956,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery';
+  /**
+   * Setup belongs to the group, so it must outlast the organizer who did it. Each phone sends only its own changes,
+   * and someone who joins after an organizer left could not read theirs. One organizer's phone takes those over.
+   */
+  async function adoptSetup(g: LocalGroup, uid: string) {
+    const first = await db.getFirstAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active' ORDER BY user_id LIMIT 1", g.id);
+    if (first?.user_id !== uid) return;
+    await db.runAsync("UPDATE setup SET by = '' WHERE group_id = ? AND by != '' AND by NOT IN (SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active')", g.id, g.id);
+  }
   /** Sends whatever this phone wrote that a group does not have yet, or has only under an old key. */
   async function publish(uid: string) {
     const name = await myName();
@@ -958,6 +993,12 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
       for (const i of await db.getAllAsync<{ id: string; kind: string; data: string; removed: number; at: number }>("SELECT * FROM items WHERE group_id = ? AND by = ''", g.id))
         out.push([`item|${i.id}`, { t: 'item', id: i.id, kind: i.kind, data: i.data, removed: !!i.removed, at: i.at }]);
+
+      if (g.role === 'organizer') {
+        await adoptSetup(g, uid);
+        for (const s of await db.getAllAsync<{ key: string; data: string; at: number }>("SELECT * FROM setup WHERE group_id = ? AND by = ''", g.id))
+          out.push([`setup|${s.key}`, { t: 'setup', key: s.key, data: s.data, at: s.at }]);
+      }
 
       const done = new Map((await db.getAllAsync<{ key: string; epoch: number; at: number }>('SELECT * FROM published WHERE group_id = ?', g.id)).map((r) => [r.key, r]));
       // A finished timer or a stopped location only goes to a group that had it. Turning sharing off counts as stopping.
@@ -1180,7 +1221,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
     approve, makeOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
-    setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, startTimer, endTimer, setLocation, shareLocation,
+    setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
 }

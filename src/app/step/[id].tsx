@@ -5,7 +5,6 @@ import { Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { close, Page } from '../../components/Page';
 import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
-import { ORGANIZE } from '../../content/organize';
 import { progress, tasksFor } from '../../content/steps';
 import { getAnswers, setAnswer, useQuery } from '../../db';
 import { useRegion } from '../../lib/region';
@@ -17,7 +16,7 @@ export default function StepScreen() {
   const t = useTheme();
   const all = useQuery(getAnswers, {});
   const region = useRegion();
-  const list = ORGANIZE.some((s) => s.id === id) ? ORGANIZE : region.steps;
+  const list = region.steps;
   const step = list.find((s) => s.id === id);
   if (!step) return null;
   const a = all[step.id] ?? {};

@@ -9,6 +9,7 @@ import { getSetting, setSetting } from '../db';
 import { onRefresh } from '../db/bus';
 import type { MyTimer } from './core/engine.ts';
 import { reminders, type ReminderInput } from './core/plan.ts';
+import { getMyTodos } from './todo';
 
 export const remindersPossible = Platform.OS !== 'web' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 const load = () => import('expo-notifications');
@@ -43,6 +44,7 @@ async function wanted(db: SQLiteDatabase) {
     others: (await getTimers(db)).map((t) => ({ ...t, user: t.user_id })),
     kit: of('kit', 'pantry').filter((k) => Number.isFinite(k.expires)).map((k) => ({ id: k.id, what: String(k.what), expires: k.expires })),
     meetings: of('meeting').filter((m) => Number.isFinite(m.when)).map((m) => ({ id: m.id, what: String(m.what), when: m.when })),
+    tasks: (await getMyTodos(db)).filter((x) => x.due).map((x) => ({ id: x.ref, what: x.title, due: x.due!, group: x.group })),
     seasonal: await getSetting(db, 'seasonal', true),
   };
   return reminders(input);

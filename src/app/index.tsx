@@ -6,7 +6,7 @@ import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { AlertsCard } from '../components/AlertsCard';
 import { DrillCards } from '../components/DrillCard';
 import { Fixes } from '../components/Fixes';
-import { LateCard } from '../components/LateCard';
+import { LateCard, useNow } from '../components/LateCard';
 import { Links, type LinkRow } from '../components/List';
 import { FreshNotices } from '../components/Notices';
 import { Confirm } from '../components/Page';
@@ -21,6 +21,7 @@ import type { MyTimer } from '../lib/core/engine.ts';
 import { useRegion } from '../lib/region';
 import { getGroupRows, type GroupRow } from '../lib/roster';
 import { useTheme } from '../lib/theme';
+import { getMyTodos } from '../lib/todo';
 
 const TRAIL = [[40, 230], [150, 205], [70, 175], [190, 150], [120, 118], [230, 95], [262, 52]];
 
@@ -66,9 +67,18 @@ export default function Home() {
         : asked ? <P mute>Getting ready can wait. Your next step will be here when you want it.</P>
           : <NextStep />}
       {!asked && !recovering && <Fixes />}
+      <Promised />
       <Links rows={[{ href: '/timer', icon: 'timer-outline', title: timed ? 'Timed check-in is on' : 'Going somewhere?', detail: timed ? `Check in by ${when(timer.due)}` : 'Let your people know when to expect you' }]} />
     </Screen>
   );
+}
+
+/** What this person said they would do for a group, once it is nearly due. */
+function Promised() {
+  const now = useNow();
+  const soon = useQuery(getMyTodos, []).filter((x) => x.due && x.due < now + 3 * 86400_000).slice(0, 2);
+  if (!soon.length) return null;
+  return <Links rows={soon.map((x) => ({ key: x.ref, href: `/todo?group=${x.group}`, icon: 'checkbox-outline', title: x.title, detail: `${x.due! < new Date(now).setHours(0, 0, 0, 0) ? 'Was due' : 'Due'} ${new Date(x.due!).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}` }))} />;
 }
 
 const how = (g: GroupRow, title: string): LinkRow => ({ key: g.id, href: `/everyone?group=${g.id}`, icon: 'people-outline', title, detail: `${g.name}: ${g.summary}` });
