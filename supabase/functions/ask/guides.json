@@ -169,55 +169,143 @@
  },
  {
   "src": "Ride out the outage",
-  "text": "Use flashlights, not candles."
- },
- {
-  "src": "Ride out the outage",
-  "text": "Keep the fridge and freezer closed."
- },
- {
-  "src": "Ride out the outage",
-  "text": "Never run a generator or barbecue indoors."
- },
- {
-  "src": "Ride out the outage",
-  "text": "Check on neighbours who live alone."
+  "text": "Check your breakers, and look if the neighbours have power. Report it to your power company. Use flashlights, not candles. Turn off heaters, the stove and electronics. Leave one light on, so you know when power is back. Keep the fridge and freezer closed. Never run a generator, barbecue or camp stove indoors. Keep a generator 6 metres from any building. Check on neighbours who live alone.",
+  "words": "Does anyone rely on powered medical equipment? The power is out"
  },
  {
   "src": "You can still do everything here",
-  "text": "This app works with no internet. Your plan, guides and contacts are on this phone."
+  "text": "This app works with no internet. Your plan, guides and contacts are on this phone. Text instead of calling. A text can get through when a call cannot. The app sends your messages when a connection returns. Turn on a battery or crank radio for official news. Save your battery: dim the screen and close other apps. Go to your meeting place if you planned to. Check on the neighbours on your list.",
+  "words": "Phones and internet are down"
  },
  {
-  "src": "You can still do everything here",
-  "text": "Turn on a battery or crank radio for official news."
+  "src": "Get inside",
+  "text": "Go into a building or a closed vehicle now. Nowhere outside is safe. Stay away from windows and doors. The basement or a middle room is best. No bath, shower or running water. Do not touch plugged-in things, metal pipes or a corded phone. Driving? Pull over, away from trees and poles. Stay in and do not touch metal. Cannot get inside? Keep away from anything tall, and do not be the highest point. Wait 30 minutes after the last thunder.",
+  "words": "Thunder, lightning or hail"
  },
  {
-  "src": "You can still do everything here",
-  "text": "Messages you send wait, and go out as soon as any connection returns."
+  "src": "Go to the lowest inside room",
+  "text": "Go to the basement, or a small middle room on the lowest floor. Do not use an elevator. Stay away from windows. Get under something sturdy, and cover your head and neck. In a mobile home? Go to the nearest sturdy building now. Driving? Do not try to outrun it. Go to the nearest solid building. Nowhere to go? Lie flat in a ditch and cover your head. Never go under a bridge. Stay covered for a minute after it passes. Then stay 10 metres from fallen power lines.",
+  "words": "Could it be a tornado? Strong wind, or a tornado"
  },
  {
-  "src": "You can still do everything here",
-  "text": "Go to your meeting place if you planned to."
+  "src": "Stay in, away from windows",
+  "text": "Stay in a room without outside walls or windows, if you can. Bring in loose things from outside only if it is safe. Outside? Keep away from trees, and watch for things blowing or falling. Driving? Slow down, hold the wheel with both hands, and keep back from tall trucks. A power line is down? Stay 10 metres back.",
+  "words": "Could it be a tornado? Strong wind, or a tornado"
  },
  {
-  "src": "You can still do everything here",
-  "text": "Check on the neighbours on your list."
+  "src": "Stay in and stay warm",
+  "text": "Stay home until it passes, if you can. Bring pets inside. Keep outside vents and exhausts clear of snow and ice. Pipes might freeze? Let a tap trickle. Going out? Dress for the wind, take someone with you, and come in if your fingers or toes go numb. Shovel slowly and take breaks. Check on neighbours if it is safe to go.",
+  "words": "At home, with heat"
  },
  {
-  "src": "Stay safe and get information",
-  "text": "If anyone is in danger, call 911."
+  "src": "Keep the warmth in",
+  "text": "Stay together in one room, and close off the others. Close the curtains. Put towels along the bottom of the doors. Wear loose, warm layers, a hat and mitts. Use blankets. Have warm food and drinks if you can. Never heat with an oven, barbecue, camp stove or outdoor heater. The fumes can kill. Let a tap trickle so pipes do not freeze. Too cold to stay, or fingers and toes going numb? Go somewhere heated.",
+  "words": "It is getting cold inside At home, with no heat What is wrong? Something is wrong at home"
  },
  {
-  "src": "Stay safe and get information",
-  "text": "Check the latest alert and your radio."
+  "src": "Stay with your vehicle",
+  "text": "Call for help. Say where you are. In danger? Call 911. Stay inside, unless other traffic could hit you. Clear snow from the exhaust pipe before you run the engine. Check it often. Run the engine as little as you can, with a window slightly open on the side away from the wind. Put a hat on. Keep moving your arms and legs, and stay awake. Do not shovel or push hard. Turn on the inside light, so people can see you.",
+  "words": "Stuck in a vehicle Stuck in snow"
  },
  {
-  "src": "Stay safe and get information",
-  "text": "Follow your household plan."
+  "src": "Keep cool",
+  "text": "Stay in the coolest room. Use air conditioning if you have it. A fan alone may not be enough. Keep windows and curtains closed in the day. Open up in the evening when it is cooler, if the air is not smoky. Drink water often. Take cool showers or baths, or wear a wet shirt. Over 31 °C inside is dangerous. Go somewhere cooler, such as a library or a friend with air conditioning. Check on people who are older, ill or alone, several times a day. Never leave a child or pet in a parked vehicle.",
+  "words": "Very hot"
  },
  {
-  "src": "Stay safe and get information",
-  "text": "Ask the assistant for help."
+  "src": "Shut off the water",
+  "text": "Turn off the main water valve. It is usually where the pipe enters the home, near the meter. Water near outlets, wires or the electrical panel? Stay out of it, and call your power company. Cannot turn it off? Call your town or water provider. Renting? Tell your landlord. If you own it, call a plumber. Take photos of the damage before you clean up, and call your insurer.",
+  "words": "Is water leaking? A burst or frozen pipe It is leaking"
+ },
+ {
+  "src": "Thaw it slowly",
+  "text": "Find your main water valve first. If the pipe splits, turn it off. Open the cold tap, so water can run as the ice melts. Warm the pipe with a hair dryer, a heating pad or warm towels. Never use a torch, a propane heater or any flame. Stay with it. It can take 1 to 6 hours. Still no water? Call a plumber, or your landlord.",
+  "words": "Is water leaking? A burst or frozen pipe"
+ },
+ {
+  "src": "Stop using water",
+  "text": "Do not flush, or use sinks, showers or drains. Keep everyone out. It can make you sick. Wear gloves, boots and a mask if you must go in. Water near outlets, wires or the furnace? Stay out, and call your power or gas company. Call your town, or your landlord if you rent. You may need a plumber. Take photos of the damage, and call your insurer.",
+  "words": "Sewage is backing up"
+ },
+ {
+  "src": "Make water safe",
+  "text": "Use bottled water first, if you have it. Or boil it for at least 1 minute. Higher than 2,000 metres, boil it for 2. Cannot boil? Add 2 drops of plain, unscented 5.25% household bleach to each litre. Stir, and wait 30 minutes. Cloudy or very cold water needs 4 drops for each litre, and 1 to 2 hours. Fuel or chemicals in it? Do not use it. Boiling and bleach will not help. Use safe water to drink, cook, make ice or baby formula, brush teeth and fill pet bowls.",
+  "words": "Safe drinking water If officials say to boil your water, or you are not sure it is clean."
+ },
+ {
+  "src": "Check your food",
+  "text": "Keep the doors closed. A fridge stays cold for about 4 hours. A full freezer stays frozen for about 48 hours. Half full, about 24. Fridge off for longer? Throw out meat, fish, eggs, milk, leftovers and cut fruit. Throw out food that was at room temperature for 2 hours or more. Frozen food with ice crystals, or still fridge cold, can be frozen again. Never taste food to check it. If in doubt, throw it out.",
+  "words": "Is my food still safe? To know if my food is safe"
+ },
+ {
+  "src": "Get the medicine you need",
+  "text": "Go to any open pharmacy. Ask the pharmacist for an emergency supply. No pharmacy open? Call 8-1-1 for advice. Could someone die without it? Call 911, or go to the nearest hospital. Keep insulin cool and out of the sun, but do not let it freeze. If it got warm and they need it to live, use it until you can replace it. Check blood sugar often. Throw out medicine that is wet or touched flood water, and replace it soon.",
+  "words": "Medicine For medicine that is lost, running low, or needs a fridge, such as insulin."
+ },
+ {
+  "src": "Get clear of traffic",
+  "text": "Pull well off the road if you can. Turn on your flashers. Stopped in a traffic lane? Keep seatbelts on and call 911. Get out only if there is a safer place away from the road. Use the side away from traffic. Do not push the vehicle, or stand in front of it or behind it. Note signs and landmarks. Call roadside help, then a friend. Waiting inside? Lock the doors, open a window a crack, and do not run the engine for long.",
+  "words": "My vehicle broke down"
+ },
+ {
+  "src": "Turn around",
+  "text": "Never cross a flooded road. Water rising around your vehicle? Leave it, and go to higher ground. Check official road reports and the radio for another way. Keep emergency routes clear for responders. Snow slide ahead, and you cannot turn around? Stay in with your seatbelt on, and call 911. Text someone where you are and which way you are going.",
+  "words": "The road is closed or flooded"
+ },
+ {
+  "src": "Find your people",
+  "text": "See who has checked in. Text instead of calling. If you call, keep it short. Ask one person who lives far away to pass messages between you. Go to the meeting place in your plan, if it is safe.",
+  "words": "I cannot reach my people I cannot reach my people"
+ },
+ {
+  "src": "Do what the alert says",
+  "text": "Stop what you are doing and read all of it. Check if you are in the area it names. If you are, do what it says right away. Check it with your local government or the radio. Told to boil water? Make sure your neighbours know.",
+  "words": "Something else"
+ },
+ {
+  "src": "Stay inside and seal up",
+  "text": "Go inside and stay there. Close all doors and windows. Turn off the furnace, air conditioner, fans and dryer. Close the fireplace damper. Go to an inside room, far from windows and doors. Seal gaps with tape, plastic or wet towels. Listen to the radio. Text instead of calling, unless someone is in danger. Stay in until officials say you can leave.",
+  "words": "Stay inside Outside, and I am indoors For when officials say to shelter in place, or there is a chemical in the air outside."
+ },
+ {
+  "src": "Get away from it",
+  "text": "Move away as fast as you can. If it is in the building, get out. Do not touch it or walk through it. Call 911 once you are clear. On your skin or clothes? Told to stay inside? Do not go back until officials say it is safe.",
+  "words": "Close to me, outside In this building"
+ },
+ {
+  "src": "Go to high ground now",
+  "text": "Leave the coast now, on foot if you can. Go as high or as far inland as possible. Do not wait for an alert if the ground shook for 20 seconds or more, the sea pulls back, or you hear a roar. Cannot reach high ground? Go to the third floor or higher of a building. Never go to the shore to watch. Stay up there. Waves can come for hours, and the first may not be the biggest. Go back only when officials say it is all clear.",
+  "words": "Get to high ground: tsunami"
+ },
+ {
+  "src": "Stay out and call",
+  "text": "They could still be inside. Do not go in. Go to a neighbour or your vehicle, and call 911. Do not look around or face anyone yourself. When police say you can go in, do not touch or move anything. List what is missing or broken, and take photos. Get the police file number and call your insurer.",
+  "words": "Someone broke in"
+ },
+ {
+  "src": "Leave it alone",
+  "text": "Do not touch, shake or smell it. Get everyone out of the room and keep them away. Call 911 from a safe place. Touched it? Wash your hands with soap and water. Something spilled from it? Close the door. Take off clothes it touched and seal them in a plastic bag. Wait somewhere safe for responders.",
+  "words": "A suspicious package"
+ },
+ {
+  "src": "Leave when it is safe",
+  "text": "Move away from it as soon as you safely can. Do not join in, even if you agree with them. Do not take photos or videos. Change your plans, and keep away until it is over. Someone is hurt or in danger? Call 911.",
+  "words": "An angry crowd or protest"
+ },
+ {
+  "src": "Stop it from spreading",
+  "text": "Stop. Send no more money, and do not reply. Call your bank or card company right away. Change the passwords that were used, and turn on two-step sign-in. Keep every message and receipt. Report it to police and get a file number. Report it to the Canadian Anti-Fraud Centre. Someone offers to get your money back for a fee? That is often a second scam.",
+  "words": "A scam, or a hacked account"
+ },
+ {
+  "src": "Keep it from spreading",
+  "text": "Sick? Stay home, and away from others in the home if you can. Wear a mask that fits well when you are near others. Let in fresh air. Open a window or run an air purifier. Wash your hands for 20 seconds, often. Clean things that many people touch. Have one healthy person care for whoever is sick. For advice, call 8-1-1. If someone struggles to breathe, call 911.",
+  "words": "A sickness is spreading"
+ },
+ {
+  "src": "Take it one step at a time",
+  "text": "Put your feet flat on the ground. Take 10 slow breaths, and count each one. Drink some water. Eat and rest when you can. Be with someone, or text them. Pick one small thing to do next. Leave the rest for later. Children with you? Hold them, tell them what is happening in simple words, and what you will do next. Too much to carry? Call or text 9-8-8, day or night.",
+  "words": "I feel overwhelmed Feeling scared, angry or numb is normal in an emergency."
  },
  {
   "src": "Your household",
@@ -394,7 +482,8 @@
  {
   "src": "First aid and danger",
   "text": "If anyone is hurt or in danger, call 911. Then press the red Emergency button and choose Yes. It has step-by-step help that needs no internet.",
-  "words": "first aid hurt bleeding breathing tourniquet cpr choking asthma allergy epipen burn broken bone sprain cut nosebleed head eye injury heart attack stroke seizure diabetes faint shock dehydration heatstroke hypothermia frostbite poison overdose naloxone sting bite snake tick baby birth labour suicide carbon monoxide drowning ice crash violence missing lost landslide avalanche bear cougar wolf"
+  "first": true,
+  "words": "first aid hurt bleeding breathing tourniquet cpr choking asthma allergy epipen burn broken bone sprain cut nosebleed head eye injury heart attack stroke seizure diabetes faint shock dehydration heatstroke heat stroke hypothermia frostbite poison overdose naloxone sting bite snake tick baby birth labour suicide carbon monoxide drowning ice crash violence missing lost landslide avalanche bear cougar wolf"
  },
  {
   "src": "Gas leak",
