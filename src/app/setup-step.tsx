@@ -22,6 +22,8 @@ export default function SetupStepPage() {
   const here = w.steps.find((x) => x.step.id === sid);
   if (!w.group || !here) return <Page title="Step"><P>This step is not on this phone.</P></Page>;
   const { step, p } = here;
+  // The next one down the list that is not done, or else the first one left open above.
+  const next = w.steps.slice(w.steps.indexOf(here) + 1).find((x) => !x.p.complete) ?? w.next;
 
   /** The regional link and note, where this step borrows one. */
   const helpFor = (task: SetupTask) => {
@@ -38,7 +40,6 @@ export default function SetupStepPage() {
           <Card style={{ gap: 10 }}>
             <H size={20}>This step is done</H>
             <P>{w.done} of {w.steps.length} steps done. Nice work, everyone.</P>
-            {w.next && <Button label={`Next: ${w.next.step.title}`} color={t.fire} onPress={() => router.replace(`/setup-step?group=${id}&step=${w.next!.step.id}`)} />}
           </Card>
         ) : (
           <>
@@ -67,7 +68,9 @@ export default function SetupStepPage() {
             </TaskRow>
           );
         })}
-        <Button label="Done for now" onPress={close} />
+        {p.complete && next
+          ? <Button label={`Next: ${next.step.title}`} color={t.fire} onPress={() => router.replace(`/setup-step?group=${id}&step=${next.step.id}`)} />
+          : <Button label={p.complete ? 'Done' : 'Done for now'} onPress={close} />}
       </LockGate>
     </Page>
   );
