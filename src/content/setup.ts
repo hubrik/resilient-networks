@@ -5,6 +5,7 @@
 // Step and task keys are saved and shared between phones. Do not rename them.
 import type { Facts, SetupRows } from '../lib/core/setup.ts';
 import { FAMILY, FRIENDS, RELATIVES } from './setup-close.ts';
+import { CITY, REGION } from './setup-civic.ts';
 import { COMMUNITY, ORGANIZATION } from './setup-wide.ts';
 import type { Help } from './steps';
 
@@ -25,6 +26,7 @@ export const GO = {
   settings: { label: 'Open group settings', href: '/group-settings?group=:g' },
   group: { label: 'Open the group', href: '/group/:g' },
   news: { label: 'Write to everyone', href: '/write-post?group=:g' },
+  room: { label: 'Open the organizers’ room', href: '/room?group=:g' },
   trip: { label: 'Set a check-in time', href: '/timer' },
 } as const;
 /** Where members do not see each other, these pages are not there. */
@@ -47,7 +49,7 @@ export type SetupTask = Help & {
 export type Question = { key: string; label: string; options: string[]; many?: boolean; /** Asked on the setup page instead. */ later?: boolean };
 export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
 
-const ON_PAPER = 'Keep the names on paper, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
+const ON_PAPER = 'Keep the names on paper or in the organizers’ room, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
 
 const BUILDING = { of: 'map.place', is: ['One building', 'Both'] };
 
@@ -68,7 +70,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
       { key: 'place', type: 'choices', label: 'What is it like here?', options: ['Houses', 'One building', 'Both'], info: 'This fits the steps to where you live. A building adds exits, shut-offs and shared rooms.' },
       { key: 'area', type: 'text', label: 'Which homes or streets are included?' },
       { key: 'homes', type: 'check', label: 'List every home', yearly: true, info: 'A sketch on paper is enough: each home, and how to reach the people in it.' },
-      { key: 'help', type: 'check', label: 'Ask who may need help', yearly: true, info: ON_PAPER },
+      { key: 'help', type: 'check', label: 'Ask who may need help', go: 'room', yearly: true, info: ON_PAPER },
       { key: 'exits', type: 'check', label: 'Know every exit and stairway, and who cannot use stairs', only: BUILDING, info: `Plan on the elevators being out. ${ON_PAPER}` },
       { key: 'shutoffs', type: 'check', label: 'Know where water, power and gas shut off, and who may do it', only: BUILDING, info: 'If anyone smells gas, everyone leaves first and calls from outside. Only a licensed gas contractor should turn gas back on.' },
       { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', only: BUILDING },
@@ -153,6 +155,10 @@ export const SETUPS: Record<string, Setup | undefined> = {
     { key: 'about.who', label: 'Who works here?', options: ['Staff', 'Volunteers', 'Both'] },
     { key: 'about.sites', label: 'How many sites?', options: ['One', 'Several'] },
   ] },
+  City: { title: 'Get your city ready', steps: CITY },
+  Region: { title: 'Get your region ready', steps: REGION },
+  // Started before the two were apart.
+  'City or region': { title: 'Get your city ready', steps: CITY },
 };
 /** The steps that fit a group. A community group that is really one street can use the neighbourhood's. */
 export function setupOf(g: { kind: string } | null, rows: SetupRows): Setup | undefined {

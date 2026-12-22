@@ -11,7 +11,7 @@ import { Confirm, Page, Toggle } from '../components/Page';
 import { ReadyToggle } from '../components/Readiness';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
-import { NO_LIVE, getGroup, getLive, getPeople, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
+import { NO_LIVE, getGroup, getLive, getPeople, getRoom, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
@@ -94,6 +94,8 @@ function HandOver({ id }: { id: string }) {
   const engine = useEngine()!;
   const live = useQuery((d) => getLive(d, id), NO_LIVE, id);
   const asked = useQuery((d) => getStepDown(d, id), null, id);
+  const room = useQuery((d) => getRoom(d, id), null, id);
+  const alone = !!room && !room.people.some((p) => !p.me && p.inside && p.opened);
   const others = live.members.filter((m) => !m.me && m.status === 'active' && m.role === 'organizer');
   return (
     <>
@@ -108,7 +110,7 @@ function HandOver({ id }: { id: string }) {
       ) : others.length > 0 && (
         <Confirm
           label="Step down as organizer"
-          sure="You stay in the group as a member, and everything you made stays. Invitations you sent stop working. To be an organizer again, another organizer has to choose you."
+          sure={`You stay in the group as a member, and everything you made stays. Invitations you sent stop working. You can no longer open the organizers’ room.${alone ? ' No other organizer has opened it yet, so everything in it would be lost.' : ''} To be an organizer again, another organizer has to choose you.`}
           onConfirm={() => engine.stepDown(id)}
         />
       )}

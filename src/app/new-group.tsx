@@ -31,7 +31,7 @@ export default function NewGroup() {
   const [note, setNote] = useState('');
   const [at, setAt] = useState<Ask>(asked ? 'name' : 'part');
 
-  const kinds = KINDS.filter((k) => k.part === part);
+  const kinds = KINDS.filter((k) => k.part === part && !k.old);
   const questions = (kind && SETUPS[kind.kind]?.questions?.filter((q) => !q.later)) || [];
   const path: Ask[] = [...(asked ? [] : ['part', ...(kinds.length > 1 ? ['kind'] : [])]), 'name', ...(questions.length ? ['questions'] : []), 'see'] as Ask[];
   const go = (to: Ask) => { setNote(''); setAt(to); };
@@ -70,7 +70,7 @@ export default function NewGroup() {
         <H>Who is it for?</H>
         {PARTS.map((p) => (
           <Choice key={p.part} title={p.title} detail={p.detail} onPress={() => {
-            const of = KINDS.filter((k) => k.part === p.part);
+            const of = KINDS.filter((k) => k.part === p.part && !k.old);
             setPart(p.part);
             if (of.length === 1) choose(of[0]); else go('kind');
           }} />
