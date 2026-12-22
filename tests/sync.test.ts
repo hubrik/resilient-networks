@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { safetyPictures, sealMessage, unwrapKey, uuid } from '../src/lib/core/crypto.ts';
+import { safetyPictures, sealMessage, toB64, unwrapKey, uuid, wrapKey } from '../src/lib/core/crypto.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const DB_URL = process.env.TEST_SUPABASE_DB ?? '';
@@ -12,6 +12,7 @@ const sql = (q: string) => execFileSync('psql', [DB_URL, '-Atc', q], { encoding:
 const opts = { skip: haveServer ? false : 'no local Supabase configured' };
 const remote = async (p: Phone, g: string) => (await p.one('SELECT remote_id FROM groups WHERE id = ?', g))!.remote_id as string;
 const localId = async (p: Phone, rid: string) => (await p.one('SELECT id FROM groups WHERE remote_id = ?', rid))?.id as string;
+const saveFor = (p: Phone, rid: string, epoch: number, key: Uint8Array) => p.db.runAsync('INSERT OR REPLACE INTO group_keys (remote_id, epoch, key) VALUES (?, ?, ?)', rid, epoch, toB64(key));
 const rounds = async (...ps: Phone[]) => { for (let i = 0; i < 2; i++) for (const p of ps) await p.sync(); };
 
 /** `host` invites everyone by QR; returns each phone's local group id. */
@@ -289,8 +290,8 @@ test('household plan: offline edits on two phones settle the same way on both', 
   }
   await a.engine.setHousehold(g, false);
   await a.sync();
-  // Left: the name, and Ana's word that Ben (whom she invited) is in the group.
-  assert.equal(Number(sql(`select count(*) from public.envelopes where sender = '${await a.uid()}'`)), 2, 'only the name and the vouch are left');
+  // Left: the name, Ana's word that Ben (whom she invited) is in the group, and her sealed note of whom she trusts.
+  assert.equal(Number(sql(`select count(*) from public.envelopes where sender = '${await a.uid()}'`)), 3, 'only the name, the vouch and the note to self are left');
 });
 
 test('sharing choices are kept on the phone: a group set to "no status" gets none', opts, async () => {
@@ -370,6 +371,111 @@ test('recovery: the same account and words on a new phone get the groups back', 
   await b2.sync();
   assert.equal((await b2.one('SELECT name FROM groups WHERE remote_id = ?', rid))!.name, 'Heddlestone');
   assert.equal((await b2.one('SELECT message FROM checkins'))!.message, 'safe at home');
+});
+
+test('a group key from someone only the server vouches for is not used', opts, async () => {
+  const [a, b, s] = [await phone('Ana'), await phone('Ben'), await phone('Server')];
+  const { g, rid } = await together(a, [b]);
+  await s.engine.ensureUser();
+  const [ua, ub, us] = [await a.uid(), await b.uid(), await s.uid()];
+  const key = new Uint8Array(32).fill(7);
+  const wrap = (to: string, box: string) => `('${rid}', 2, '${to}', '${us}', '${wrapKey(key, s.me, box, { group: rid, epoch: 2, recipient: to, sender: us })}')`;
+  sql(`insert into public.group_members (group_id, user_id, role) values ('${rid}', '${us}', 'organizer'); update public.groups set epoch = 2 where id = '${rid}'; insert into public.group_keys values ${wrap(ua, a.me.boxPub)}, ${wrap(ub, b.me.boxPub)}`);
+  await a.say('help', 'my leg is broken');
+  await rounds(a, b);
+  assert.equal(sql(`select count(*) from public.envelopes where group_id = '${rid}' and epoch = 2`), '0', 'nothing is written with it');
+  assert.equal((await a.one("SELECT done FROM outbox WHERE kind = 'help'"))!.done, 0, 'the message waits on the phone');
+  // The server also writes with its key. That does not help it: only people Ana already trusts count.
+  await saveFor(s, rid, 2, key);
+  const id = uuid();
+  const body = sealMessage(key, s.me, { group: rid, epoch: 2, sender: us, id }, { t: 'profile', name: 'Friend', box: s.me.boxPub, at: 1 });
+  assert.equal((await s.sb.from('envelopes').insert({ group_id: rid, sender: us, id, epoch: 2, body })).error, null);
+  await rounds(a, b);
+  assert.equal((await a.all('SELECT * FROM group_keys WHERE epoch = 2')).length, 0);
+  // The next honest key works, and the message goes out.
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'new key');
+  await rounds(a, b);
+  assert.equal((await b.one("SELECT message FROM checkins WHERE status = 'help'"))!.message, 'my leg is broken');
+});
+
+test('a first key still arrives by short code, after approval, and from someone who is not the inviter', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const { g, rid } = await together(a, [b]);
+  const ub = await b.uid();
+  await a.engine.makeOrganizer(g, ub);
+  await rounds(a, b);
+  const bg = await localId(b, rid);
+  // Ana invites with approval. Her phone meets Cy, then goes dark. Ben changes the key, says yes, and passes the key on.
+  const inv = await a.engine.invite(g, { approval: true });
+  await a.sync();
+  await c.engine.acceptPayload(decodeInvite((await a.engine.invitePayload(inv))!)!, false);
+  await c.sync();
+  await rounds(a, b);
+  await b.engine.approve(bg, await c.uid());
+  await rounds(b, c);
+  assert.equal(sql(`select sender from public.group_keys where group_id = '${rid}' and recipient = '${await c.uid()}'`), ub);
+  assert.ok(await c.one('SELECT 1 FROM group_keys'), 'from Ben, whom Cy does not know: Ana has written with it');
+  await c.say('checkin', 'hello');
+  await rounds(c, b);
+  assert.equal((await b.one("SELECT message FROM checkins WHERE message = 'hello'"))!.message, 'hello');
+
+  // With a new key that Ana has not used yet, it waits for her, and then arrives.
+  const d = await phone('Dee');
+  const inv2 = await a.engine.invite(g, { approval: true });
+  await a.sync();
+  await d.engine.acceptPayload(decodeInvite((await a.engine.invitePayload(inv2))!)!, false);
+  await d.sync();
+  await rounds(a, b);
+  await b.engine.setGroupInfo(bg, 'Heddlestone', 'new key');
+  await b.engine.approve(bg, await d.uid());
+  await rounds(b, d);
+  assert.equal((await d.all('SELECT * FROM group_keys')).length, 0);
+  await rounds(a, d);
+  assert.equal((await d.one('SELECT purpose FROM groups'))!.purpose, 'new key');
+
+  // A member who races to give a newcomer a false key does not lock them out.
+  const e = await phone('Eve');
+  const inv3 = await a.engine.invite(g, { code: true });
+  await a.sync();
+  const code = (await a.one('SELECT code FROM invites WHERE id = ?', inv3))!.code;
+  await e.engine.acceptCode(code, await e.engine.previewCode(code));
+  await e.sync();
+  const [uc, ue] = [await c.uid(), await e.uid()];
+  const epoch = Number(sql(`select epoch from public.groups where id = '${rid}'`));
+  const w = wrapKey(new Uint8Array(32).fill(3), c.me, e.me.boxPub, { group: rid, epoch, recipient: ue, sender: uc });
+  assert.equal((await c.sb.rpc('share_key', { gid: rid, p_epoch: epoch, p_wraps: [{ user: ue, wrapped: w }] })).error, null);
+  await rounds(e, a, e);
+  assert.equal((await e.one('SELECT purpose FROM groups'))!.purpose, 'new key');
+});
+
+test('recovery: a new phone finds every key it had, and still refuses a false one', opts, async () => {
+  const [a, b, c, s] = [await phone('Ana'), await phone('Ben'), await phone('Cy'), await phone('Server')];
+  const { g, rid } = await together(a, [b, c]);
+  await c.say('checkin', 'before the change');
+  await rounds(c, a, b);
+  c.net.on = false; // what Cy wrote stays under the old key
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'second key');
+  await rounds(a, b);
+  await a.engine.setGroupInfo(g, 'Heddlestone', 'third key'); // Ben's phone is lost before it sees this one
+  await rounds(a);
+  await s.engine.ensureUser();
+  const [ub, us] = [await b.uid(), await s.uid()];
+  const b2 = await phone('Ben', { me: b.me, sb: b.sb });
+  await b2.set('account', 'ben@example.org');
+  await b2.sync();
+  assert.deepEqual((await b2.all('SELECT epoch FROM group_keys ORDER BY epoch')).map((k) => k.epoch), [1, 2, 3]);
+  assert.equal((await b2.one('SELECT purpose FROM groups'))!.purpose, 'third key');
+  assert.ok(await b2.one("SELECT 1 FROM checkins WHERE message = 'before the change'"));
+
+  // The same, with a server that puts its own key in place of the newest.
+  const w = wrapKey(new Uint8Array(32).fill(7), s.me, b.me.boxPub, { group: rid, epoch: 3, recipient: ub, sender: us });
+  sql(`insert into public.group_members (group_id, user_id, role) values ('${rid}', '${us}', 'organizer'); update public.group_keys set sender = '${us}', wrapped = '${w}' where group_id = '${rid}' and epoch = 3 and recipient = '${ub}'`);
+  const b3 = await phone('Ben', { me: b.me, sb: b.sb });
+  await b3.set('account', 'ben@example.org');
+  await b3.sync();
+  assert.equal(await b3.one('SELECT 1 FROM group_keys WHERE epoch = 3'), null);
+  await rounds(a, b3);
+  assert.equal((await b3.one('SELECT purpose FROM groups'))!.purpose, 'third key', 'Ana sends the true one again');
 });
 
 test('the last organizer leaving hands over, and deleting an account leaves the group for others', opts, async () => {

@@ -36,6 +36,8 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
 };
+/** How many people a phone writes down for itself in each group (see `known`). Organizers come first: they change the key. */
+const KNOWN = 30;
 export type MyLocation = { lat: number | null; lon: number | null; at: number };
 export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number };
 /** About a kilometre: enough to know which part of town. */
@@ -51,6 +53,7 @@ export type Status = 'safe' | 'help' | 'auto';
 type Payload =
   | { t: 'profile'; name: string; box?: string; at: number }
   | { t: 'vouch'; user: string; sign: string; box: string; at: number }
+  | { t: 'known'; d: string; at: number }
   | { t: 'checkin'; status: Status; message: string; at: number }
   | { t: 'rollcall'; id: string; started: number; ended: boolean; at: number }
   | { t: 'assign'; rollcall: string; target: string; helper: string; at: number }
@@ -279,7 +282,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
        VALUES (?, ?, ?, ?, ?, 0, 0, 'joining', 'member', ?)`,
       id, p.label || p.kind, p.kind, now(), share ? 1 : 0, p.broadcast ? 1 : 0,
     );
-    await addOp('accept', id, { hash: codeHash(code), proof: code, box: p.inviter_box, expires: now() + DAY });
+    // With a short code the inviter's keys are the server's word. That is the known limit of short codes, and it
+    // ends there: from then on this phone takes a group key only from them, or from people they lead to.
+    await addOp('accept', id, { hash: codeHash(code), proof: code, box: p.inviter_box, sign: p.inviter_sign, expires: now() + DAY });
     return id;
   }
 
@@ -289,6 +294,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
+    await db.runAsync('DELETE FROM settings WHERE key IN (?, ?)', `known:${groupId}`, `knownSent:${groupId}`);
     if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
     await db.runAsync('DELETE FROM groups WHERE id = ?', groupId);
   }
@@ -504,7 +510,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         }
         const dup = await db.getFirstAsync<{ id: string }>('SELECT id FROM groups WHERE remote_id = ? AND id != ?', r.group_id, g.id);
         // The invitation carried the inviter's keys. If it also named their account, the server must agree; if it did
-        // not, keys we already hold for that account are not replaced on the server's word.
+        // not, keys we already hold for that account are not replaced on the server's word. A short code names no
+        // account, and its keys came from the server.
         if (body.sign && (!body.user || body.user === r.inviter)) {
           const known = await db.getFirstAsync<{ sign_pub: string }>('SELECT sign_pub FROM peers WHERE user_id = ?', r.inviter);
           const trusted = !!body.user || !known || known.sign_pub === body.sign;
@@ -675,7 +682,12 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         if (theirs.length > 1) await db.runAsync("INSERT OR IGNORE INTO published (group_id, key, epoch, at) VALUES (?, 'joined', 0, 0)", g.id);
       }
 
-      await pullKeys(g, uid);
+      // Reading with one key can show who may be trusted with the next, for example on a new phone.
+      while ((await pullKeys(g, uid)) && (await db.getFirstAsync('SELECT 1 FROM group_keys WHERE remote_id = ?', r.id))) {
+        const before = await trusted(g, uid);
+        await pullMessages(g, uid);
+        if ((await trusted(g, uid)).size === before.size) break;
+      }
       if (g.role === 'organizer' && (r.epoch === 0 || r.needs_rekey)) {
         await rotate(g, uid);
         g = (await group(g.id))!;
@@ -712,22 +724,78 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     }
   }
 
-  async function pullKeys(g: LocalGroup, uid: string) {
+  /** Whose word this phone takes for a group key: this person's own, and people shown to be in the group. With the keys they sign with. */
+  async function trusted(g: LocalGroup, uid: string): Promise<Map<string, string>> {
+    const rows = await db.getAllAsync<{ user_id: string; sign_pub: string }>(
+      `SELECT p.user_id, p.sign_pub FROM vouches v JOIN peers p ON p.user_id = v.user_id AND p.sign_pub = v.sign_pub AND p.box_pub = v.box_pub
+       WHERE v.group_id = ? AND p.new_sign IS NULL`, g.id,
+    );
+    const all = new Map([[uid, me.signPub], ...rows.map((r) => [r.user_id, r.sign_pub] as [string, string])]);
+    for (const [user, sign] of await setting<[string, string][]>(`known:${g.id}`, [])) {
+      if (!all.has(user) && (await db.getFirstAsync('SELECT 1 FROM peers WHERE user_id = ? AND sign_pub = ? AND new_sign IS NULL', user, sign))) all.set(user, sign);
+    }
+    return all;
+  }
+  /**
+   * A note to self in each group: whom this phone trusts there, sealed so that only this person can read it. If the
+   * phone is lost, and the group's key changes before there is a new one, it is how the new phone knows whose key to
+   * take. It is never a reason to give anyone a key.
+   */
+  async function known(g: LocalGroup, uid: string): Promise<Payload | null> {
+    const all = await trusted(g, uid);
+    all.delete(uid);
+    if (!all.size) return null;
+    const first = new Set((await db.getAllAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer'", g.id)).map((m) => m.user_id));
+    const list = [...all].sort(([x], [y]) => Number(first.has(y)) - Number(first.has(x)) || (x < y ? -1 : 1)).slice(0, KNOWN);
+    const text = JSON.stringify(list);
+    let was = await setting<{ text: string; at: number } | null>(`knownSent:${g.id}`, null);
+    if (was?.text !== text) await saveSetting(`knownSent:${g.id}`, (was = { text, at: Math.max(now(), (was?.at ?? 0) + 1) }));
+    return { t: 'known', d: sealTo(me.boxPub, list, `rn/known/v1|${g.remote_id}`), at: was!.at };
+  }
+  /**
+   * Takes in the group's keys. The server's list is not enough here either: whoever makes a key can read everything
+   * written with it, so a server could add an account of its own and hand out a key. A key counts when it comes from
+   * someone trusted, or when someone trusted has written with it. The second is how a new phone, which knows nobody yet,
+   * finds its keys: its own earlier messages open with them.
+   * Returns whether some keys are still waiting for that.
+   */
+  async function pullKeys(g: LocalGroup, uid: string): Promise<boolean> {
     const remote = g.remote_id!;
     const rows = check(await server().from('group_keys').select('epoch, sender, wrapped').eq('group_id', remote).eq('recipient', uid)) as { epoch: number; sender: string; wrapped: string }[];
+    const known = await trusted(g, uid);
+    // Discarded so that another member sends a new one.
+    const discard = (epoch: number) => server().from('group_keys').delete().eq('group_id', remote).eq('epoch', epoch).eq('recipient', uid);
+    const accept = async (epoch: number, key: Uint8Array) => {
+      await saveKey(remote, epoch, key);
+      // Messages that arrived before the key are still waiting on the server.
+      await db.runAsync('UPDATE groups SET cursor = 0 WHERE id = ?', g.id);
+    };
+    const waiting = new Map<number, Uint8Array>();
     for (const k of rows) {
       if (await keyFor(remote, k.epoch)) continue;
       const sign = await signerOf(k.sender, uid);
       const key = sign ? unwrapKey(me, sign, { group: remote, epoch: k.epoch, recipient: uid, sender: k.sender }, k.wrapped) : null;
-      if (key) {
-        await saveKey(remote, k.epoch, key);
-        // Messages that arrived before the key are still waiting on the server.
-        await db.runAsync('UPDATE groups SET cursor = 0 WHERE id = ?', g.id);
-      } else if (k.epoch === g.epoch) {
-        // Unusable, for example wrapped for a previous phone: discard it so that another member sends a new one.
-        await server().from('group_keys').delete().eq('group_id', remote).eq('epoch', k.epoch).eq('recipient', uid);
-      }
+      if (key && known.has(k.sender)) await accept(k.epoch, key);
+      else if (key) waiting.set(k.epoch, key);
+      else if (k.epoch === g.epoch) await discard(k.epoch); // unusable, for example wrapped for a previous phone
     }
+    if (!waiting.size) return false;
+    const written = check(
+      await server().from('envelopes').select('id, sender, epoch, body').eq('group_id', remote).in('epoch', [...waiting.keys()].slice(-50)).in('sender', [...known.keys()].slice(0, 100))
+        .order('seq', { ascending: false }).limit(500),
+    ) as { id: string; sender: string; epoch: number; body: string }[];
+    const used = new Set<number>();
+    for (const e of written) {
+      const key = waiting.get(e.epoch);
+      if (!key) continue;
+      used.add(e.epoch);
+      if (!openMessage(key, known.get(e.sender)!, { group: remote, epoch: e.epoch, sender: e.sender, id: e.id }, e.body)) continue;
+      await accept(e.epoch, key);
+      waiting.delete(e.epoch);
+    }
+    // People this phone trusts write with another key, so this one is false.
+    if (waiting.has(g.epoch) && used.has(g.epoch)) await discard(g.epoch);
+    return waiting.size > 0;
   }
 
   // --------------------------------------------------------- sync: messages
@@ -782,6 +850,13 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         // different ones are held until the person accepts the change, as with any other change of keys.
         await pin(p.user, p.sign, p.box);
         await vouch(g.id, p.user, p.sign, p.box, false);
+        return;
+      }
+      case 'known': {
+        const list = by ? null : openSealed<[string, string][]>(me, String(p.d), `rn/known/v1|${g.remote_id}`);
+        if (!Array.isArray(list)) return;
+        const all = new Map([...(await setting<[string, string][]>(`known:${g.id}`, [])), ...list.filter((x) => Array.isArray(x) && isKey(x[0]) && isKey(x[1]))]);
+        await saveSetting(`known:${g.id}`, [...all].slice(-2 * KNOWN));
         return;
       }
       case 'checkin': {
@@ -942,6 +1017,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       out.push(['profile|v2', { t: 'profile', name, box: me.boxPub, at: nameAt }]);
       for (const v of await db.getAllAsync<{ user_id: string; sign_pub: string; box_pub: string }>('SELECT * FROM vouches WHERE group_id = ? AND mine = 1', g.id))
         out.push([`vouch|${v.user_id}`, { t: 'vouch', user: v.user_id, sign: v.sign_pub, box: v.box_pub, at: 1 }]);
+      const self = await known(g, uid);
+      if (self) out.push(['known', self]);
       for (const r of await db.getAllAsync<{ id: string; started_at: number; ended: number; at: number }>("SELECT * FROM rollcalls WHERE group_id = ? AND by = ''", g.id))
         out.push([`rollcall|${r.id}`, { t: 'rollcall', id: r.id, started: r.started_at, ended: !!r.ended, at: r.at }]);
       for (const a of await db.getAllAsync<{ rollcall: string; target: string; helper: string; at: number }>(
