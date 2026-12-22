@@ -60,7 +60,7 @@ function Body({ gid, x }: { gid: string; x: ReturnType<typeof useMeeting> }) {
           {!!part.how && <P>{part.how}</P>}
           {left !== null && <P mute>{left > 1 ? `About ${left} minutes left` : left >= 0 ? 'Nearly time to move on' : 'Over the planned time. Move on when you are ready.'}</P>}
           {part.go === 'practice' && <Button label="Open Practice" ghost onPress={() => router.push(`/practice?group=${gid}`)} />}
-          {part.go === 'join' && <Button label="Show the code to join" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
+          {part.go === 'join' && <Button label="Show the code to join" icon="qr-code-outline" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
           {!last && <Button label={`Next: ${m.parts[run!.i + 1].t}`} onPress={() => go(run!.i + 1)} />}
           {run!.i > 0 && <Button label="Back one" ghost onPress={() => go(run!.i - 1)} />}
         </Card>
@@ -71,7 +71,7 @@ function Body({ gid, x }: { gid: string; x: ReturnType<typeof useMeeting> }) {
           <Button label="We decided…" ghost onPress={() => setForm('decide')} />
           <Button label="Someone will…" ghost onPress={() => setForm('task')} />
           <Button label={`Who came${x.count ? ` (${x.count})` : ''}`} ghost onPress={() => setForm('came')} />
-          {part?.go !== 'join' && !m.ended && <Button label="Someone wants to join the group" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
+          {part?.go !== 'join' && !m.ended && <Button label="Someone wants to join the group" icon="person-add-outline" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
         </View>
       )}
       {form === 'decide' && <Decide onDone={() => setForm(null)} onAdd={(what) => engine.saveItem(gid, 'minute', { to: m.id, what })} />}

@@ -57,7 +57,7 @@ export default function SetupStepPage() {
             <TaskRow
               key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
-              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
+              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}
             >
               {task.type === 'check' ? undefined : task.type === 'text'

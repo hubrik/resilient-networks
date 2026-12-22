@@ -33,7 +33,7 @@ export function statusLine(s: TaskState, w: Work, sees?: string): string {
  * `children` takes the place of the tick, for tasks that are filled in.
  */
 export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, filledIn, onChange, more, children }: {
-  w: Work; taskRef: string; label: string; s: TaskState; help?: Help; sees?: string; go?: { label: string; href: Href }; canSkip?: boolean;
+  w: Work; taskRef: string; label: string; s: TaskState; help?: Help; sees?: string; go?: { label: string; href: Href; icon?: keyof typeof Ionicons.glyphMap }; canSkip?: boolean;
   /** Done by writing or choosing something in its step, so it cannot just be ticked here. */
   filledIn?: boolean;
   onChange: (patch: SetupData) => void; more?: ReactNode; children?: ReactNode;
@@ -86,6 +86,7 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
       {children && !!status && <P mute size={13}>{status}</P>}
       {go && !over && (
         <Pressable onPress={() => router.push(go.href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: 40, opacity: pressed ? 0.6 : 1 })}>
+          {go.icon && <Ionicons name={go.icon} size={18} color={t.lakeText} />}
           <Text style={{ color: t.lakeText, fontWeight: '700', fontSize: 16 }}>{go.label}</Text>
           <Ionicons name="chevron-forward" size={18} color={t.lakeText} />
         </Pressable>

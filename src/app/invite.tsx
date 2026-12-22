@@ -51,7 +51,7 @@ export default function Invite() {
         <>
           <Toggle label="I confirm each person first" hint="People who join wait until an organizer says yes. Good for posters and larger groups." value={approval} onChange={setApproval} />
           <H size={17}>Together in person</H>
-          <Button label="Show a code to scan" color={t.fire} onPress={guard(async () => setShow(await make({ inPerson: true, days: 1 })))} />
+          <Button label="Show a code to scan" icon="qr-code-outline" color={t.fire} onPress={guard(async () => setShow(await make({ inPerson: true, days: 1 })))} />
           {show && (
             <>
               <Qr text={show.link} label={`Code to join ${group.name}`} />
@@ -65,7 +65,7 @@ export default function Invite() {
                 {people.map((p) => <Chip key={p.id} label={p.name} on={to.includes(p.id)} onPress={() => setTo(to.includes(p.id) ? to.filter((x) => x !== p.id) : [...to, p.id])} />)}
               </View>
               {to.length > 0 && (
-                <Button label={`Text ${to.length} ${to.length === 1 ? 'person' : 'people'}`} onPress={guard(async () => {
+                <Button label={`Text ${to.length} ${to.length === 1 ? 'person' : 'people'}`} icon="chatbubble-outline" onPress={guard(async () => {
                   if (!(await SMS.isAvailableAsync())) return setNote('This device cannot send texts. Use the link instead.');
                   await SMS.sendSMSAsync(people.filter((p) => to.includes(p.id)).map((p) => p.phone!), text(await make({ code: true })));
                 })} />
@@ -73,10 +73,10 @@ export default function Invite() {
               <P mute size={13}>You see and can change the message before it is sent. With several people it may open as a group text, where they see each other's numbers.</P>
             </>
           )}
-          <Button label="Share a link" ghost onPress={guard(async () => void (await Share.share({ message: text(await make({ code: true })) })))} />
+          <Button label="Share a link" icon="share-outline" ghost onPress={guard(async () => void (await Share.share({ message: text(await make({ code: true })) })))} />
           <H size={17}>On a poster, or read aloud</H>
           <P mute size={14}>Makes a page with a QR code and a short code that lasts 30 days. Anyone who sees it can ask to join, so turning on “I confirm each person first” is a good idea.</P>
-          <Button label="Print a poster" ghost onPress={guard(async () => {
+          <Button label="Print a poster" icon="print-outline" ghost onPress={guard(async () => {
             const i = await make({ code: true, days: 30 });
             await printPoster(group.name, i.link, i.code!);
           })} />
