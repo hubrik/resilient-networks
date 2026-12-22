@@ -10,6 +10,10 @@ import type Ionicons from '@expo/vector-icons/Ionicons';
 export type IconName = keyof typeof Ionicons.glyphMap;
 export type Answer = { label: string; icon: IconName; to: string; urgent?: boolean };
 
+/** What a step mentions: a number to call, a page in the app, an official web page, or another screen here. The label says where it goes. */
+export type Go = { label: string } & ({ tel: string } | { href: string } | { url: string } | { to: string });
+export type Step = { text: string; go?: Go };
+
 export type Question = {
   kind: 'question';
   text: string;
@@ -22,7 +26,7 @@ export type Action = {
   kind: 'action';
   title: string;
   icon: IconName;
-  steps: string[];
+  steps: Step[];
   call911?: boolean;
   showPlan?: boolean;
   links?: Answer[];
@@ -31,7 +35,14 @@ export type Action = {
 export type Node = Question | Action;
 
 const q = (text: string, icon: IconName, answers: Answer[], showAlert = false): Question => ({ kind: 'question', text, icon, answers, showAlert });
-const a = (title: string, icon: IconName, steps: string[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, steps, ...extra });
+const a = (title: string, icon: IconName, steps: (string | [text: string, go: Go])[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, steps: steps.map((s) => (typeof s === 'string' ? { text: s } : { text: s[0], go: s[1] })), ...extra });
+
+const CALL: Go = { label: 'Call 911', tel: '911' };
+const ALERTS: Go = { label: 'Alerts', href: '/alerts' };
+const KIT: Go = { label: 'Kit list', href: '/step/kit?now=1' };
+const PLAN: Go = { label: 'Plan', href: '/step/plan?now=1' };
+const PEOPLE: Go = { label: 'People', href: '/people' };
+const PLACES: Go = { label: 'Places', href: '/places' };
 
 export const TREE: Record<string, Node> = {
   start: q('Is anyone hurt or in danger right now?', 'heart', [
@@ -64,7 +75,7 @@ export const TREE: Record<string, Node> = {
     'Cool it with cool running water for 20 minutes.',
     'Remove rings and anything tight near the burn.',
     'Cover loosely with clean plastic wrap.',
-    'Call 911 for large burns or burns to the face.',
+    ['Call 911 for large burns or burns to the face.', CALL],
   ]),
   what: q('What is happening?', 'help-buoy', [
     { label: 'Wildfire or smoke', icon: 'flame', to: 'fire' },
@@ -84,30 +95,30 @@ export const TREE: Record<string, Node> = {
     { label: "I don't know", icon: 'help', to: 'check' },
   ], true),
   order: a('Leave now', 'exit', [
-    'Take your grab-and-go kit, medication, pets and ID.',
+    ['Take your grab-and-go kit, medication, pets and ID.', KIT],
     'Close windows and doors. Leave the lights on.',
-    'Go by the route officials give.',
-    'Your people are told where you are going.',
-    'Register with Emergency Support Services when you arrive.',
+    ['Go by the route officials give.', ALERTS],
+    ['Your people are told where you are going.', PEOPLE],
+    ['Register with Emergency Support Services when you arrive.', { label: 'Register', url: 'https://ess.gov.bc.ca/' }],
   ], { showPlan: true }),
   ready: a('Get ready to leave', 'briefcase', [
-    'Put your kit, medication and pets in the car, facing out.',
+    ['Put your kit, medication and pets in the car, facing out.', KIT],
     'Fill the gas tank if it is safe.',
     'Close all windows and doors.',
-    'Check on the neighbours on your list.',
-    'Keep listening for an Order.',
+    ['Check on the neighbours on your list.', PEOPLE],
+    ['Keep listening for an Order.', ALERTS],
   ], { showPlan: true }),
   smoke: a('Protect yourself from smoke', 'cloud', [
     'Stay inside with windows and doors closed.',
     'Run an air cleaner, or a box fan with a furnace filter.',
     'Wear an N95 mask if you go out.',
-    'Report a new fire: 1-800-663-5555, or *5555 on a cell.',
+    ['Report a new fire: 1-800-663-5555, or *5555 on a cell.', { label: 'Call', tel: '18006635555' }],
   ]),
   check: a('Find out your status', 'search', [
-    'Check the latest alert saved on this phone.',
+    ['Check the latest alert saved on this phone.', ALERTS],
     'Tune your radio to local news.',
-    'Ask a neighbour who has signal.',
-    'If in doubt, get ready to leave now.',
+    ['Ask a neighbour who has signal.', PEOPLE],
+    ['If in doubt, get ready to leave now.', { label: 'Get ready', to: 'ready' }],
   ], { links: [{ label: "I've been ordered out", icon: 'exit', to: 'order' }] }),
   flood: q('Is water rising near you?', 'water', [
     { label: 'Yes', icon: 'alert', to: 'floodGo', urgent: true },
@@ -116,14 +127,14 @@ export const TREE: Record<string, Node> = {
   floodGo: a('Get to higher ground', 'trending-up', [
     'Leave now for higher ground.',
     'Never walk or drive through moving water.',
-    'Take your kit, medication and pets.',
-    'Your people are told where you are.',
+    ['Take your kit, medication and pets.', KIT],
+    ['Your people are told where you are.', PEOPLE],
   ], { showPlan: true }),
   floodReady: a('Get ready for a flood', 'water', [
     'Move valuables and chemicals upstairs.',
-    'Put your kit by the door.',
+    ['Put your kit by the door.', KIT],
     'Turn off power at the main breaker if the area is dry.',
-    'Watch for an Evacuation Order.',
+    ['Watch for an Evacuation Order.', ALERTS],
   ]),
   quake: q('Is the ground still shaking?', 'pulse', [
     { label: 'Yes', icon: 'alert', to: 'shaking', urgent: true },
@@ -142,14 +153,14 @@ export const TREE: Record<string, Node> = {
   quakeOut: a('Get out safely', 'exit', [
     'Leave the building carefully. Watch for falling debris.',
     'Do not use light switches or flames if you smell gas.',
-    'Go to your meeting place.',
+    ['Go to your meeting place.', PLACES],
     'Expect aftershocks. Stay away from slopes.',
   ], { showPlan: true }),
   quakeStay: a('Check and stay alert', 'eye', [
-    'Check everyone for injuries.',
+    ['Check everyone for injuries.', { label: 'First aid', to: 'aid' }],
     'Put on shoes. There may be broken glass.',
     'Expect aftershocks.',
-    'Text instead of calling to keep lines free.',
+    ['Text instead of calling to keep lines free.', PEOPLE],
   ]),
   power: q('Does anyone rely on powered medical equipment?', 'flash', [
     { label: 'Yes', icon: 'alert', to: 'powerMed', urgent: true },
@@ -157,28 +168,28 @@ export const TREE: Record<string, Node> = {
   ]),
   powerMed: a('Protect medical equipment', 'battery-charging', [
     'Switch to the backup battery.',
-    'Call your health provider, or 8-1-1, for advice.',
-    'If the battery will run out, go to a place with power.',
-    'Call 911 if someone is in danger.',
+    ['Call your health provider, or 8-1-1, for advice.', { label: 'Call 8-1-1', tel: '811' }],
+    ['If the battery will run out, go to a place with power.', PLACES],
+    ['Call 911 if someone is in danger.', CALL],
   ]),
   powerOk: a('Ride out the outage', 'flashlight', [
     'Use flashlights, not candles.',
     'Keep the fridge and freezer closed.',
     'Never run a generator or barbecue indoors.',
-    'Check on neighbours who live alone.',
+    ['Check on neighbours who live alone.', PEOPLE],
   ]),
   nonet: a('You can still do everything here', 'cloud-offline', [
-    'This app works with no internet. Your plan, guides and contacts are on this phone.',
+    ['This app works with no internet. Your plan, guides and contacts are on this phone.', PLAN],
     'Turn on a battery or crank radio for official news.',
     'Messages you send wait, and go out as soon as any connection returns.',
-    'Go to your meeting place if you planned to.',
-    'Check on the neighbours on your list.',
+    ['Go to your meeting place if you planned to.', PLACES],
+    ['Check on the neighbours on your list.', PEOPLE],
   ], { showPlan: true }),
   other: a('Stay safe and get information', 'information-circle', [
-    'If anyone is in danger, call 911.',
-    'Check the latest alert and your radio.',
-    'Follow your household plan.',
-    'Ask the assistant for help.',
+    ['If anyone is in danger, call 911.', CALL],
+    ['Check the latest alert and your radio.', ALERTS],
+    ['Follow your household plan.', PLAN],
+    ['Ask the assistant for help.', { label: 'Ask', href: '/ask' }],
   ]),
 };
 

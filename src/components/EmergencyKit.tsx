@@ -130,22 +130,34 @@ export function Panel({ title, children }: { title?: string; children: ReactNode
   );
 }
 
-/** A step to tick off. The whole row can be tapped. */
-export function Step({ label, checked, first, onToggle }: { label: string; checked: boolean; first?: boolean; onToggle: () => void }) {
+/** A step to tick off. `go` opens what the step mentions. It is its own button, so opening it never ticks the step. */
+export function Step({ label, checked, first, go, onToggle }: { label: string; checked: boolean; first?: boolean; go?: { label: string; web?: boolean; onPress: () => void }; onToggle: () => void }) {
   const t = useTheme();
   return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked }}
-      style={({ pressed }) => [styles.row, { minHeight: 60, borderTopWidth: first ? 0 : 1, borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}
-    >
-      <View style={[styles.tick, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
-        {checked && <Ionicons name="checkmark" size={20} color="#ffffff" />}
-      </View>
-      <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500', color: checked ? t.mute : t.ink }}>{label}</Text>
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderColor: t.line }}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="checkbox"
+        accessibilityLabel={label}
+        accessibilityState={{ checked }}
+        style={({ pressed }) => [styles.row, { flex: 1, minHeight: 64, opacity: pressed ? 0.6 : 1 }]}
+      >
+        <View style={[styles.tick, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
+          {checked && <Ionicons name="checkmark" size={20} color="#ffffff" />}
+        </View>
+        <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '500', color: checked ? t.mute : t.ink }}>{label}</Text>
+      </Pressable>
+      {go && (
+        <Pressable
+          onPress={go.onPress}
+          accessibilityRole={go.web ? 'link' : 'button'}
+          accessibilityLabel={`${go.label}. ${label}`}
+          style={({ pressed }) => [styles.go, { borderColor: t.lakeText, backgroundColor: t.card, opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15, fontWeight: '700', color: t.lakeText }}>{go.label}</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -204,5 +216,6 @@ const styles = StyleSheet.create({
   pick: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14 },
   panel: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  go: { minHeight: 44, justifyContent: 'center', borderWidth: 1.5, borderRadius: 22, paddingHorizontal: 14, marginRight: 14, marginVertical: 10 },
   tick: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });
