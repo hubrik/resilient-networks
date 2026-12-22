@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 8;
+const VERSION = 9;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -121,6 +121,13 @@ export async function migrate(db: Db) {
       body TEXT NOT NULL, expires_at INTEGER, at INTEGER NOT NULL, prio INTEGER NOT NULL DEFAULT 0, mine INTEGER NOT NULL DEFAULT 0,
       uploaded INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX relay_at ON relay (at);
+  `);
+  if (v < 9) await db.execAsync(`
+    -- A group's guided setup: one row per task ("team.ask"), so two organizers working offline merge task by task.
+    CREATE TABLE setup (group_id TEXT NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY (group_id, key));
+    -- Read every group again: the last version skipped setup and tasks sent by phones that updated first.
+    UPDATE groups SET cursor = 0;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }

@@ -1,0 +1,134 @@
+// Guided setup for a group: one list of steps for each kind of group. Progress
+// belongs to the group (see lib/core/setup.ts), and every member can read it,
+// so nothing here may ask for the names of people who need help.
+//
+// Step and task keys are saved and shared between phones. Do not rename them.
+import type { Facts } from '../lib/core/setup.ts';
+import type { Help } from './steps';
+
+/** Where a task gets done in the app. `:g` is the group. */
+export const GO = {
+  people: { label: 'See who is here', href: '/everyone?group=:g' },
+  invite: { label: 'Invite people', href: '/invite?group=:g' },
+  paper: { label: 'Add someone', href: '/paper?group=:g' },
+  todo: { label: 'Open To do', href: '/todo?group=:g' },
+  place: { label: 'Add a place', href: '/new-place?group=:g' },
+  meeting: { label: 'Open Meetings', href: '/news?group=:g' },
+  skills: { label: 'Add skills and tools', href: '/board?group=:g&tab=skill' },
+  pantry: { label: 'Open the pantry', href: '/board?group=:g&tab=pantry' },
+  lessons: { label: 'Write what you learned', href: '/lessons?group=:g' },
+  practice: { label: 'Practise', href: '/practice?group=:g' },
+} as const;
+
+export type SetupTask = Help & {
+  key: string; label: string; type: 'check' | 'text' | 'choices'; options?: string[];
+  go?: keyof typeof GO;
+  /** Ticks itself when this is true. `sees` says what the app saw. */
+  auto?: (f: Facts) => boolean; sees?: string;
+  /** Comes back a year after it was done. */
+  yearly?: boolean;
+  /** Only for groups that said this about themselves in "map.place". */
+  only?: 'Houses' | 'One building';
+  /** Uses the regional link and note from this personal step ("warnings.regional"). */
+  like?: string;
+};
+export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
+
+const ON_PAPER = 'Keep the names on paper, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
+
+const NEIGHBOURHOOD: SetupStep[] = [
+  {
+    id: 'team', title: 'Find two co-organizers', minutes: 15, summary: 'You do not have to do this alone',
+    why: 'A small team keeps things going when someone is busy or away, and each of you knows different neighbours.',
+    tasks: [
+      { key: 'ask', type: 'check', label: 'Ask two people to organize with you', go: 'invite' },
+      { key: 'organizers', type: 'check', label: 'Make them organizers in the app', go: 'people', auto: (f) => f.organizers >= 3, sees: 'This group has three organizers', info: 'Tap their name, then "Make an organizer too". They see these same steps and can carry on where you stop.' },
+      { key: 'split', type: 'check', label: 'Share out the first few jobs', go: 'todo' },
+    ],
+  },
+  {
+    id: 'map', title: 'Map the homes', minutes: 30, summary: 'Which homes, and who may need help',
+    why: 'Knowing who lives where, and who may need help leaving, is what responders wish every street had.',
+    tasks: [
+      { key: 'place', type: 'choices', label: 'What is it like here?', options: ['Houses', 'One building', 'Both'], info: 'This fits the steps to where you live. A building adds exits, shut-offs and shared rooms.' },
+      { key: 'area', type: 'text', label: 'Which homes or streets are included?' },
+      { key: 'homes', type: 'check', label: 'List every home', yearly: true, info: 'A sketch on paper is enough: each home, and how to reach the people in it.' },
+      { key: 'help', type: 'check', label: 'Ask who may need help', yearly: true, info: ON_PAPER },
+      { key: 'exits', type: 'check', label: 'Know every exit and stairway, and who cannot use stairs', only: 'One building', info: `Plan on the elevators being out. ${ON_PAPER}` },
+      { key: 'shutoffs', type: 'check', label: 'Know where water, power and gas shut off, and who may do it', only: 'One building', info: 'If anyone smells gas, everyone leaves first and calls from outside. Only a licensed gas contractor should turn gas back on.' },
+      { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', only: 'One building' },
+    ],
+  },
+  {
+    id: 'risks', title: 'Know the risks and alerts', minutes: 20, summary: 'What could happen here, and how you will hear',
+    why: 'A street that knows its main dangers, and gets the warning early, has more time to help each other.',
+    tasks: [
+      { key: 'dangers', type: 'choices', label: 'What could happen here?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage'] },
+      { key: 'program', type: 'check', label: 'Ask the local emergency program how alerts will arrive', info: 'Your municipality, regional district or First Nation has one. Ask what they will do for your street in the first three days, and what they will not.' },
+      { key: 'signup', type: 'check', label: 'Help everyone sign up for local alerts', yearly: true, like: 'warnings.regional' },
+      { key: 'fire', type: 'check', label: 'Ask about a wildfire assessment for the neighbourhood', like: 'firesmart.assessment', info: 'Many fire services and regional districts will walk the street with you and say what to clear first. Not at risk of wildfire? Choose "Not for us".' },
+    ],
+  },
+  {
+    id: 'meet', title: 'Host a first get-together', minutes: 60, summary: 'Food, a short talk, and everyone joins',
+    why: 'People prepare when their neighbours do. A relaxed gathering does more than any flyer.',
+    tasks: [
+      { key: 'date', type: 'check', label: 'Pick a date and a place', go: 'meeting', auto: (f) => f.meetings >= 1, sees: 'A meeting is planned' },
+      { key: 'invite', type: 'check', label: 'Invite every home on your list', info: 'Knock on doors. A note under the door is a good second try.' },
+      { key: 'join', type: 'check', label: 'Everyone joins, in the app or on paper', go: 'invite', info: 'Print the poster from Invite people, or let people scan the code on your phone. Add anyone without a smartphone yourself.' },
+      { key: 'held', type: 'check', label: 'Hold the get-together', auto: (f) => f.met >= 1, sees: 'Your meeting has taken place' },
+      { key: 'next', type: 'check', label: 'Set the date for the next one', go: 'meeting', auto: (f) => f.meetings >= 2, sees: 'A second meeting is planned' },
+    ],
+  },
+  {
+    id: 'tree', title: 'Decide who checks on whom', minutes: 20, summary: 'So nobody is forgotten',
+    why: 'In an emergency, two or three names each means everyone is looked for, even with no phone signal.',
+    tasks: [
+      { key: 'pairs', type: 'check', label: 'Everyone knows the two or three neighbours they check on', go: 'people', yearly: true, info: 'The app suggests who checks on whom at the bottom of that page.' },
+      { key: 'buddy', type: 'check', label: 'Everyone without a smartphone has a buddy and a paper plan card', go: 'paper', yearly: true },
+      { key: 'near', type: 'check', label: 'Choose a meeting spot nearby', go: 'place', auto: (f) => f.meetingPlaces >= 1, sees: 'A meeting place is saved', info: 'Somewhere everyone passes, like the mailboxes. Check on your own household first, then go there if it is safe.' },
+      { key: 'far', type: 'check', label: 'Choose one farther away, in case you cannot stay', go: 'place', auto: (f) => f.meetingPlaces >= 2, sees: 'Two meeting places are saved' },
+      { key: 'contacts', type: 'check', label: 'Every home has the contact list on paper', yearly: true },
+    ],
+  },
+  {
+    id: 'skills', title: 'Skills, tools and jobs', minutes: 30, summary: 'What you already have, and who does what',
+    why: 'Most of what a street needs in the first days is already on the street. Write it down before you need it.',
+    tasks: [
+      { key: 'list', type: 'check', label: 'List skills and tools together', go: 'skills', auto: (f) => f.skills >= 3, sees: 'Your list has three or more', info: 'First aid, generators, chainsaws, radios, trucks, spare rooms, languages.' },
+      { key: 'people', type: 'text', label: 'Who will organize checking on people?' },
+      { key: 'utilities', type: 'text', label: 'Who will look at water, power and gas?' },
+      { key: 'info', type: 'text', label: 'Who will gather and pass on information?' },
+      { key: 'cleanup', type: 'text', label: 'Who will lead fixing and cleaning up?', info: 'Volunteers are not first responders. Everyone follows official instructions, and nobody takes risks to do a job.' },
+    ],
+  },
+  {
+    id: 'pantry', title: 'Pool food and supplies', minutes: 45, summary: 'Shared, and rotated so nothing goes to waste',
+    why: 'A shared store means families who could not afford a full kit are still covered, and it costs everyone less.',
+    tasks: [
+      { key: 'where', type: 'text', label: 'Where will the shared supplies be kept?' },
+      { key: 'keys', type: 'text', label: 'Who can open it?' },
+      { key: 'water', type: 'check', label: 'Water for everyone for 3 days', yearly: true, info: 'Four litres for each person for each day.' },
+      { key: 'food', type: 'check', label: 'Food that needs no cooking, with special diets covered', yearly: true },
+      { key: 'dates', type: 'check', label: 'Write down what you have, with use-by dates', go: 'pantry', auto: (f) => f.dated >= 1, sees: 'Your pantry has dates', info: 'The app reminds you before things expire. Give them to the food bank and restock.' },
+    ],
+  },
+  {
+    id: 'practice', title: 'Practise and keep going', minutes: 45, summary: 'A short drill, then talk it through',
+    why: 'Practice turns a plan into a habit. Afterwards, fix what did not work and celebrate what did.',
+    tasks: [
+      { key: 'drill', type: 'check', label: 'Run a practice together', go: 'practice', auto: (f) => f.drills >= 1, sees: 'You practised in the last year', yearly: true },
+      { key: 'airplane', type: 'check', label: 'Try a check-in with half the phones in airplane mode', yearly: true, info: 'Their answers wait on their phones. Watch them arrive when airplane mode goes off.' },
+      { key: 'talk', type: 'check', label: 'Talk through your most likely danger', yearly: true },
+      { key: 'review', type: 'check', label: 'Write down what to improve', go: 'lessons', yearly: true },
+      { key: 'welcome', type: 'check', label: 'Welcome neighbours who moved in', yearly: true },
+    ],
+  },
+];
+
+/** Community groups keep the neighbourhood steps until they have their own. */
+export const SETUPS: Record<string, { title: string; steps: SetupStep[] } | undefined> = {
+  Neighbourhood: { title: 'Organize your neighbourhood', steps: NEIGHBOURHOOD },
+  Community: { title: 'Organize your community', steps: NEIGHBOURHOOD },
+};
+export const setupOf = (g: { kind: string; broadcast: number } | null) => (g && !g.broadcast ? SETUPS[g.kind] : undefined);

@@ -10,7 +10,7 @@ import { Notices } from '../components/Notices';
 import { Page } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, Chip, Field, H, P } from '../components/ui';
-import { ORGANIZE } from '../content/organize';
+import { setupOf, type SetupStep } from '../content/setup';
 import { getGroup, useQuery } from '../db';
 import { dayAt } from '../lib/core/plan.ts';
 
@@ -24,13 +24,13 @@ export default function News() {
       <LockGate>
         {!group.broadcast && <H size={17}>News</H>}
         <Notices group={id} organizer={organizer} />
-        {!group.broadcast && <Meetings id={id} organizer={organizer} />}
+        {!group.broadcast && <Meetings id={id} organizer={organizer} steps={setupOf(group)?.steps ?? []} />}
       </LockGate>
     </Page>
   );
 }
 
-function Meetings({ id, organizer }: { id: string; organizer: boolean }) {
+function Meetings({ id, organizer, steps }: { id: string; organizer: boolean; steps: SetupStep[] }) {
   const { engine, of, replies, people, reply, remove } = useBoard(id, organizer);
   const [now] = useState(Date.now);
   if (!engine) return null;
@@ -50,12 +50,12 @@ function Meetings({ id, organizer }: { id: string; organizer: boolean }) {
           {organizer && remove(i)}
         </Entry>
       ))}
-      {organizer && <Adder label="Plan a meeting" ghost>{(close) => <NewMeeting onAdd={(d) => { void engine.saveItem(id, 'meeting', d); close(); }} />}</Adder>}
+      {organizer && <Adder label="Plan a meeting" ghost>{(close) => <NewMeeting steps={steps} onAdd={(d) => { void engine.saveItem(id, 'meeting', d); close(); }} />}</Adder>}
     </>
   );
 }
 
-function NewMeeting({ onAdd }: { onAdd: (d: Record<string, unknown>) => void }) {
+function NewMeeting({ steps, onAdd }: { steps: SetupStep[]; onAdd: (d: Record<string, unknown>) => void }) {
   const [what, setWhat] = useState('');
   const [now] = useState(Date.now);
   const [day, setDay] = useState<number | null>(null);
@@ -65,12 +65,12 @@ function NewMeeting({ onAdd }: { onAdd: (d: Record<string, unknown>) => void }) 
   const [note, setNote] = useState('');
   return (
     <>
-      <P mute size={14}>Start from a step in the neighbourhood project, or write your own.</P>
+      {steps.length > 0 && <P mute size={14}>Start from one of your group's steps, or write your own.</P>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {ORGANIZE.map((s) => (
+        {steps.map((s) => (
           <Chip key={s.id} label={s.title} on={what === s.title} onPress={() => {
             setWhat(s.title);
-            setAgenda(s.tasks === 'kit' ? '' : s.tasks.map((x, n) => `${n + 1}. ${x.label}`).join('\n'));
+            setAgenda(s.tasks.filter((x) => !x.only).map((x, n) => `${n + 1}. ${x.label}`).join('\n'));
           }} />
         ))}
       </View>

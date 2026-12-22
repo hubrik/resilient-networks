@@ -41,6 +41,7 @@ export type ReminderInput = {
   others: { user: string; due: number; done: number; at: number; safeAt: number | null }[];
   kit: { id: string; what: string; expires: number }[];
   meetings: { id: string; what: string; when: number }[];
+  tasks: { id: string; what: string; due: number; group: string }[];
   seasonal: boolean;
 };
 const SEASONS: [number, number, string, string?][] = [
@@ -67,6 +68,7 @@ export function reminders(x: ReminderInput): Reminder[] {
   }
   for (const k of x.kit) add({ id: `kit-${k.id}`, at: k.expires - 14 * DAY, title: 'Kit check', body: `${k.what} expires in two weeks.`, url: '/keep?kind=kit' });
   for (const m of x.meetings) add({ id: `meet-${m.id}`, at: m.when - DAY, title: 'Tomorrow', body: m.what, url: '/people' });
+  for (const k of x.tasks) add({ id: `task-${k.id}`, at: k.due, title: 'You said you would', body: k.what, url: `/todo?group=${k.group}` });
   if (x.seasonal) {
     const y = new Date(x.now).getFullYear();
     for (const [month, day, body, url = '/'] of SEASONS) {

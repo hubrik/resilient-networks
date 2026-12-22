@@ -3,6 +3,7 @@
 import { TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
+import { GO, SETUPS } from '../src/content/setup.ts';
 import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
@@ -53,9 +54,27 @@ for (const p of BUNDLED) {
   }
 }
 
+// Group setup: keys are saved and shared between phones, so they must be unique and in the form the engine accepts.
+for (const [kind, setup] of Object.entries(SETUPS)) {
+  const seen = new Set<string>();
+  for (const s of setup!.steps) for (const t of s.tasks) {
+    const key = `${s.id}.${t.key}`;
+    if (seen.has(key)) errors.push(`setup ${kind}: "${key}" is used twice`);
+    seen.add(key);
+    if (!/^[a-z]{1,20}\.[a-z]{1,20}$/.test(key)) errors.push(`setup ${kind}: "${key}" must be lowercase letters`);
+    if (t.go && !GO[t.go]) errors.push(`setup ${kind}: "${key}" goes to unknown "${t.go}"`);
+    if (t.auto && !t.sees) errors.push(`setup ${kind}: "${key}" ticks itself without saying why`);
+    if (t.type === 'choices' && !t.options?.length) errors.push(`setup ${kind}: "${key}" has no options`);
+    // A borrowed note must exist somewhere, or a rename would silently drop its link.
+    const [ls, lk] = (t.like ?? '').split('.');
+    if (t.like && !BUNDLED.some((p) => applyRegion(STEPS, chain(p.id, packs)).some((x) => x.id === ls && x.tasks !== 'kit' && x.tasks.some((y) => y.key === lk)))) errors.push(`setup ${kind}: "${key}" borrows from unknown "${t.like}"`);
+  }
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
+console.log(`Group setup OK: ${Object.keys(SETUPS).join(', ')}.`);
 console.log(`Region packs OK: ${BUNDLED.map((p) => p.id).join(', ')}.`);
 console.log(`Emergency tree OK: ${Object.keys(TREE).length} screens, all reachable, max 4 answers.`);

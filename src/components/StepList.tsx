@@ -1,26 +1,28 @@
 // Numbered steps, each opening its own page, with a tick once it is done.
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { progress, type Answers, type Step } from '../content/steps';
 import { useTheme } from '../lib/theme';
 import { Card, P } from './ui';
 
 export function StepList({ steps, answers }: { steps: Step[]; answers: Record<string, Answers> }) {
+  return steps.map((s, i) => <StepRow key={s.id} n={i + 1} href={`/step/${s.id}`} step={s} p={progress(s, answers)} />);
+}
+
+export function StepRow({ n, href, step, p }: { n: number; href: Href; step: Pick<Step, 'title' | 'summary' | 'minutes'>; p: { done: number; total: number; complete: boolean; stale?: boolean } }) {
   const t = useTheme();
-  return steps.map((s, i) => {
-    const pr = progress(s, answers);
-    return (
-      <Pressable key={s.id} onPress={() => router.push(`/step/${s.id}`)} accessibilityRole="button">
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pr.complete ? t.safe : t.card, borderWidth: 2, borderColor: pr.complete ? t.safe : pr.done ? t.fire : t.line }}>
-            <Text style={{ fontWeight: '700', color: pr.complete ? '#fff' : t.ink }}>{pr.complete ? '✓' : i + 1}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '700', color: t.ink }}>{s.title}</Text>
-            <P mute size={14}>{pr.complete ? 'Done' : pr.done ? `${pr.done} of ${pr.total} done` : `${s.summary}. ${s.minutes} min`}</P>
-          </View>
-        </Card>
-      </Pressable>
-    );
-  });
+  const detail = p.complete ? 'Done' : p.stale ? 'Time to check this again' : p.done ? `${p.done} of ${p.total} done` : `${step.summary}. ${step.minutes} min`;
+  return (
+    <Pressable onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={`Step ${n}. ${step.title}. ${detail}`}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: p.complete ? t.safe : t.card, borderWidth: 2, borderColor: p.complete ? t.safe : p.done ? t.fire : t.line }}>
+          <Text style={{ fontWeight: '700', color: p.complete ? '#fff' : t.ink }}>{p.complete ? '✓' : n}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '700', color: t.ink }}>{step.title}</Text>
+          <P mute size={14}>{detail}</P>
+        </View>
+      </Card>
+    </Pressable>
+  );
 }
