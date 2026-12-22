@@ -45,9 +45,9 @@ ${row('Medications', c.meds)}${row('Allergies', c.allergies)}${row('Health card'
 <small>Cut along the line and keep it in your wallet.</small>`));
 };
 
-export const printRecovery = (words: string, email: string) => print(page(`<h1>Recovery kit</h1>
+export const printRecovery = (words: string, email: string) => print(page(`<h1>Backup words</h1>
 <p>Keep this somewhere safe and dry, not on your phone. Anyone who has these words and can open your email can read your groups.</p>
 <h2>Your 12 words</h2><ol class="w">${words.split(' ').map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
 <h2>The same words as a code</h2>${qr(words, 45)}
-<h2>To recover on a new phone</h2><p>Open the app, then the gear on Home, then Account, backup and new phone, then “I have a recovery kit”. ${email ? `Use the email ${esc(email)}.` : ''}</p>
+<h2>To get back in on a new phone</h2><p>Open the app, then the gear on Home, then Backup and new phone, then “I have my 12 backup words”. ${email ? `Use the email ${esc(email)}.` : ''}</p>
 <small>This brings back your groups. Notes and photos kept only on the lost phone cannot be brought back.</small>`));

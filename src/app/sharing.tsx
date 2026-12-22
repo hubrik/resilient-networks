@@ -56,11 +56,11 @@ function Body() {
       ))}
       <H size={17}>Everywhere</H>
       <Toggle label="Automatic check-in" hint="When you open Emergency, the groups and people above see that you did, and when." value={auto} onChange={(v) => setSetting(db, 'autoCheckin', v)} />
-      <Toggle label="Carry sealed check-ins for others" hint="With no signal, this phone holds other people's sealed check-ins and sends them on when it can. It cannot read them. Uses a little storage." value={carry} onChange={(v) => setSetting(db, 'carryForOthers', v)} />
+      <Toggle label="Carry check-ins for others" hint="With no signal, this phone holds other people's check-ins and sends them on when it can. You cannot read them. Uses a little storage." value={carry} onChange={(v) => setSetting(db, 'carryForOthers', v)} />
       {bluetoothPossible() && (
         <Toggle
           label="Pass check-ins by Bluetooth"
-          hint="With no signal, or while Emergency is open, this phone swaps sealed check-ins with nearby phones that have this on. Only while the app is open. Uses some battery."
+          hint="With no signal, or while Emergency is open, this phone swaps check-ins with nearby phones that have this on. Only the person's own groups can read them. Works while the app is open, and uses some battery."
           value={bt}
           onChange={async (v) => {
             setBtNote('');
@@ -74,7 +74,7 @@ function Body() {
       {!!btNote && <P mute size={14}>{btNote}</P>}
       <H size={17}>Never shared</H>
       <P>Your contacts and their numbers, your private notes, your emergency card, your documents and inventory, and your damage record. Your location goes only to groups where you turn it on, and only while Emergency or a timed check-in is open.</P>
-      <P mute size={14}>Check-ins already sent stay with the people who received them, and are deleted from the server after 30 days. A location is taken back when you close Emergency, and is deleted everywhere after three days.{last ? ` Last update: ${when(last)}.` : ''}</P>
+      <P mute size={14}>Check-ins already sent stay with the people who received them, and are deleted from our computers after 30 days. A location is taken back when you close Emergency, and is deleted everywhere after three days.{last ? ` Last update: ${when(last)}.` : ''}</P>
       <Button label="How privacy works here" ghost onPress={() => router.push('/privacy')} />
     </>
   );

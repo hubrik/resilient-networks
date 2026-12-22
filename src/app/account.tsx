@@ -1,8 +1,9 @@
-// The optional account, the recovery kit, moving phones, export and delete.
+// The optional account, the backup words, moving phones, export and delete.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
 import { close, Confirm, Page } from '../components/Page';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
@@ -14,9 +15,26 @@ import { printRecovery } from '../lib/print';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
+const PARTS = { kit: 'Backup words and email', data: 'Your data' } as const;
+
+/** `part` opens one page; without it, this lists them. */
 export default function Account() {
-  const { recover } = useLocalSearchParams<{ recover?: string }>();
-  return recover ? <Recover /> : <Page title="Account and backup"><LockGate><Body /></LockGate></Page>;
+  const { recover, part } = useLocalSearchParams<{ recover?: string; part?: string }>();
+  if (recover) return <Recover />;
+  if (part === 'kit' || part === 'data') return <Page title={PARTS[part]}><LockGate>{part === 'kit' ? <Kit /> : <Data />}</LockGate></Page>;
+  return (
+    <Page title="Backup and new phone">
+      <P>You do not need an account. These help if you lose this phone or change it.</P>
+      <Links
+        rows={[
+          { href: '/account?part=kit', title: PARTS.kit, detail: 'A way back into your groups', icon: 'key-outline' },
+          { href: '/move', title: 'Move to a new phone', detail: 'Screen to camera, no internet needed', icon: 'phone-portrait-outline' },
+          { href: '/account?recover=1', title: 'I have my 12 backup words', detail: 'Bring back my groups on this phone', icon: 'refresh-outline' },
+          { href: '/account?part=data', title: PARTS.data, detail: 'Save a copy, or delete everything', icon: 'folder-outline' },
+        ]}
+      />
+    </Page>
+  );
 }
 
 /** Runs something that can fail and shows why. */
@@ -31,7 +49,7 @@ function useTry() {
       await fn();
     } catch (e) {
       const m = (e as Error).message;
-      setNote(/fetch|network request/i.test(m) ? 'Could not reach the server. Try again when you have a connection.' : m);
+      setNote(/fetch|network request/i.test(m) ? 'Could not connect. Try again when you have internet.' : m);
     } finally {
       setBusy(false);
     }
@@ -41,12 +59,11 @@ function useTry() {
 const emailProps = { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email' } as const;
 const codeProps = { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode', maxLength: 10 } as const;
 
-function Body() {
+function Kit() {
   const db = useSQLiteContext();
   const t = useTheme();
   const engine = useEngine();
   const online = useOnline();
-  const { restart } = useStorage();
   const account = useQuery((d) => getSetting(d, 'account', ''), '');
   const { note, setNote, run } = useTry();
   const [email, setEmail] = useState('');
@@ -56,7 +73,8 @@ function Body() {
 
   return (
     <>
-      <P>You do not need an account. Add an email if you want a way back into your groups after losing this phone.</P>
+      <P>If you lose this phone, an email and 12 backup words together get you back into your groups.</P>
+      {syncConfigured() && engine && <H size={17}>1. Your email</H>}
       {syncConfigured() && engine && (account ? (
         <Card><P>Your email: {account}</P></Card>
       ) : (
@@ -72,7 +90,7 @@ function Body() {
               <Field label="Code from the email" value={code} onChangeText={setCode} {...codeProps} />
               <Button label="Confirm" onPress={run(async () => {
                 await confirmEmail(db, email.trim(), code);
-                setNote('Email added. Now save your recovery kit below: you need both to get back in.');
+                setNote('Email added. Now save your backup words below: you need both to get back in.');
               })} />
               <Button label="Use a different email" ghost onPress={() => setSent(false)} />
             </>
@@ -83,8 +101,8 @@ function Body() {
 
       {engine && (
         <>
-          <H size={17}>Recovery kit</H>
-          <P>Twelve words that unlock your groups on a new phone. Print them or write them down. We cannot recover them for you, because we never see them.</P>
+          <H size={17}>2. Your backup words</H>
+          <P>Print them or write them down, and keep them somewhere safe. We never see them, so we cannot give them back to you.</P>
           {words ? (
             <Card>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -94,27 +112,33 @@ function Body() {
               <Button label="Hide" ghost onPress={() => setWords('')} />
             </Card>
           ) : (
-            <Button label="Show my recovery kit" onPress={run(async () => {
-              if (await confirmOwner('Show your recovery kit')) setWords(recoveryWords(engine.me));
+            <Button label="Show my backup words" onPress={run(async () => {
+              if (await confirmOwner('Show your backup words')) setWords(recoveryWords(engine.me));
             })} />
           )}
-          {!account && <P mute size={14}>The kit works together with an email, so add one above as well.</P>}
+          {!account && <P mute size={14}>The words only work together with an email, so add one above as well.</P>}
         </>
       )}
 
-      <H size={17}>New phone</H>
-      <P>Have both phones? Move everything directly, screen to camera. No internet or account needed.</P>
-      <Button label="Move to a new phone" onPress={() => router.push('/move')} />
-      <Button label="I have a recovery kit" ghost onPress={() => router.push('/account?recover=1')} />
+      {!!note && <Card><P>{note}</P></Card>}
+    </>
+  );
+}
 
-      <H size={17}>Your data</H>
-      <Button label="Export my data" ghost onPress={run(async () => {
-        if (await confirmOwner('Export your data')) await shareExport(db);
+function Data() {
+  const db = useSQLiteContext();
+  const online = useOnline();
+  const { restart } = useStorage();
+  const { note, run } = useTry();
+  return (
+    <>
+      <Button label="Save a copy of my data" ghost onPress={run(async () => {
+        if (await confirmOwner('Save a copy of your data')) await shareExport(db);
       })} />
-      <P mute size={14}>A readable file with everything except your keys. It is not encrypted, so choose carefully where you save it. Damage photos are not included; save those from Recover.</P>
+      <P mute size={14}>Anyone who opens this file can read it, so choose carefully where you save it. Damage photos are not included. Save those from the damage record in Toolkit, After an emergency.</P>
       <Confirm
         label="Delete everything"
-        sure={'This erases your plan, people, records and groups from this phone, and your account from the server. It cannot be undone.' + (online ? '' : ' You are offline: this phone is erased now, and the server when you next open the app with a connection.')}
+        sure={'This erases your plan, people, records and groups from this phone, and your account. It cannot be undone.' + (online ? '' : ' You are offline: this phone is erased now, and your account when you next open the app with a connection.')}
         onConfirm={run(async () => {
           if (!(await confirmOwner('Delete everything'))) return;
           await deleteEverything(db);
@@ -137,7 +161,7 @@ function Recover() {
   const [code, setCode] = useState('');
   const [words, setWords] = useState('');
   return (
-    <Page title="Use a recovery kit" onClose={close}>
+    <Page title="Use my backup words" onClose={close}>
       <P>This brings back your groups and connections. If this phone is already in groups, they are replaced. Notes and photos that were only on the lost phone cannot be brought back.</P>
       <Field label="Your email" value={email} onChangeText={setEmail} {...emailProps} />
       {!sent ? (

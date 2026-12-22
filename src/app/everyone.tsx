@@ -120,8 +120,8 @@ function Body({ id }: { id: string }) {
       <Button label="Add someone without a smartphone" ghost onPress={() => router.push(`/paper?group=${id}`)} />
       {!group.broadcast && (
         <>
-          {tree.down.length > 0 && <P>In the check-in tree you check on {tree.down.map(nameOf).join(' and ')}.{tree.up ? ` ${nameOf(tree.up)} checks on you.` : ''}</P>}
-          {!tree.down.length && tree.up && <P>In the check-in tree, {nameOf(tree.up)} checks on you.</P>}
+          {tree.down.length > 0 && <P>In an emergency, you check on {tree.down.map(nameOf).join(' and ')}.{tree.up ? ` ${nameOf(tree.up)} checks on you.` : ''}</P>}
+          {!tree.down.length && tree.up && <P>In an emergency, {nameOf(tree.up)} checks on you.</P>}
           <ReadyScore id={id} />
         </>
       )}

@@ -57,7 +57,7 @@ export default function Ask() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {['Heavy smoke', 'What goes in my kit?', 'I smell gas', 'Insurance claim'].map((s) => <Chip key={s} label={s} on={false} onPress={() => send(s)} />)}
       </View>
-      {cloudConfigured && <Toggle label="Online assistant" hint="Uses AI to answer from the same guides. Your question leaves this phone, unlike everything else: our server and Anthropic, the AI company, can read it. Leave out names and addresses. Our server does not save it. AI can be wrong." value={cloud} onChange={(v) => void setSetting(db, 'cloudAsk', v)} />}
+      {cloudConfigured && <Toggle label="Online assistant" hint="Uses AI to answer from the same guides. Your question leaves this phone, unlike everything else: we and Anthropic, the AI company, can read it. Leave out names and addresses. We do not save it. AI can be wrong." value={cloud} onChange={(v) => void setSetting(db, 'cloudAsk', v)} />}
       <P mute size={13}>If anyone is in danger, call 911.</P>
     </Page>
   );

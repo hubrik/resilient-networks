@@ -41,10 +41,10 @@ export const ORGANIZE: Step[] = [
   },
   {
     id: 'org-tree',
-    title: 'Build a check-in tree',
+    title: 'Decide who checks on whom',
     minutes: 20,
     summary: 'Everyone checks on 2 or 3 others',
-    why: 'In an emergency, a simple tree means nobody is forgotten, even with no phone signal.',
+    why: 'In an emergency, a simple list means nobody is forgotten, even with no phone signal.',
     tasks: [
       { key: 'pairs', type: 'check', label: 'Each person has 2 or 3 neighbours they check on' },
       { key: 'muster', type: 'text', label: 'Neighbourhood meeting point' },
