@@ -1,5 +1,5 @@
 // What you share with one group, and the things about it that rarely change.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -7,11 +7,11 @@ import { LeaveGroup } from '../components/LeaveGroup';
 import { Links } from '../components/List';
 import { LocationShare } from '../components/LocationShare';
 import { LockGate } from '../components/LockGate';
-import { Page, Toggle } from '../components/Page';
+import { Confirm, Page, Toggle } from '../components/Page';
 import { ReadyToggle } from '../components/Readiness';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
-import { getGroup, getPeople, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
+import { NO_LIVE, getGroup, getLive, getPeople, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
@@ -83,7 +83,36 @@ function Body({ id }: { id: string }) {
       {on && group.role === 'organizer' && engine && !group.broadcast && group.kind !== 'Organization' && (
         <Toggle label="Replies to news" hint="Members can write short replies under a post. Everyone sees them." value={work.rows[REPLIES_KEY]?.v !== false} onChange={(v) => engine.setSetup(id, REPLIES_KEY, { v })} />
       )}
+      {on && engine && group.role === 'organizer' && <HandOver id={id} />}
       <LeaveGroup group={group} />
+    </>
+  );
+}
+
+/** Handing over: someone else has to be an organizer first, so a group is never left without one. */
+function HandOver({ id }: { id: string }) {
+  const engine = useEngine()!;
+  const live = useQuery((d) => getLive(d, id), NO_LIVE, id);
+  const asked = useQuery((d) => getStepDown(d, id), null, id);
+  const others = live.members.filter((m) => !m.me && m.status === 'active' && m.role === 'organizer');
+  return (
+    <>
+      <H size={17}>Organizers</H>
+      <P>{others.length ? `You and ${others.map((m) => m.name || 'someone else').join(', ')}.` : 'Only you. A second organizer keeps the group going if you are away or lose your phone.'}</P>
+      <Button label={others.length ? 'Add an organizer' : 'Choose a second organizer'} ghost onPress={() => router.push(`/everyone?group=${id}`)} />
+      {asked && !asked.error ? (
+        <Card>
+          <P>You will stop being an organizer when this phone next connects. What you wrote stays.</P>
+          <Button label="Stay an organizer" ghost onPress={() => engine.stayOrganizer(id)} />
+        </Card>
+      ) : others.length > 0 && (
+        <Confirm
+          label="Step down as organizer"
+          sure="You stay in the group as a member, and everything you made stays. Invitations you sent stop working. To be an organizer again, another organizer has to choose you."
+          onConfirm={() => engine.stepDown(id)}
+        />
+      )}
+      {!!asked?.error && <P>{asked.error === 'last organizer' ? 'You are the only organizer, so you still are one. Choose someone else first.' : 'That could not be done yet, so you are still an organizer. Try again later.'}</P>}
     </>
   );
 }

@@ -185,6 +185,10 @@ export const reachable = async (db: SQLiteDatabase) =>
      AND (g.kind != 'Connection' OR g.state != 'active' OR (SELECT count(*) FROM members m WHERE m.group_id = g.id) > 1)`,
   ))!.n;
 
+/** Where stepping down has got to: waiting for a connection, or refused. */
+export const getStepDown = (db: SQLiteDatabase, groupId: string) =>
+  db.getFirstAsync<{ error: string | null }>("SELECT error FROM ops WHERE group_id = ? AND kind = 'stepdown' ORDER BY id DESC LIMIT 1", groupId);
+
 /** What this phone wrote for a group and has not sent yet, by id. */
 export async function getUnsent(db: SQLiteDatabase, groupId: string): Promise<string[]> {
   return (await db.getAllAsync<{ id: string }>(

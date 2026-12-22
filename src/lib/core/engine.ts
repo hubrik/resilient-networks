@@ -32,7 +32,7 @@ export type RelayOffer = { v: 1; salt: string; have: string[] };
 const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   skill: 'owner', need: 'owner', offer: 'owner', reply: 'owner', buddy: 'owner', pantry: 'anyone', meeting: 'organizer', match: 'organizer',
   // How someone answers a meeting when it is not a plain yes, who came, and what was decided.
-  rsvp: 'owner', came: 'organizer', minute: 'organizer',
+  vote: 'owner', rsvp: 'owner', came: 'organizer', minute: 'organizer',
   notice: 'organizer', suggest: 'owner', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
   // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
   place: 'organizer',
@@ -41,6 +41,8 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   // What an organizer did. Written once by their phone, and never changed or removed.
   log: 'organizer',
 };
+/** For a query. The names are fixed, above. */
+const ORGANIZER_KINDS = Object.keys(ITEM_RULES).filter((k) => ITEM_RULES[k] === 'organizer').map((k) => `'${k}'`).join(', ');
 const SETUP_KEY = /^[a-z]{1,20}\.[a-z]{1,20}$/;
 export type MyLocation = { lat: number | null; lon: number | null; at: number };
 export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number };
@@ -313,6 +315,16 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   const removeMember = (groupId: string, user: string, ban: boolean) => addOp('remove', groupId, { user, ban });
   const approve = (groupId: string, user: string) => addOp('approve', groupId, { user });
+  /** Hands over without leaving. The server refuses it for the only organizer. */
+  async function stepDown(groupId: string) {
+    await db.runAsync("DELETE FROM ops WHERE group_id = ? AND kind = 'stepdown'", groupId);
+    await addOp('stepdown', groupId);
+  }
+  /** Changes their mind before it has gone through. */
+  async function stayOrganizer(groupId: string) {
+    await db.runAsync("DELETE FROM ops WHERE group_id = ? AND kind = 'stepdown'", groupId);
+    changed();
+  }
   const makeOrganizer = (groupId: string, user: string) => addOp('organizer', groupId, { user });
 
   async function disconnect(user: string) {
@@ -566,6 +578,16 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await call('make_organizer', { gid: remote, uid: body.user });
         return note(g.id, `Made ${m.name} an organizer`);
       }
+      case 'stepdown': {
+        // Phones refuse what a former organizer writes from now on, so everything written until now has to go first.
+        await publish(uid);
+        const waiting = (table: string, key: string) => db.getFirstAsync(
+          `SELECT 1 FROM ${table} i LEFT JOIN published p ON p.group_id = i.group_id AND p.key = ${key} WHERE i.group_id = ? AND i.by = '' AND (p.at IS NULL OR p.at < i.at OR p.epoch < ?)`, g.id, g.epoch,
+        );
+        if ((await waiting('items', "'item|' || i.id")) || (await waiting('setup', "'setup|' || i.key"))) throw new Later('not everything is sent yet');
+        await call('step_down', { gid: remote });
+        return;
+      }
       case 'rekey':
         await rotate(g, uid);
         return note(g.id, 'Changed the group’s name or purpose');
@@ -635,6 +657,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const s = server();
     const groups = check(await s.from('groups').select('id, name, kind, epoch, sealed_meta, needs_rekey, broadcast')) as RemoteGroup[];
     const members = check(await s.from('group_members').select('group_id, user_id, role, status, hello, invited_by').limit(5000)) as RemoteMember[];
+    // A server without step_down has no such column. Any other trouble is worth trying again.
+    const until = await s.from('group_members').select('group_id, user_id, organizer_until').not('organizer_until', 'is', null);
+    const formerly = new Map((until.status === 400 ? [] : check(until as Res<{ group_id: string; user_id: string; organizer_until: number }[]>)).map((m) => [`${m.group_id}|${m.user_id}`, m.organizer_until]));
     const users = [...new Set(members.map((m) => m.user_id))].filter((u) => u !== uid);
     for (let i = 0; i < users.length; i += 100) {
       const ps = check(await s.from('profiles').select('id, sign_pub, box_pub').in('id', users.slice(i, i + 100))) as { id: string; sign_pub: string | null; box_pub: string | null }[];
@@ -666,6 +691,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         );
         g = (await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id))!;
       }
+      const handedOver = g.role === 'organizer' && my.role === 'member';
       await db.runAsync("UPDATE groups SET state = 'active', role = ?, epoch = ?, broadcast = ? WHERE id = ?", my.role, r.epoch, r.broadcast ? 1 : 0, g.id);
       g = { ...g, epoch: r.epoch, role: my.role, state: 'active' };
 
@@ -676,13 +702,21 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await db.runAsync('DELETE FROM members WHERE group_id = ? AND user_id = ?', g.id, old.user_id);
         for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
       }
+      if (handedOver) await putAway(g, uid, theirs);
+      const left: string[] = [];
       for (const m of theirs) {
+        if (m.role === 'member' && m.user_id !== uid) {
+          const was = await db.getFirstAsync<{ name: string }>("SELECT name FROM members WHERE group_id = ? AND user_id = ? AND role = 'organizer'", g.id, m.user_id);
+          if (was) left.push(was.name || 'Someone');
+        }
         await db.runAsync(
-          `INSERT INTO members (group_id, user_id, role, status) VALUES (?, ?, ?, ?)
-           ON CONFLICT (group_id, user_id) DO UPDATE SET role = excluded.role, status = excluded.status`, g.id, m.user_id, m.role, m.status,
+          `INSERT INTO members (group_id, user_id, role, status, organizer_until) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, user_id) DO UPDATE SET role = excluded.role, status = excluded.status, organizer_until = excluded.organizer_until`,
+          g.id, m.user_id, m.role, m.status, formerly.get(`${r.id}|${m.user_id}`) ?? 0,
         );
         if (m.hello && m.invited_by === uid) await readHello(g, m);
       }
+      if (left.length && (await isFirst(g, uid))) for (const name of left) await note(g.id, `${name} stepped down as an organizer`);
       if (g.kind === CONNECTION) {
         if (theirs.length > 1) for (const m of theirs) {
           if (m.user_id === uid) continue;
@@ -772,18 +806,19 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         if (!key || !sign) continue;
         const p = openMessage<Payload>(key, sign, { group: g.remote_id!, epoch: e.epoch, sender: e.sender, id: e.id }, e.body);
         // One malformed message must not stop the rest from arriving.
-        if (p) await apply(g, e.sender, uid, p).catch(() => {});
+        if (p) await apply(g, e.sender, uid, p, e.seq).catch(() => {});
       }
       if (from > start) await db.runAsync('UPDATE groups SET cursor = ? WHERE id = ?', from, g.id);
       if (rows.length < 500) return;
     }
   }
 
-  async function apply(g: LocalGroup, sender: string, uid: string, p: Payload) {
+  /** `seq` is its place in the group's messages, when it came from the server. */
+  async function apply(g: LocalGroup, sender: string, uid: string, p: Payload, seq = Infinity) {
     // A wrong clock must not make one person's edits win forever.
     const at = Math.min(Number(p.at) || 0, now() + 5 * 60_000);
     const by = sender === uid ? '' : sender;
-    const organizer = !!(await db.getFirstAsync("SELECT user_id FROM members WHERE group_id = ? AND user_id = ? AND role = 'organizer'", g.id, sender));
+    const organizer = !!(await db.getFirstAsync("SELECT user_id FROM members WHERE group_id = ? AND user_id = ? AND (role = 'organizer' OR organizer_until >= ?)", g.id, sender, Math.min(seq, Number.MAX_SAFE_INTEGER)));
     // Newest wins; the same moment is settled by account id, so every phone agrees.
     const newer = (row: { at: number; by: string } | null) => !row || at > row.at || (at === row.at && sender > (row.by || uid));
     switch (p.t) {
@@ -958,14 +993,30 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery';
+  const ORGANIZERS = "SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'";
+  /** The one organizer whose phone looks after what belongs to nobody. */
+  const isFirst = async (g: LocalGroup, uid: string) =>
+    (await db.getFirstAsync<{ user_id: string }>(`${ORGANIZERS} ORDER BY user_id LIMIT 1`, g.id))?.user_id === uid;
   /**
-   * Setup belongs to the group, so it must outlast the organizer who did it. Each phone sends only its own changes,
-   * and someone who joins after an organizer left could not read theirs. One organizer's phone takes those over.
+   * Setup, meetings, places, tasks and news belong to the group, so they must outlast the organizer who made them.
+   * Each phone sends only its own changes, and someone who joins after an organizer left or stepped down could not
+   * read theirs. One organizer's phone takes those over. The record of what organizers did is never taken over.
    */
-  async function adoptSetup(g: LocalGroup, uid: string) {
-    const first = await db.getFirstAsync<{ user_id: string }>("SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active' ORDER BY user_id LIMIT 1", g.id);
-    if (first?.user_id !== uid) return;
-    await db.runAsync("UPDATE setup SET by = '' WHERE group_id = ? AND by != '' AND by NOT IN (SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active')", g.id, g.id);
+  async function adopt(g: LocalGroup, uid: string) {
+    if (!(await isFirst(g, uid))) return;
+    await db.runAsync(`UPDATE setup SET by = '' WHERE group_id = ? AND by != '' AND by NOT IN (${ORGANIZERS})`, g.id, g.id);
+    // Also what they took down, or it would come back for people who join later.
+    await db.runAsync(
+      `UPDATE items SET by = '' WHERE group_id = ? AND by != '' AND kind != 'log' AND by NOT IN (${ORGANIZERS}) AND (kind IN (${ORGANIZER_KINDS}) OR (removed = 1 AND by != owner AND kind != 'pantry'))`, g.id, g.id,
+    );
+  }
+  /** After handing over in a group where only organizers see members: forgets what only organizers may see. */
+  async function putAway(g: LocalGroup, uid: string, theirs: RemoteMember[]) {
+    await db.runAsync('DELETE FROM invites WHERE group_id = ?', g.id);
+    if (!g.broadcast) return;
+    const keep = theirs.filter((m) => m.role === 'organizer' || m.user_id === uid).map((m) => m.user_id);
+    for (const i of await db.getAllAsync<{ id: string; owner: string }>(`SELECT id, owner FROM items WHERE group_id = ? AND owner != '' AND kind NOT IN (${ORGANIZER_KINDS})`, g.id))
+      if (!keep.includes(i.owner)) await db.runAsync('DELETE FROM items WHERE id = ?', i.id);
   }
   /** Sends whatever this phone wrote that a group does not have yet, or has only under an old key. */
   async function publish(uid: string) {
@@ -993,11 +1044,14 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (g.household) for (const a of await db.getAllAsync<{ step: string; key: string; value: string; at: number }>("SELECT * FROM answers WHERE by = ''"))
         if (shared(a.step)) out.push([`answer|${a.step}|${a.key}`, { t: 'answer', step: a.step, key: a.key, value: a.value, at: a.at }]);
 
-      for (const i of await db.getAllAsync<{ id: string; kind: string; data: string; removed: number; at: number }>("SELECT * FROM items WHERE group_id = ? AND by = ''", g.id))
+      if (g.role === 'organizer') await adopt(g, uid);
+      const adopted = new Set<string>();
+      for (const i of await db.getAllAsync<{ id: string; kind: string; data: string; removed: number; at: number; owner: string }>("SELECT * FROM items WHERE group_id = ? AND by = ''", g.id)) {
+        if (i.owner) adopted.add(i.id);
         out.push([`item|${i.id}`, { t: 'item', id: i.id, kind: i.kind, data: i.data, removed: !!i.removed, at: i.at }]);
+      }
 
       if (g.role === 'organizer') {
-        await adoptSetup(g, uid);
         for (const s of await db.getAllAsync<{ key: string; data: string; at: number }>("SELECT * FROM setup WHERE group_id = ? AND by = ''", g.id))
           out.push([`setup|${s.key}`, { t: 'setup', key: s.key, data: s.data, at: s.at }]);
       }
@@ -1027,7 +1081,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
           else await db.runAsync('DELETE FROM published WHERE group_id = ? AND key = ?', g.id, `${key}-off`);
         }
         if ((p.t === 'rollcall' && !p.ended && !d) || (p.t === 'timer' && !p.done)
-          || (p.t === 'item' && !p.removed && !d && (p.kind === 'notice' || p.kind === 'drill'))) notify([id]);
+          || (p.t === 'item' && !p.removed && !d && !adopted.has(p.id) && (p.kind === 'notice' || p.kind === 'drill'))) notify([id]);
       }
       // Stopped sharing the plan: take this phone's answers back.
       if (!g.household) for (const key of done.keys()) if (key.startsWith('answer|')) {
@@ -1222,7 +1276,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };

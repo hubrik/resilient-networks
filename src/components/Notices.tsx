@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { getItems, getSetting, getShared, getUnsent, setSetting, useQuery } from '../db';
-import { answersTo, postOf, seenKey, sortPosts, typeLabel, type Answer, type Post } from '../lib/core/news.ts';
+import { answersTo, postOf, seenKey, sortPosts, typeLabel, type Answer, type Post, type Vote } from '../lib/core/news.ts';
 import { meetingOf } from '../lib/core/meetings.ts';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -32,6 +32,7 @@ export function usePosts(group: string) {
   return {
     ...sortPosts(notices as never, now), now, seen, unsent, items,
     replies: items.filter((i) => i.kind === 'reply') as Answer[],
+    votes: items.filter((i) => i.kind === 'vote') as unknown as Vote[],
     suggestions: items.filter((i) => i.kind === 'suggest' && !used.has(i.id)),
   };
 }
@@ -82,6 +83,7 @@ export function PostCard({ p, group, unsent, note }: { p: Post; group: string; u
       <PostLine p={p} unsent={unsent} />
       {!!p.title && <Text style={{ fontWeight: '800', fontSize: 17, color: t.ink }}>{p.title}</Text>}
       {!!p.body && <Text numberOfLines={p.pin ? 6 : 3} style={{ fontSize: 16, lineHeight: 22, color: t.ink }}>{p.body}</Text>}
+      {p.options.length > 0 && <P mute size={14}>{p.options.join(', ')}</P>}
       {!!note && <P mute size={14}>{note}</P>}
     </Pressable>
   );
@@ -108,7 +110,8 @@ export function FreshNotices() {
       {!!p.title && <Text style={{ fontWeight: '800', fontSize: 17, color: t.ink }}>{p.title}</Text>}
       {!!p.body && <Text numberOfLines={4} style={{ fontSize: 16, lineHeight: 22, color: t.ink }}>{p.body}</Text>}
       <P mute size={13}>{LABEL}</P>
-      <Button ghost label="Read it" onPress={() => router.push(`/post?group=${i.group_id}&id=${i.id}`)} />
+      {p.options.length > 0 && <P mute size={14}>{p.options.join(', ')}</P>}
+      <Button ghost label={p.options.length ? 'Answer' : 'Read it'} onPress={() => router.push(`/post?group=${i.group_id}&id=${i.id}`)} />
       <Button ghost label="Got it" onPress={() => {
         void setSetting(db, 'noticesSeen', [...seen, seenKey(p)].slice(-200));
         if (p.type === 'urgent') void engine?.saveItem(i.group_id, 'reply', { to: i.id, ack: true, of: p.changed ?? 0 });

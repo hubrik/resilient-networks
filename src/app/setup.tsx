@@ -23,7 +23,7 @@ export default function Setup() {
     <Page title={w.setup.title} sub={`${w.group.name}: ${w.done} of ${w.steps.length} steps done`}>
       <LockGate>
         {w.organizer && (w.group.kind === 'Neighbourhood' || w.group.kind === 'Community') && (
-          <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.') || k === REPLIES_KEY)} />
+          <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.') || k === REPLIES_KEY || k.startsWith('yearly.'))} />
         )}
         <P>{w.organizer ? 'One step at a time, and together: organizers share this list, and everyone in the group can see it.' : 'What your organizers are working on. Open a step to see what you could take on.'}</P>
         {w.steps.map(({ step, p }, i) => <StepRow key={step.id} n={i + 1} href={`/setup-step?group=${id}&step=${step.id}`} step={step} p={p} />)}

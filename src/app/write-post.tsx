@@ -10,10 +10,10 @@ import { usePosts } from '../components/Notices';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { STARTERS } from '../content/posts';
 import { NO_LIVE, getGroup, getItem, getLive, getSetting, setSetting, useQuery, type Item } from '../db';
-import { MAX_PINS, POST_TYPES, postData, postOf, type PostType } from '../lib/core/news.ts';
+import { MAX_OPTIONS, MAX_PINS, POST_TYPES, postData, postOf, type PostType } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 
-type Draft = { title: string; body: string; type: PostType; pin: boolean; until: number | null };
+type Draft = { title: string; body: string; type: PostType; pin: boolean; until: number | null; options?: string[] };
 const EMPTY: Draft = { title: '', body: '', type: 'update', pin: false, until: null };
 type Start = { draft: Draft; old?: Item; from?: string; suggestion?: string };
 
@@ -30,7 +30,7 @@ export default function WritePost() {
       const p = postOf(src as never);
       // A suggestion or an old post has no title of its own.
       const [title, body] = p.title ? [p.title, p.body] : [p.body.split('\n')[0].slice(0, 100), p.body.split('\n')[0].length > 100 ? p.body : p.body.split('\n').slice(1).join('\n')];
-      const draft = { title, body, type: p.type, pin: id ? p.pin : false, until: p.until ?? null };
+      const draft = { title, body, type: p.type, pin: id ? p.pin : false, until: p.until ?? null, options: p.options };
       if (id) return { draft, old: src };
       if (suggestion) return { draft, suggestion };
       const { group: g } = await getGroup(db, src.group_id);
@@ -65,12 +65,14 @@ function Form({ gid, draft, old, from, suggestion }: Start & { gid: string }) {
   const organizer = group.role === 'organizer';
   const set = (x: Partial<Draft>) => { setD({ ...d, ...x }); setSure(false); setNote(''); };
   const people = live.members.filter((m) => m.status === 'active' && !m.me).length;
+  const options = d.options?.length ? d.options : ['Yes', 'No'];
   const pinned = current.filter((p) => p.pin && p.id !== old?.id).length;
 
   const send = async () => {
     if (!d.title.trim()) return setNote('Write a title first.');
+    if (d.type === 'ask' && new Set(options.map((o) => o.trim()).filter(Boolean)).size < 2) return setNote('Write at least two different answers.');
     if (organizer && d.type === 'urgent' && !sure) return setSure(true);
-    const data = postData({ ...d, from, suggestion }, Date.now(), old as never);
+    const data = postData({ ...d, options, from, suggestion }, Date.now(), old as never);
     await engine.saveItem(gid, organizer ? 'notice' : 'suggest', organizer ? data : { what: data.what, title: data.title, type: data.type }, old?.id);
     typed.current = null;
     if (keeps) await setSetting(db, `draft:${gid}`, EMPTY);
@@ -89,9 +91,13 @@ function Form({ gid, draft, old, from, suggestion }: Start & { gid: string }) {
       <Field label="More (optional)" value={d.body} onChangeText={(body) => set({ body })} multiline maxLength={1500} style={{ minHeight: 110, textAlignVertical: 'top' }} />
       <H size={17}>What kind of post?</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {POST_TYPES.map((x) => <Chip key={x.type} label={x.label} on={d.type === x.type} onPress={() => set({ type: x.type })} />)}
+        {POST_TYPES.filter((x) => organizer || x.type !== 'ask').map((x) => <Chip key={x.type} label={x.label} on={d.type === x.type} onPress={() => set({ type: x.type })} />)}
       </View>
       <P mute size={14}>{POST_TYPES.find((x) => x.type === d.type)!.hint}</P>
+      {d.type === 'ask' && options.map((o, n) => (
+        <Field key={n} label={`Answer ${n + 1}`} value={o} onChangeText={(v) => set({ options: options.map((x, i) => (i === n ? v : x)) })} maxLength={60} />
+      ))}
+      {d.type === 'ask' && options.length < MAX_OPTIONS && <Button label="Add an answer" ghost onPress={() => set({ options: [...options, ''] })} />}
       {organizer && (
         <>
           <DateField label="Until (optional)" value={d.until} start={now + 86400_000} min={now} optional onChange={(v) => set({ until: v === null ? null : new Date(v).setHours(23, 59, 0, 0) })} />

@@ -36,6 +36,26 @@ export const printMeeting = (group: string, m: { title: string; when: string; wh
 ${m.notes ? m.notes.split('\n').map((l) => `<p>${esc(l) || '&nbsp;'}</p>`).join('') : `${m.parts.map((p) => `<h2>${esc(p.at)} ${esc(p.t)}</h2>${p.how ? `<p>${esc(p.how)}</p>` : ''}<div class="line"></div>`).join('')}
 <h2>We decided</h2><div class="line"></div><div class="line"></div><h2>Who will do what, and by when</h2><div class="line"></div><div class="line"></div><div class="line"></div><h2>Who came</h2><div class="line"></div><div class="line"></div>`}`));
 
+export type Pack = {
+  group: string; purpose: string; day: string; contacts: { name: string; phone: string; note: string }[]; checks: string[]; buddies: string[];
+  places: { what: string; type: string; detail: string }[]; jobs: { what: string; who: string }[]; notes: { label: string; text: string }[]; next: string;
+};
+/** The group's plan on paper: for the fridge, and for people without a phone. Empty lines are for writing on. */
+export const printPack = (x: Pack) => {
+  const lines = (n: number) => '<div class="line"></div>'.repeat(n);
+  const part = (title: string, rows: string[], empty = 2) => `<h2>${title}</h2>${rows.map((r) => `<p>${r}</p>`).join('') || lines(empty)}`;
+  const two = (a: string, b: string) => `<b>${esc(a)}</b>${b ? `${a.endsWith('?') ? '' : ':'} ${esc(b)}` : ''}`;
+  return print(page(`<h1>${esc(x.group)}</h1>${x.purpose ? `<p>${esc(x.purpose)}</p>` : ''}
+<p><b>In danger? Call 911.</b> Listen to local radio for official instructions.</p>
+${part('Where we meet, and other places', x.places.map((p) => `${two(p.what, p.type)}${p.detail ? `. ${esc(p.detail)}` : ''}`))}
+${part('Who checks on whom', x.checks.map(esc))}${x.buddies.length ? part('Buddies', x.buddies.map(esc)) : ''}
+${part('Who does what', x.jobs.map((j) => two(j.what, j.who)))}
+${x.notes.length ? part('Our plan', x.notes.map((n) => two(n.label, n.text))) : ''}
+${x.next ? part('Next meeting', [esc(x.next)]) : ''}
+${part('People', x.contacts.map((c) => `${two(c.name, c.phone || '________________')}${c.note ? `. ${esc(c.note)}` : ''}`), 6)}
+<small>Printed ${esc(x.day)}. This page has names and phone numbers, so keep it inside your home and recycle old copies safely.</small>`));
+};
+
 export type PlanCard = { name: string; buddy: string; buddyPhone: string; meet: string; meetFar: string; route: string; contact: string; group: string };
 export const printCard = (c: PlanCard) => {
   const line = (label: string, v: string) => `<h2>${label}</h2><div class="line">${esc(v)}</div>`;
