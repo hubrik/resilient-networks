@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 import { EmergencyScreen, Fact, Head, Panel, Status, Step } from '../components/EmergencyKit';
 import { close } from '../components/Page';
 import { useGoHome } from '../lib/nav';
@@ -27,11 +28,13 @@ export default function Evacuate() {
   const inBC = useRegion().id?.startsWith('ca-bc');
   const place = useLocationSharing();
   const [tick, setTick] = useState<Record<string, boolean>>({});
+  const [note, setNote] = useState('');
   const [arrived, setArrived] = useState(false);
   useEmergencyOpen(!arrived);
   const s = (step: string, key: string) => String(a[step]?.[key] ?? '');
   const pets = ((a.household?.pets as string[] | undefined) ?? []).some((p) => p !== 'None');
-  const row = (id: string, label: string) => <Step key={id} first={id === 'bag'} label={label} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
+  const row = (id: string, label: string, go?: { label: string; onPress: () => void }) => <Step key={id} first={id === 'bag'} label={label} go={go} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
+  const call = (phone: string) => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => setNote('This device cannot make calls.'));
   const on = !!timer && !timer.done;
   return (
     <EmergencyScreen id={arrived ? 'arrived' : 'drive'} saver={lowPower} title="Leaving now" icon="car" onClose={close}>
@@ -51,12 +54,13 @@ export default function Evacuate() {
           </Panel>
           <Button label="Which way to my places" icon="compass" ghost onPress={() => router.push('/places')} />
           <Panel title="Before you go">
-            {row('bag', 'Grab-and-go kit, medication, glasses')}
+            {row('bag', 'Grab-and-go kit, medication, glasses', { label: 'Kit list', onPress: () => router.push('/step/kit?now=1') })}
             {row('fuel', 'Enough fuel or charge to get there')}
             {pets && row('pets', 'Pets, leash or carrier')}
-            {home.map((p) => row(p.id, `${p.name} is with me, or I know where they are`))}
+            {home.map((p) => row(p.id, `${p.name} is with me, or I know where they are`, p.phone ? { label: 'Call', onPress: () => call(p.phone!) } : undefined))}
             {row('door', 'Windows and doors closed')}
           </Panel>
+          {!!note && <P>{note}</P>}
           <Button label={on ? `Checking in by ${when(timer.due)}` : 'Tell my people if I do not arrive'} icon="timer" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/timer')} />
           {inBC && <LinkButton link={{ label: 'Road conditions: DriveBC', url: 'https://www.drivebc.ca/' }} />}
           <Button big label="I have arrived and I'm safe" icon="shield-checkmark" color={t.safe} style={{ minHeight: 72, borderRadius: 20 }} onPress={() => {

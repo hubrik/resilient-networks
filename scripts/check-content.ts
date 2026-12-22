@@ -1,5 +1,6 @@
 // Checks the emergency tree: every link resolves, no question has more than
 // 4 answers, and every path from 'start' reaches an action screen.
+import { existsSync } from 'node:fs';
 import { TREE } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
@@ -9,8 +10,15 @@ import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
 for (const [id, n] of Object.entries(TREE)) {
-  const targets = n.kind === 'question' ? n.answers.map((a) => a.to) : (n.links ?? []).map((l) => l.to);
+  const targets = n.kind === 'question' ? n.answers.map((a) => a.to) : [...(n.links ?? []).map((l) => l.to), ...n.steps.flatMap((s) => (s.go && 'to' in s.go ? [s.go.to] : []))];
   for (const to of targets) if (!TREE[to]) errors.push(`${id} -> missing node "${to}"`);
+  if (n.kind === 'action') for (const { text, go } of n.steps) {
+    if (!go) continue;
+    const page = 'href' in go ? go.href.split('?')[0] : '';
+    if ('tel' in go && !/^\d{3,11}$/.test(go.tel)) errors.push(`${id}: "${text}" calls "${go.tel}", which is not a number`);
+    if ('url' in go && !go.url.startsWith('https://')) errors.push(`${id}: "${text}" must link to https`);
+    if (page.startsWith('/step/') ? !STEPS.some((s) => s.id === page.slice(6)) : page && !existsSync(new URL(`../src/app${page}.tsx`, import.meta.url))) errors.push(`${id}: "${text}" opens a missing page "${page}"`);
+  }
   if (n.kind === 'question' && n.answers.length > 4) errors.push(`${id} has ${n.answers.length} answers (max 4)`);
   if (n.kind === 'question' && n.answers.length < 2) errors.push(`${id} has fewer than 2 answers`);
 }

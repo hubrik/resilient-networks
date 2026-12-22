@@ -1,7 +1,7 @@
 // The one-button emergency flow: one calm question at a time, never more than
 // 4 answers, ending in a short checklist, the household plan and check-ins.
 import * as Speech from 'expo-speech';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -9,7 +9,7 @@ import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Stat
 import { close as leave } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
-import { CALM, TREE, type Node } from '../content/tree';
+import { CALM, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
 import { enqueue, pending } from '../lib/outbox';
@@ -21,7 +21,7 @@ import { CardView, EMPTY_CARD } from './card';
 function spoken(n: Node) {
   return n.kind === 'question'
     ? `${n.text} ${n.answers.map((a) => a.label).join('. Or, ')}.`
-    : `${n.title}. ${n.steps.join(' ')}`;
+    : `${n.title}. ${n.steps.map((s) => s.text).join(' ')}`;
 }
 
 const TEXTED: Record<TextResult, string> = {
@@ -76,11 +76,32 @@ export default function Emergency() {
     };
   }, [id, voice, node]);
 
-  const go = (to: string) => setPath((p) => [...p, to]);
-  const back = () => setPath((p) => (p.length > 1 ? p.slice(0, -1) : p));
+  const go = (to: string) => {
+    setNote('');
+    setPath((p) => [...p, to]);
+  };
+  const back = () => {
+    setNote('');
+    setPath((p) => (p.length > 1 ? p.slice(0, -1) : p));
+  };
   const close = () => {
     void Speech.stop();
     leave();
+  };
+  // The phone asks before it calls, or opens its keypad, so one tap never places a call by itself.
+  const call = (tel: string) => {
+    if (practice) return setNote('Practice: your phone would call now.');
+    Linking.openURL(`tel:${tel}`).catch(() => setNote('This device cannot make calls. Use another phone.'));
+  };
+  // Pages open on top of this one, so Back returns to the same step with the ticks kept.
+  const follow = (x: Go) => {
+    void Speech.stop();
+    setNote('');
+    if ('to' in x) go(x.to);
+    else if ('tel' in x) call(x.tel);
+    else if ('href' in x) router.push(x.href as Href);
+    else if (!online) setNote('That page needs internet. Try again when you have a connection, or ask in person at a reception centre.');
+    else Linking.openURL(x.url).catch(() => setNote('That page could not be opened.'));
   };
   const checkIn = (kind: 'checkin' | 'help') => {
     if (practice) {
@@ -128,10 +149,10 @@ export default function Emergency() {
       ) : (
         <>
           <Head icon={node.icon} calm={CALM.action} text={node.title} />
-          {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => Linking.openURL('tel:911')} style={{ minHeight: 72, borderRadius: 20 }} />}
+          {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => call('911')} style={{ minHeight: 72, borderRadius: 20 }} />}
           <Panel>
             {node.steps.map((s, i) => (
-              <Step key={s} first={!i} label={s} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
+              <Step key={s.text} first={!i} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
             ))}
           </Panel>
           {node.showPlan && (

@@ -1,4 +1,6 @@
 // One preparation step: short, saved as you go, with a small celebration.
+// Opened from an emergency (`now`), it only shows what was saved: no progress,
+// no praise, and nothing to change by accident.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Text, View } from 'react-native';
@@ -11,7 +13,8 @@ import { useRegion } from '../../lib/region';
 import { useTheme } from '../../lib/theme';
 
 export default function StepScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, now } = useLocalSearchParams<{ id: string; now?: string }>();
+  const calm = now === '1';
   const db = useSQLiteContext();
   const t = useTheme();
   const all = useQuery(getAnswers, {});
@@ -27,7 +30,7 @@ export default function StepScreen() {
 
   return (
     <Page title={step.title}>
-        {p.complete ? (
+        {calm ? null : p.complete ? (
           <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
             <Svg width={120} height={120} viewBox="0 0 140 140">
               <Circle cx={70} cy={70} r={62} fill={t.safe} />
@@ -82,6 +85,14 @@ export default function StepScreen() {
               </WithHelp>
             );
           }
+          if (calm) {
+            return (
+              <Card key={task.key}>
+                <P mute size={14}>{task.label}</P>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: v ? t.ink : t.mute }}>{v ? String(v) : 'Not set yet'}</Text>
+              </Card>
+            );
+          }
           return (
             <WithHelp key={task.key} help={task} label={task.label}>
               <Field
@@ -93,7 +104,8 @@ export default function StepScreen() {
             </WithHelp>
           );
         })}
-        <Button label="Done for now" onPress={close} />
+        {calm && step.tasks !== 'kit' && <Button label="Change these" ghost onPress={() => router.setParams({ now: '' })} />}
+        <Button label={calm ? 'Back to the steps' : 'Done for now'} onPress={close} />
     </Page>
   );
 }
