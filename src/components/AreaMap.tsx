@@ -2,7 +2,7 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useMemo, type Ref } from 'react';
 import { Platform, StyleSheet, View, useColorScheme } from 'react-native';
-import { getGroups, getItems, useQuery } from '../db';
+import { getPlaces, useQuery } from '../db';
 import { valid, type Point } from '../lib/core/geo.ts';
 import { mapStyle, type MapPack, type MapPlace } from '../lib/core/mapstyle.ts';
 import { getMapPacks } from '../lib/maps';
@@ -27,10 +27,8 @@ export function loadMap(): MapLib | null {
   return lib;
 }
 
-async function allPlaces(db: Parameters<typeof getItems>[0]): Promise<MapPlace[]> {
-  const groups = (await getGroups(db)).filter((g) => g.state === 'active');
-  const items = (await Promise.all(['', ...groups.map((g) => g.id)].map((id) => getItems(db, id, 'place')))).flat();
-  return items.filter((i) => valid(i.data)).map((i) => ({ id: i.id, name: i.data.what, type: i.data.type ?? 'meet', lat: i.data.lat!, lon: i.data.lon! }));
+async function allPlaces(db: Parameters<typeof getPlaces>[0]): Promise<MapPlace[]> {
+  return (await getPlaces(db)).filter((i) => valid(i.data)).map((i) => ({ id: i.id, name: i.data.what, type: i.data.type ?? 'meet', lat: i.data.lat!, lon: i.data.lon! }));
 }
 
 /** The map to show: the one chosen, or the one for this region, or any. Null when there is none on this phone. */

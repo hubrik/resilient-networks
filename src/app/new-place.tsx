@@ -86,7 +86,7 @@ function Where({ onPick }: { onPick: (p: Point) => void }) {
 function What({ at, group, onBack }: { at: Point; group: string; onBack: () => void }) {
   const t = useTheme();
   const engine = useEngine();
-  const groups = useQuery(getGroups, []).filter((g) => g.state === 'active' && g.role === 'organizer');
+  const groups = useQuery(getGroups, []).filter((g) => (g.state === 'active' || g.state === 'local') && g.role === 'organizer');
   const [name, setName] = useState('');
   const [type, setType] = useState('meet');
   const [detail, setDetail] = useState('');

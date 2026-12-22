@@ -262,6 +262,16 @@ export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
 }
 
+/** Saved places: one group's, or all of them with this person's own. A group counts from the start, before anyone is invited. */
+export async function getPlaces(db: SQLiteDatabase, groupId?: string): Promise<(Item & { group?: string })[]> {
+  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string | null }>(
+    `SELECT i.*, g.name AS "group" FROM items i LEFT JOIN groups g ON g.id = i.group_id
+     WHERE i.kind = 'place' AND i.removed = 0 AND (i.group_id = '' OR g.state IN ('local', 'active')) AND i.group_id = coalesce(?, i.group_id)
+     ORDER BY i.group_id = '', i.at DESC`, groupId ?? null,
+  );
+  return rows.map((r) => ({ ...r, group: r.group ?? undefined, data: JSON.parse(r.data) as Item['data'] }));
+}
+
 /** Everything needed to say where a group is with its setup and its to-do list. */
 export type GroupWork = { uid: string; rows: SetupRows; facts: Facts; replies: TaskReply[]; tasks: Item[]; /** Posts that ask for help. */ asks: Item[]; names: Record<string, string>;
   /** This person's own replies, by what they answer, so they can be taken back. */
