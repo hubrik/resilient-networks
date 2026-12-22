@@ -10,8 +10,9 @@ import { close, Confirm, Page } from '../components/Page';
 import { Choice } from '../components/Choice';
 import { Button, Card, Field, H, P } from '../components/ui';
 import { NO_LIVE, getGroup, getGroups, getLive, useQuery } from '../db';
-import { MAX_PINS, REPLIES_KEY, answersTo, asText, canReply, typeLabel } from '../lib/core/news.ts';
+import { MAX_PINS, REPLIES_KEY, answersTo, asText, canReply, tally, typeLabel, type Post, type Vote } from '../lib/core/news.ts';
 import { printNotice } from '../lib/print';
+import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { useWork } from '../lib/todo';
 import { when } from '../lib/when';
@@ -55,6 +56,7 @@ function Body({ group: gid, id }: { group: string; id: string }) {
 
       {!!p.meeting && posts.items.some((i) => i.id === p.meeting) && <Button label="Open the meeting" ghost onPress={() => router.push(`/meeting?group=${gid}&id=${p.meeting}`)} />}
       {p.type === 'urgent' && !!p.owner && <Button label={myAck ? 'Take back “Got it”' : 'Got it'} ghost={!!myAck} onPress={() => toggle(myAck, { ack: true, of: p.changed ?? 0 })} />}
+      {p.options.length > 0 && <Question gid={gid} p={p} votes={posts.votes} nameOf={nameOf} counts={!group.broadcast || organizer} />}
       {p.type === 'help' && (!!p.owner || helpers.length > 0) && (
         <>
           {helpers.length > 0 && <P>Can help: {helpers.map((r) => nameOf(r.owner)).join(', ')}</P>}
@@ -97,7 +99,7 @@ function Body({ group: gid, id }: { group: string; id: string }) {
               <Button ghost label={p.pin ? 'Unpin' : 'Pin to the top'} onPress={() => (p.pin || posts.current.filter((x) => x.pin).length < MAX_PINS ? change({ pin: !p.pin }) : setNote(`Only ${MAX_PINS} posts can be pinned. Unpin one first.`))} />
               {!group.broadcast && group.kind !== 'Organization' && <Button ghost label={p.quiet ? 'Allow replies' : 'Close replies'} onPress={() => change({ quiet: !p.quiet })} />}
               <PassOn from={gid} id={id} />
-              <Button ghost label="Print it" onPress={() => void printNotice(group.name, { title: p.title, body: p.body, when: when(p.changed ?? p.posted), type: typeLabel(p.type) }).catch(() => setNote('Printing did not work on this phone.'))} />
+              <Button ghost label="Print it" onPress={() => void printNotice(group.name, { title: p.title, body: [p.body, ...p.options.map((o) => `• ${o}`)].filter(Boolean).join('\n'), when: when(p.changed ?? p.posted), type: typeLabel(p.type) }).catch(() => setNote('Printing did not work on this phone.'))} />
               <Button ghost label="Text it to people without the app" onPress={() => void (async () => {
                 if (!(await SMS.isAvailableAsync())) return setNote('This device cannot send texts.');
                 await SMS.sendSMSAsync(live.paper.map((x) => x.phone).filter(Boolean), asText(p, group.name));
@@ -110,6 +112,18 @@ function Body({ group: gid, id }: { group: string; id: string }) {
       )}
     </>
   );
+}
+
+/** One tap to answer, and one to change it. */
+function Question({ gid, p, votes, nameOf, counts }: { gid: string; p: Post; votes: Vote[]; nameOf: (u: string) => string; counts: boolean }) {
+  const engine = useEngine();
+  const mine = votes.find((v) => !v.owner && v.data.to === p.id);
+  return tally(p, votes).map(({ label, who }, n) => {
+    const on = who.includes('');
+    // In a group where members do not see each other, only organizers get the answers.
+    const detail = !counts ? undefined : who.length ? `${who.length}: ${who.slice(0, 8).map(nameOf).join(', ')}${who.length > 8 ? '…' : ''}` : 'No one yet';
+    return <Choice key={label} title={label} detail={detail} on={on} onPress={() => void (on ? engine?.removeItem(mine!.id) : engine?.saveItem(gid, 'vote', { to: p.id, of: p.changed ?? 0, pick: n }, mine?.id))} />;
+  });
 }
 
 /** Copies the post to another group this person organizes, by way of the writing page. */

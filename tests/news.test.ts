@@ -1,7 +1,7 @@
 // A group's news: what a post holds, who sees it where, and who has answered.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { answersTask, answersTo, canReply, findPosts, postData, postOf, seenKey, sortPosts, asText, type PostData } from '../src/lib/core/news.ts';
+import { answersTask, answersTo, canReply, findPosts, postData, postOf, seenKey, sortPosts, tally, asText, type PostData } from '../src/lib/core/news.ts';
 import { taskState } from '../src/lib/core/setup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
@@ -103,4 +103,16 @@ test('a member suggests a post, an organizer publishes it, and people answer', o
   assert.deepEqual(got.acks.map((r) => r.owner), [await b.uid()]);
   assert.deepEqual(got.says.map((r) => [r.owner, r.say]), [[await c.uid(), 'Thanks']]);
   assert.equal((await items(b, 'notice'))[0].data.what, 'Bridge is out');
+});
+
+test('a question shows its answers in older versions, counts one answer each, and starts again when it changes', () => {
+  const d = postData({ title: 'Which day?', body: 'For the work party', type: 'ask', options: ['Saturday', ' Sunday ', 'Saturday', ''] }, NOW);
+  assert.equal(d.what, 'Which day?\nFor the work party\n• Saturday\n• Sunday');
+  const p = postOf(item('q', d));
+  assert.deepEqual([p.body, p.options], ['For the work party', ['Saturday', 'Sunday']]);
+  const v = (owner: string, pick: unknown, at = 1, of = 0) => ({ id: owner + at, owner, at, data: { to: 'q', pick, of } });
+  assert.deepEqual(tally(p, [v('a', 0), v('b', 0, 1), v('b', 1, 2), v('c', 9), v('d', 'x')]).map((x) => x.who), [['a'], ['b']]);
+  assert.deepEqual(tally({ ...p, changed: 5 }, [v('a', 0), v('b', 1, 1, 5)]).map((x) => x.who), [[], ['b']]);
+  // Turned into an ordinary post, the answers go.
+  assert.equal(postData({ title: 'Saturday it is', body: '', type: 'update' }, NOW, item('q', d)).options, undefined);
 });

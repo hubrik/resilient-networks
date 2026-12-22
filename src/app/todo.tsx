@@ -48,6 +48,12 @@ export default function TodoPage() {
         {part('Yours', open.filter((x) => x.mine))}
         {part(open.some((x) => x.mine) ? 'Everyone else' : 'For the group', open.filter((x) => !x.mine))}
         {w.setup && w.next && <Links rows={[{ href: `/setup?group=${id}`, icon: 'people-outline', title: w.setup.title, detail: `${w.done} of ${w.steps.length} steps done` }]} />}
+        {w.group.state === 'active' && (
+          <Links rows={[
+            { href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'People, places, supplies and practice' },
+            { href: `/pack?group=${id}`, icon: 'print-outline', title: 'Print the plan', detail: 'For the fridge, and people without a phone' },
+          ]} />
+        )}
         {part('Done', w.todos.filter((x) => x.done).slice(-10).reverse())}
       </LockGate>
     </Page>
