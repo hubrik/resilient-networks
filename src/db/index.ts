@@ -1,5 +1,6 @@
 // On-device database. The phone is the source of truth; sync to a server is
 // optional and happens in the background when any connection exists.
+import { meetingOf } from '../lib/core/meetings.ts';
 import { answersTask } from '../lib/core/news.ts';
 import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
@@ -231,6 +232,7 @@ export async function getWork(db: SQLiteDatabase, groupId: string): Promise<Grou
   const of = (kind: string) => items.filter((i) => i.kind === kind);
   // “Got it” and words under a post answer the post, not a task.
   const answers = of('reply').filter((r) => answersTask(r.data));
+  const meetings = of('meeting').map(meetingOf).filter((m) => !m.off);
   const replyIds: GroupWork['replyIds'] = {};
   for (const r of answers) if (!r.owner && r.data.to) (replyIds[r.data.to] ??= { offer: [], done: [] })[r.data.done ? 'done' : 'offer'].push(r.id);
   const own = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM drills WHERE group_id = ? AND ended_at > ?', groupId, now - 365 * 86400_000);
@@ -241,7 +243,7 @@ export async function getWork(db: SQLiteDatabase, groupId: string): Promise<Grou
     facts: {
       members: members.length,
       organizers: members.filter((m) => m.role === 'organizer').length,
-      meetings: of('meeting').length, met: of('meeting').filter((i) => (i.data.when ?? Infinity) < now).length,
+      meetings: meetings.length, met: meetings.filter((m) => (m.at ?? Infinity) < now).length,
       meetingPlaces: of('place').filter((i) => i.data.type === 'meet').length,
       skills: of('skill').length, dated: of('pantry').filter((i) => !!i.data.expires).length,
       drills: of('drill').filter((i) => i.data.ended && (i.data.started ?? 0) > now - 365 * 86400_000).length + (own?.n ?? 0),

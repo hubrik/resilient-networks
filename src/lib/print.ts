@@ -30,6 +30,12 @@ export const printNotice = (group: string, n: { title: string; body: string; whe
 <h1>${esc(n.title || n.type)}</h1>${n.body.split('\n').map((l) => `<p style="font-size:18pt">${esc(l) || '&nbsp;'}</p>`).join('')}
 <div class="line"></div><small>Written ${esc(n.when)} by an organizer of ${esc(group)}. Not an official alert. In danger? Call 911.</small>`));
 
+/** A meeting on paper: the plan with room to write, or what came out of it. */
+export const printMeeting = (group: string, m: { title: string; when: string; where: string; parts: { at: string; t: string; how?: string }[]; notes: string }) => print(page(`<small>${esc(group)}</small><h1>${esc(m.title)}</h1>
+<p><b>${esc([m.when, m.where].filter(Boolean).join(', '))}</b></p>
+${m.notes ? m.notes.split('\n').map((l) => `<p>${esc(l) || '&nbsp;'}</p>`).join('') : `${m.parts.map((p) => `<h2>${esc(p.at)} ${esc(p.t)}</h2>${p.how ? `<p>${esc(p.how)}</p>` : ''}<div class="line"></div>`).join('')}
+<h2>We decided</h2><div class="line"></div><div class="line"></div><h2>Who will do what, and by when</h2><div class="line"></div><div class="line"></div><div class="line"></div><h2>Who came</h2><div class="line"></div><div class="line"></div>`}`));
+
 export type PlanCard = { name: string; buddy: string; buddyPhone: string; meet: string; meetFar: string; route: string; contact: string; group: string };
 export const printCard = (c: PlanCard) => {
   const line = (label: string, v: string) => `<h2>${label}</h2><div class="line">${esc(v)}</div>`;

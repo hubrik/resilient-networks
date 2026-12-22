@@ -53,6 +53,7 @@ function Body({ group: gid, id }: { group: string; id: string }) {
       {!!p.body && <Text selectable style={{ fontSize: 17, lineHeight: 25, color: t.ink }}>{p.body}</Text>}
       <P mute size={14}>{LABEL}{p.from ? ` Passed on from ${p.from}.` : ''}{p.until ? ` ${p.until > posts.now ? 'Until' : 'Ended'} ${when(p.until)}.` : ''}</P>
 
+      {!!p.meeting && posts.items.some((i) => i.id === p.meeting) && <Button label="Open the meeting" ghost onPress={() => router.push(`/meeting?group=${gid}&id=${p.meeting}`)} />}
       {p.type === 'urgent' && !!p.owner && <Button label={myAck ? 'Take back “Got it”' : 'Got it'} ghost={!!myAck} onPress={() => toggle(myAck, { ack: true, of: p.changed ?? 0 })} />}
       {p.type === 'help' && (!!p.owner || helpers.length > 0) && (
         <>

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { getItems, getSetting, getShared, getUnsent, setSetting, useQuery } from '../db';
 import { answersTo, postOf, seenKey, sortPosts, typeLabel, type Answer, type Post } from '../lib/core/news.ts';
+import { meetingOf } from '../lib/core/meetings.ts';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { when } from '../lib/when';
@@ -39,8 +40,8 @@ export function usePosts(group: string) {
 export function useNews(group: string) {
   const { current, seen, now, items } = usePosts(group);
   const fresh = current.find((p) => isFresh(p, seen, now));
-  const next = items.filter((i) => i.kind === 'meeting' && (i.data.when ?? 0) > now).sort((a, b) => a.data.when! - b.data.when!)[0];
-  return { summary: fresh ? `New: ${short(fresh)}` : current[0] ? short(current[0]) : 'Nothing new', meetings: next ? `Next: ${when(next.data.when!)}` : 'None planned', next: !!next };
+  const next = items.filter((i) => i.kind === 'meeting').map(meetingOf).filter((m) => (m.at ?? 0) > now).sort((a, b) => a.at! - b.at!)[0];
+  return { summary: fresh ? `New: ${short(fresh)}` : current[0] ? short(current[0]) : 'Nothing new', meetings: next ? `Next: ${when(next.at!)}` : 'None planned', next: !!next };
 }
 
 /** Marks these as read. Read here is read on the home screen too. */

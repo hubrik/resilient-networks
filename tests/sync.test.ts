@@ -8,7 +8,7 @@ import { safetyPictures, sealMessage, unwrapKey, uuid } from '../src/lib/core/cr
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const DB_URL = process.env.TEST_SUPABASE_DB ?? '';
-const sql = (q: string) => execFileSync('psql', [DB_URL, '-Atc', q], { encoding: 'utf8' }).trim();
+const sql = (q: string) => execFileSync('psql', [DB_URL, '-Atc', q], { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 const opts = { skip: haveServer ? false : 'no local Supabase configured' };
 const remote = async (p: Phone, g: string) => (await p.one('SELECT remote_id FROM groups WHERE id = ?', g))!.remote_id as string;
 const localId = async (p: Phone, rid: string) => (await p.one('SELECT id FROM groups WHERE remote_id = ?', rid))?.id as string;
