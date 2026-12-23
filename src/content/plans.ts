@@ -62,8 +62,6 @@ export type PlanScenario = {
   id: string; title: string; summary: string; icon: IconName;
   /** More than one when the name means two different things, so the app asks which. */
   sides: Side[];
-  /** The practice that fits (scenarios.ts). */
-  practice?: string;
   from: PlanSource[];
 };
 
@@ -174,7 +172,7 @@ const STOP: Job = { key: 'stop', fixed: true, text: 'Every role stops now. Leave
 
 export const PLANS: PlanScenario[] = [
   {
-    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', practice: 'wildfire', from: ['bcReport', 'bcLeave', 'bcSmoke', 'ess'],
+    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', from: ['bcReport', 'bcLeave', 'bcSmoke', 'ess'],
     sides: [{
       id: 'wildfire', title: 'Wildfire', icon: 'flame',
       moments: [
@@ -320,7 +318,7 @@ export const PLANS: PlanScenario[] = [
     }],
   },
   {
-    id: 'cyber', title: 'Cyber attack or long outage', summary: 'Services go down, or someone gets into your accounts', icon: 'cloud-offline', practice: 'outage', from: ['outage', 'hacked', 'ransom', 'cybercrime'],
+    id: 'cyber', title: 'Cyber attack or long outage', summary: 'Services go down, or someone gets into your accounts', icon: 'cloud-offline', from: ['outage', 'hacked', 'ransom', 'cybercrime'],
     sides: [
       {
         id: 'down', title: 'Services are down', about: 'Power, phones, internet or bank cards', icon: 'cloud-offline',

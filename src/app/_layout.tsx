@@ -19,7 +19,7 @@ const full = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' }
 const page = { animation: Platform.OS === 'android' ? 'slide_from_right' : 'default' } as const;
 const HOMES = ['index', 'people', 'places', 'toolkit'];
 const PAGES = [
-  'plans', 'plan/[id]', 'change-plan', 'step/[id]', 'steps', 'add', 'my-people', 'groups', 'new-group', 'group/[id]', 'everyone', 'news', 'post', 'write-post', 'yearly', 'pack', 'room', 'linked', 'meetings', 'meeting', 'plan-meeting', 'run-meeting', 'group-settings', 'organize', 'setup', 'setup-step', 'todo', 'person/[id]', 'person-invite', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
+  'plans', 'plan/[id]', 'change-plan', 'check-plans', 'step/[id]', 'steps', 'add', 'my-people', 'groups', 'new-group', 'group/[id]', 'everyone', 'news', 'post', 'write-post', 'yearly', 'pack', 'room', 'linked', 'meetings', 'meeting', 'plan-meeting', 'run-meeting', 'group-settings', 'organize', 'setup', 'setup-step', 'todo', 'person/[id]', 'person-invite', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
   'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'map-files', 'place/[id]', 'new-place', 'recover', 'ask', 'pets', 'pet/[id]', 'pet-edit', 'pet-send',
   'cards', 'card-print', 'card-phone', 'sheet', 'sheet-view', 'sheet-share', 'sheet-register', 'overdue', 'letter',
 ];
