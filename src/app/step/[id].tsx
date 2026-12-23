@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { close, Page } from '../../components/Page';
+import { PetsRow } from '../../components/Pets';
 import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
 import { progress, tasksFor } from '../../content/steps';
 import { getAnswers, setAnswer, useQuery } from '../../db';
@@ -104,6 +105,7 @@ export default function StepScreen() {
             </WithHelp>
           );
         })}
+        {(step.id === 'household' || step.tasks === 'kit') && <PetsRow calm={calm} />}
         {calm && step.tasks !== 'kit' && <Button label="Change these" ghost onPress={() => router.setParams({ now: '' })} />}
         <Button label={calm ? 'Back to the steps' : 'Done for now'} onPress={close} />
     </Page>

@@ -9,6 +9,7 @@ import { Page, Toggle } from '../components/Page';
 import { when } from '../lib/when';
 import { Button, Card, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
+import { SharedPets } from '../components/Pets';
 import { getConnections, getGroups, getSetting, setGroupShare, setSetting, useQuery } from '../db';
 import { LocationShare } from '../components/LocationShare';
 import { bluetoothPossible, enableBluetooth } from '../lib/bluetooth';
@@ -48,6 +49,7 @@ function Body() {
           </Pressable>
           <Toggle label="My check-ins" value={!!g.share_status} onChange={(v) => setGroupShare(db, g.id, 'share_status', v)} />
           {engine && !g.broadcast && !kindOf(g.kind)?.noLocation && <LocationShare id={g.id} level={g.share_location} />}
+          {engine && <SharedPets group={g.id} />}
           {!!g.household && engine && <Toggle label="My household plan and kit list" value onChange={() => engine.setHousehold(g.id, false)} />}
         </Card>
       ))}

@@ -35,6 +35,8 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   // How someone answers a meeting when it is not a plain yes, who came, and what was decided.
   vote: 'owner', rsvp: 'owner', came: 'organizer', minute: 'organizer',
   notice: 'organizer', suggest: 'owner', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
+  // A pet that someone chose to show the group, with a small photo.
+  pet: 'owner',
   // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
   place: 'organizer',
   // Something to do. A member says they will do it, or that it is done, with a reply.
@@ -1207,7 +1209,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         // An organizer can take something down, but not put words in someone's mouth.
         if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
         const data = p.removed ? {} : (JSON.parse(p.data) as unknown);
-        if (!data || typeof data !== 'object' || Array.isArray(data) || String(p.data).length > 4000) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data) || String(p.data).length > (p.kind === 'pet' ? 16_000 : 4000)) return;
         await db.runAsync(
           `INSERT INTO items (id, group_id, kind, data, owner, removed, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET data = excluded.data, removed = excluded.removed, at = excluded.at, by = excluded.by`,

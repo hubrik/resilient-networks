@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "network.resilient.app",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe and home inventory.",
-        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone."
+        "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe, home inventory and pets.",
+        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone."
       }
     },
     "android": {
@@ -65,7 +65,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone.",
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -73,8 +73,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Add photos to your damage record, document safe and home inventory.",
-          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe and home inventory. Codes are read on your phone.",
+          "photosPermission": "Add photos to your damage record, document safe, home inventory and pets.",
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
           "microphonePermission": false
         }
       ],
