@@ -8,6 +8,7 @@ import { Linking, View } from 'react-native';
 import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step, Steps } from '../components/EmergencyKit';
 import { close as leave } from '../components/Page';
 import { statusLine } from '../lib/people';
+import { Tell911 } from '../components/Tell911';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
 import { AID } from '../content/aid';
@@ -57,6 +58,7 @@ export default function Emergency() {
   // Mine, and those of people I care for, when they may be opened from here.
   const cards = useQuery(async (d) => [await getMyCard(d), ...(await getOtherCards(d))].map((c, i) => ({ ...c, mine: !i })).filter((c) => c.show), [] as (MedCard & { mine: boolean })[]);
   const [showCard, setShowCard] = useState(-1);
+  const [showWhere, setShowWhere] = useState(false);
   const place = useLocationSharing();
   useEmergencyOpen(!practice);
   const id = path[path.length - 1];
@@ -127,6 +129,16 @@ export default function Emergency() {
     setNote(TEXTED[await textKeyContacts(db, body, n).catch(() => 'no-texting' as const)]);
   };
 
+  // Where to send help: open on the two screens about calling, one tap away on every other screen
+  // with a 911 call on it, so it never pushes first aid steps down.
+  const calls = node.kind === 'action' && (node.call911 || node.steps.some((s) => s.go && 'tel' in s.go && s.go.tel === '911'));
+  const where = id === 'danger' ? <Tell911 key={id} /> : id === 'nocall' ? <Tell911 key={id} text practice={practice} /> : calls && (
+    <>
+      <Button ghost icon="location" label={showWhere ? 'Hide where I am' : 'Where I am, to tell 911'} onPress={() => setShowWhere(!showWhere)} />
+      {showWhere && <Tell911 key={id} />}
+    </>
+  );
+
   const circle = people.filter((p) => p.circle !== 'resources');
 
   return (
@@ -154,11 +166,13 @@ export default function Emergency() {
         <>
           <Head icon={node.icon} calm={CALM.action} text={node.title} note={node.note} />
           {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => call('911')} style={{ minHeight: 72, borderRadius: 20 }} />}
+          {node.call911 && where}
           <Steps>
             {node.steps.map((s, i) => (
               <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
             ))}
           </Steps>
+          {!node.call911 && where}
           {node.showPlan && (
             <Panel title="Your plan">
               <Fact first icon="location" label="Meet at" value={plan.meet} />

@@ -43,7 +43,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Shows local guidance and whether an official alert covers you. Shared only with groups you choose, and only during an emergency or a timed check-in.",
+          "locationWhenInUsePermission": "Shows local guidance, whether an official alert covers you, and where you are if you call 911. Shared only with groups you choose, and only during an emergency or a timed check-in.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false

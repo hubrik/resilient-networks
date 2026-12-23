@@ -43,6 +43,7 @@ export const SOURCES = {
   poison: { name: 'Health Canada', title: '1-844-POISON-X', url: 'https://www.canada.ca/en/health-canada/news/2023/03/canada-launches-new-toll-free-1-844-poison-x-number-for-poison-centres.html' },
   rcmpCall: { name: 'RCMP', title: 'Tips for calling emergency services', url: 'https://rcmp.ca/en/bc/safety-tips/emergency-services/tips-calling-emergency-services' },
   rogers: { name: 'Rogers', title: '9-1-1 on your phone', url: 'https://www.rogers.com/911' },
+  textwith: { name: 'Text with 9-1-1', title: 'Questions and answers', url: 'https://www.textwith911.ca/en/faqs/' },
   apple: { name: 'Apple', title: 'Emergency SOS via satellite', url: 'https://support.apple.com/en-euro/101573' },
   bcFire: { name: 'Government of BC', title: 'Home fire escape planning', url: 'https://www2.gov.bc.ca/gov/content/safety/public-safety/fire-safety/fire-safety-education/fire-safety-toolkits/home-fire-escape-planning-toolkit' },
   bcGas: { name: 'Government of BC', title: 'Natural gas safety', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/public-safety/fire-safety/fire-prevention-and-education/natural_gas_safety-brochure.pdf' },
@@ -92,11 +93,11 @@ export const AID: Record<string, Node> = {
       { label: 'The call will not go through', icon: 'cloud-offline', to: 'nocall' },
     ],
   }),
-  nocall: a('Keep trying for help', 'call', ['rogers', 'apple', 'redcross', 'hlHeart'], [
+  nocall: a('Keep trying for help', 'call', ['rogers', 'textwith', 'apple', 'redcross', 'hlHeart'], [
     ['Wait 10 seconds, then try again. Try even with no bars: another network may carry it.', CALL],
-    'Try another phone, or a landline.',
+    'Shout for help. Try another phone or a landline, or send someone to find one.',
     'iPhone 14 or newer: go outside, call 911, then tap Emergency Text via Satellite.',
-    'Shout for help. Send someone to find a phone or a responder.',
+    'Have Rogers Satellite? Go outside and text 911: there is a message to copy below. An ordinary text to 911 does not arrive.',
     ['Start first aid while you wait.', FIRST_AID],
     'No ambulance can come? If it is safe to move them, have someone drive them to hospital.',
   ]),
