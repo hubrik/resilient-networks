@@ -160,7 +160,9 @@ export const TREE: Record<string, Node> = {
 
 // Plans: a moment is shown on its own guide screens, or gets a screen here that holds only the plan's jobs.
 // Either way the screen offers the moments that can come next, so it takes one tap when things change.
+// These screens are for the person holding the phone, so only for what a home does.
 for (const p of PLANS) for (const s of p.sides) {
+  if (!s.moments.some((m) => m.home.jobs.length)) continue;
   const screens = (m: Moment) => (!m.page && m.guide) || [`plan:${p.id}.${m.id}`];
   for (const m of s.moments) if (!m.guide || m.page) {
     const links = m.guide?.flatMap((g) => { const n = TREE[g]; return n?.kind === 'action' ? [{ label: n.title, icon: n.icon, to: g }] : []; });

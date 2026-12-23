@@ -1,10 +1,11 @@
 // What a plan shows for one home or one group. Pure, so it can be tested, and the same on every phone.
-import type { Fit, Job, Part, Role, Side } from '../../content/plans.ts';
+import { partOf, type Fit, type Job, type Part, type Role, type Side, type Who } from '../../content/plans.ts';
 
-/** Which half of a plan a group uses. The other kinds of group have no starter plans yet. */
-export const sideOf = (kind: string): 'home' | 'hood' | null => (kind === 'Family' ? 'home' : kind === 'Neighbourhood' ? 'hood' : null);
+const KIND: Record<string, Who> = { Family: 'home', Neighbourhood: 'hood', 'Extended family': 'kin', Friends: 'kin', Community: 'area', Organization: 'work', 'City or region': 'civic' };
+/** Which part of a plan a group uses. A kind this version does not know has none. */
+export const sideOf = (kind: string): Who | null => (Object.hasOwn(KIND, kind) ? KIND[kind] : null);
 
-export type Whose = { /** Empty for this phone's own home. */ id: string; name: string; side: 'home' | 'hood'; /** Uses the household plan saved on this phone. */ mine: boolean };
+export type Whose = { /** Empty for this phone's own home. */ id: string; name: string; side: Who; /** Uses the household plan saved on this phone. */ mine: boolean };
 type G = { id: string; name: string; kind: string; state: string; household: number };
 
 /**
@@ -18,7 +19,8 @@ export function whose(groups: G[]): Whose[] {
   const all = here.map((g): Whose => ({ id: g.id, name: g.name, side: sideOf(g.kind)!, mine: sideOf(g.kind) === 'home' && (shared ? !!g.household : families.length === 1) }));
   const homes = all.filter((w) => w.side === 'home').sort((a, b) => Number(b.mine) - Number(a.mine));
   const own: Whose[] = homes.some((w) => w.mine) ? [] : [{ id: '', name: 'My home', side: 'home', mine: true }];
-  return [...own, ...homes, ...all.filter((w) => w.side === 'hood')];
+  // The people closest by come first.
+  return [...own, ...homes, ...(['hood', 'kin', 'area', 'work', 'civic'] as const).flatMap((x) => all.filter((w) => w.side === x))];
 }
 
 type Said = Record<string, unknown>;
@@ -45,7 +47,8 @@ export function fits(household?: Said, has?: unknown): Partial<Record<Fit, boole
   return out;
 }
 export const jobsFor = (part: Part, fit: Partial<Record<Fit, boolean>>): Job[] => part.jobs.filter((j) => !j.only || fit[j.only] !== false);
-export const sidesFor = (sides: Side[], side: 'home' | 'hood') => sides.filter((s) => side === 'home' || !s.homeOnly);
+/** What a plan holds for one kind of group: only the moments it has something to do in. */
+export const sidesFor = (sides: Side[], who: Who): Side[] => sides.map((s) => ({ ...s, moments: s.moments.filter((m) => partOf(m, who).jobs.length) })).filter((s) => s.moments.length);
 
 export type Place = { type?: string; what: string };
 export type Basic = { key: string; title: string; value: string; href: string; /** How many are saved, where one may not be enough. */ count?: number };
@@ -55,6 +58,14 @@ export function basics(w: Whose, x: { answers: Record<string, Said>; places: Pla
   const named = (type: string) => x.places.filter((p) => p.type === type).map((p) => p.what);
   const places = w.id ? `/places?group=${w.id}` : '/places';
   const meets = named('meet');
+  const row = (key: string) => String(x.rows[key]?.v ?? '').trim();
+  const meet = (title: string): Basic => ({ key: 'meet', title, value: meets.join(', '), href: places });
+  const step = (id: string) => `/setup-step?group=${w.id}&step=${id}`;
+  // Relatives and friends answer "how long do we wait?" in different steps of their setup.
+  if (w.side === 'kin') return [{ key: 'wait', title: 'How long we wait before worrying', value: row('checkin.wait') || row('agree.wait'), href: `/setup?group=${w.id}` }, meet('Where we could meet')];
+  if (w.side === 'area') return [meet('Gathering place'), { key: 'board', title: 'Notice board', value: row('news.board'), href: step('news') }];
+  if (w.side === 'work') return [meet('Meeting point outside'), { key: 'elsewhere', title: 'Where else we could work', value: row('elsewhere.place'), href: step('elsewhere') }];
+  if (w.side === 'civic') return [{ key: 'centres', title: 'Places people can go', value: [...meets, ...named('shelter')].join(', '), href: places }];
   if (w.side === 'hood') {
     return [
       { key: 'meet', title: 'Where we meet', value: meets.join(', '), href: places },
@@ -148,8 +159,8 @@ export function ourJobs(moment: string, part: Part, changes: Changes, fit: Fits)
 }
 
 /** Every role of a plan in one order, so moving one moves it in each moment. */
-export function ourRoles(side: Side, roleOf: (key: string) => Role | undefined, changes: Changes, fit: Fits): Split<OurRole> {
-  const keys = [...new Set(side.moments.flatMap((m) => m.hood.roles ?? []))];
+export function ourRoles(side: Side, roleOf: (key: string) => Role | undefined, changes: Changes, fit: Fits, who: Who = 'hood'): Split<OurRole> {
+  const keys = [...new Set(side.moments.flatMap((m) => partOf(m, who).roles ?? []))];
   const roles = keys.flatMap((k, i): OurRole[] => {
     const r = roleOf(k);
     if (!r || r.only?.every((f) => fit[f] === false)) return [];
@@ -162,8 +173,10 @@ export function ourRoles(side: Side, roleOf: (key: string) => Role | undefined, 
   return split([...roles, ...added], (r) => !!changes[`role.${r.key}`]?.off);
 }
 /** The roles one moment needs. An added role with no moment is for every moment that has roles. */
-export const rolesAt = (m: Side['moments'][number], roles: OurRole[]) =>
-  (m.hood.roles ? roles.filter((r) => (r.ours === 'added' ? !r.at || r.at.includes(m.id) : m.hood.roles!.includes(r.key))) : []);
+export function rolesAt(m: Side['moments'][number], roles: OurRole[], who: Who = 'hood') {
+  const keys = partOf(m, who).roles;
+  return keys ? roles.filter((r) => (r.ours === 'added' ? !r.at || r.at.includes(m.id) : keys.includes(r.key))) : [];
+}
 
 /** New ranks that move one thing up or down past its neighbour. Usually one change, so two people sorting offline rarely clash. */
 export function move(list: { key: string; rank: number }[], key: string, by: 1 | -1): [key: string, rank: number][] {
@@ -180,11 +193,11 @@ export function move(list: { key: string; rank: number }[], key: string, by: 1 |
 }
 
 /** What to ask about: only what changes something in this plan. */
-export function asks(sides: Side[], side: 'home' | 'hood', roleOf: (key: string) => Role | undefined): Fit[] {
+export function asks(sides: Side[], side: Who, roleOf: (key: string) => Role | undefined): Fit[] {
   const used = new Set<Fit>();
   for (const m of sidesFor(sides, side).flatMap((s) => s.moments)) {
-    for (const j of m[side].jobs) if (j.only) used.add(j.only);
-    for (const r of m[side].roles ?? []) for (const f of roleOf(r)?.only ?? []) used.add(f);
+    for (const j of partOf(m, side).jobs) if (j.only) used.add(j.only);
+    for (const r of partOf(m, side).roles ?? []) for (const f of roleOf(r)?.only ?? []) used.add(f);
   }
   return (['children', 'pets', 'livestock', 'help', 'medicine', 'power', 'nocar'] as const).filter((f) => used.has(f));
 }

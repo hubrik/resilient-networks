@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { AID } from '../src/content/aid.ts';
 import { ELSE } from '../src/content/else.ts';
-import { PLANS, PLAN_SOURCES, ROLES, roleOf, type Part } from '../src/content/plans.ts';
+import { PLANS, PLAN_SOURCES, ROLES, WHO, partOf, roleOf, sourcesOf, type Part, type Who } from '../src/content/plans.ts';
 import { SOURCES, TREE, type Node } from '../src/content/tree.ts';
 
 const name = (id: string) => {
@@ -94,7 +94,7 @@ const STARTER = `# Starter plans, for review
 
 Made from \`src/content/plans.ts\` by \`npm run first-aid-review\`. Do not edit it by hand.
 
-These are the plans every home and neighbourhood starts with, before anyone changes them.
+These are the plans every home and group starts with, before anyone changes them.
 In each moment, the emergency guide's own steps come first. They are only named here:
 their wording is in the app and in [other-emergencies.md](other-emergencies.md).
 
@@ -106,6 +106,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
 - **Lost child:** police or search and rescue.
 - **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
+- **Organizations:** a workplace health and safety professional. **Cities and regions:** the emergency program itself.
 
 ## Where sources differ, or we could not confirm
 
@@ -113,24 +114,26 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
 - **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
+- **Other groups.** What relatives, communities, organizations and cities do is mostly our own wording. The role cards come from Vancouver’s community hubs, and the workplace steps from WorkSafeBC and CCOHS, in outline only. No source says how relatives should share out checking in and offering beds.
+- **Privacy after a hack.** The page we used is about federal law. Many BC organizations fall under BC’s own law, so the app only says to ask the commissioner’s office.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
 ## Plans
 `;
 {
   const out = [STARTER];
+  const NAMES: Record<Who, string> = { home: 'At home', hood: 'In a neighbourhood', kin: 'Relatives and friends', area: 'In a community', work: 'In an organization', civic: 'In a city or region' };
   const part = (who: string, p: Part) => {
     if (!p.jobs.length) return;
     out.push(`**${who}**\n\n${p.jobs.map((j, i) => `${i + 1}. ${j.text}${j.only ? ` _(only if: ${j.only})_` : ''}${j.fixed ? ' _(cannot be changed)_' : ''}${j.why ? ` _${j.why}_` : ''}`).join('\n')}\n`);
     if (p.roles) out.push(`Roles, most important first: ${p.roles.map((r) => roleOf(r)!.title).join(', ')}.\n`);
   };
   for (const p of PLANS) {
-    out.push(`### ${p.title}\n\nSources: ${p.from.map((s) => `[${PLAN_SOURCES[s].name}, ${PLAN_SOURCES[s].title}](${PLAN_SOURCES[s].url})`).join('; ')}\n`);
+    out.push(`### ${p.title}\n\nSources: ${[...new Set(WHO.flatMap((w) => sourcesOf(p, w)))].map((s) => `[${PLAN_SOURCES[s].name}, ${PLAN_SOURCES[s].title}](${PLAN_SOURCES[s].url})`).join('; ')}\n`);
     for (const s of p.sides) for (const m of s.moments) {
       out.push(`#### ${p.sides.length > 1 ? `${s.title}: ` : ''}${m.title}\n`);
       if (m.guide) out.push(`Emergency guide first: ${m.guide.map((g) => `${name(g)} (\`${g}\`)`).join(', ')}.\n`);
-      part('At home', m.home);
-      part('In a neighbourhood', m.hood);
+      for (const w of WHO) part(NAMES[w], partOf(m, w));
     }
   }
   out.push('## Roles\n');

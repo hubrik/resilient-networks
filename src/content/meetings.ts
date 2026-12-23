@@ -28,6 +28,17 @@ export const MEETING_TYPES: MeetingType[] = [
     ],
   },
   {
+    id: 'plans', label: 'Make our emergency plan', about: '45 minutes: go through one scenario and make it yours', title: 'Make our emergency plan',
+    parts: [
+      { t: 'Choose one scenario', m: 5, go: 'plans', how: 'Start with what is most likely here. The starter plan is ready to use, so you are only making it fit.' },
+      { t: 'Read it aloud', m: 10, how: 'One moment at a time. Stop where someone says “that would not work here”.' },
+      { t: 'What needs doing, and in what order?', m: 15, how: 'Leave out names: nobody knows who will be there. Move what matters most to the top.' },
+      { t: 'What if only three of us are there?', m: 5, how: 'What gets done, and what is left? Change the order if that looks wrong.' },
+      { t: 'One gap to fix', m: 5, how: 'Open “Check my plans”. Pick one gap, who will fix it, and by when.' },
+      { t: 'When do we practise it?', m: 5 },
+    ],
+  },
+  {
     id: 'practice', label: 'Practice', about: '40 minutes: try a scenario together, then talk about it', title: 'Practice together',
     parts: [
       { t: 'What we are practicing', m: 5, how: 'Say clearly that this is a test. If something real happens, stop and call 911.' },

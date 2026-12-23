@@ -9,7 +9,7 @@ import { Links } from '../components/List';
 import { close, Page } from '../components/Page';
 import { Numbered, whoWrote } from '../components/PlanParts';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { planOf, roleOf, type Fit, type Moment, type PlanScenario, type Side } from '../content/plans';
+import { partOf, planOf, roleOf, type Fit, type Moment, type PlanScenario, type Side } from '../content/plans';
 import { ALL, asks, deal, move, sidesFor, stepsFrom, type Change, type OurJob, type OurRole } from '../lib/core/plans.ts';
 import { ourSide, useOwners, type Owner } from '../lib/plans';
 import { useEngine } from '../lib/sync';
@@ -85,7 +85,7 @@ function Different({ questions, owner, save }: { questions: Fit[]; owner: Owner;
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {questions.map((f) => <Chip key={f} label={FITS[f][home ? 0 : 1]} on={!!owner.fit[f]} onPress={() => { if (!owner.said[f]) void save(`fit.${f}`, { v: !owner.fit[f] }, ALL); }} />)}
       </View>
-      {!home && <P mute size={14}>Do not write down who. This is only about what the neighbourhood may need.</P>}
+      {!home && <P mute size={14}>Do not write down who. This is only about what the group may need.</P>}
       {fixed.length > 0 && home && (
         <>
           <P mute size={14}>{`Already saved about your home: ${fixed.map((f) => FITS[f][0].toLowerCase()).join(', ')}. To change that, open your household.`}</P>
@@ -98,14 +98,14 @@ function Different({ questions, owner, save }: { questions: Fit[]; owner: Owner;
 
 function Jobs({ plan, side, owner, save }: { plan: PlanScenario; side: Side; owner: Owner; save: Save }) {
   const { roles, jobs } = ourSide(plan, side, owner);
-  const hood = owner.side === 'hood';
-  const withRoles = side.moments.filter((m) => m.hood.roles);
+  const withRoles = side.moments.filter((m) => partOf(m, owner.side).roles);
+  const home = owner.side === 'home';
   return (
     <>
       <H>What needs doing?</H>
-      <P>{hood ? 'Open one to change it. Leave out names: nobody knows who will be here.' : 'Open one to change it. Leave out names: nobody knows who will be home.'}</P>
-      {side.moments.map((m) => <MomentJobs key={m.id} m={m} title={hood ? 'Jobs for everyone' : 'Jobs'} jobs={jobs(m)} owner={owner} save={save} />)}
-      {hood && withRoles.length > 0 && (
+      <P>{home ? 'Open one to change it. Leave out names: nobody knows who will be home.' : 'Open one to change it. Leave out names: nobody knows who will be here.'}</P>
+      {side.moments.map((m) => <MomentJobs key={m.id} m={m} title={home ? 'Jobs' : 'Jobs for everyone'} jobs={jobs(m)} owner={owner} save={save} />)}
+      {withRoles.length > 0 && (
         <>
           <H>Roles, most important first</H>
           <P>With few people, only the first ones are filled. Put what matters most at the top.</P>
@@ -241,25 +241,25 @@ function NewRole({ moments, last, save }: { moments: Moment[]; last: number; sav
 }
 
 function Few({ plan, side, owner }: { plan: PlanScenario; side: Side; owner: Owner }) {
-  const hood = owner.side === 'hood';
+  const byRole = side.moments.some((m) => partOf(m, owner.side).roles);
   const { jobs, rolesAt } = ourSide(plan, side, owner);
-  const moments = side.moments.filter((m) => (hood ? m.hood.roles : jobs(m).shown.length));
+  const moments = side.moments.filter((m) => (byRole ? partOf(m, owner.side).roles : jobs(m).shown.length));
   const [at, setAt] = useState(moments[0]?.id);
-  const [n, setN] = useState(hood ? 3 : 1);
+  const [n, setN] = useState(byRole ? 3 : 1);
   const m = moments.find((x) => x.id === at) ?? moments[0];
   const roles = m ? rolesAt(m) : [];
   return (
     <>
-      <H>{hood ? 'What if only a few of you are there?' : 'What if only some of you are home?'}</H>
+      <H>{byRole ? 'What if only a few of you are there?' : owner.side === 'home' ? 'What if only some of you are home?' : 'What if only some of you can help?'}</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(hood ? [2, 3, 5, 8] : [1, 2, 3]).map((x) => <Chip key={x} label={x === 1 ? '1 person' : `${x} people`} on={x === n} onPress={() => setN(x)} />)}
+        {(byRole ? [2, 3, 5, 8] : [1, 2, 3]).map((x) => <Chip key={x} label={x === 1 ? '1 person' : `${x} people`} on={x === n} onPress={() => setN(x)} />)}
       </View>
       {moments.length > 1 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {moments.map((x) => <Chip key={x.id} label={x.title} on={x.id === m.id} onPress={() => setAt(x.id)} />)}
         </View>
       )}
-      {m && (hood ? (
+      {m && (byRole ? (
         <>
           <Card>
             <H size={17}>Filled first</H>

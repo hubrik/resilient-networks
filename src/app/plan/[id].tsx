@@ -10,7 +10,7 @@ import { Page } from '../../components/Page';
 import { Line, Numbered, whoWrote } from '../../components/PlanParts';
 import { TaskLink } from '../../components/Task';
 import { Button, Card, Chip, H, P } from '../../components/ui';
-import { PLAN_SOURCES, planOf, type Moment, type PlanScenario, type Side } from '../../content/plans';
+import { PLAN_SOURCES, partOf, planOf, sourcesOf, type Moment, type PlanScenario, type Side } from '../../content/plans';
 import { TREE, type Go } from '../../content/tree';
 import { practiceKey, practicesOf } from '../../lib/core/gaps.ts';
 import { sidesFor, type OurJob } from '../../lib/core/plans.ts';
@@ -27,7 +27,8 @@ export default function PlanScreen() {
   if (!owners) return <Page title={plan.title}>{null}</Page>;
   const owner = owners.find((o) => o.id === who) ?? owners[0];
   const sides = sidesFor(plan.sides, owner.side);
-  const now = sides.find((s) => s.id === side) ?? sides[0];
+  // Someone who came for one moment sees the side it is on.
+  const now = sides.find((s) => s.id === side) ?? sides.find((s) => s.moments.some((m) => m.id === moment)) ?? sides[0];
   return (
     <Page title={plan.title}>
       {owners.length > 1 && (
@@ -52,8 +53,8 @@ export default function PlanScreen() {
       {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} plan={plan} side={now} owner={owner} start={m.id === moment} />)}
       <H>The basics</H>
       <Basics owner={owner} />
-      {practicesOf(plan.id, now.id).length > 0 && <Links rows={[{ href: `/practice?plan=${plan.id}&side=${now.id}${owner.id ? `&group=${owner.id}` : ''}`, icon: 'flag-outline', title: 'Practise it', detail: 'With these jobs, and whoever is here' }]} />}
-      <P mute size={13}>Based on: {[...new Set(plan.from.map((s) => PLAN_SOURCES[s].name))].join(', ')}. Not yet reviewed by emergency professionals. If officials tell you something different, follow them.</P>
+      {practicesOf(plan.id, now.id, owner.side).length > 0 && <Links rows={[{ href: `/practice?plan=${plan.id}&side=${now.id}${owner.id ? `&group=${owner.id}` : ''}`, icon: 'flag-outline', title: 'Practise it', detail: 'With these jobs, and whoever is here' }]} />}
+      <P mute size={13}>Based on: {[...new Set(sourcesOf(plan, owner.side).map((s) => PLAN_SOURCES[s].name))].join(', ')}. Not yet reviewed by emergency professionals. If officials tell you something different, follow them.</P>
     </Page>
   );
 }
@@ -74,9 +75,9 @@ function Status({ plan, side, owner }: { plan: PlanScenario; side: Side; owner: 
         <H size={17}>{at ? (owner.id ? `${owner.name}’s own plan` : 'Your own plan') : 'Starter plan'}</H>
         <P>{home
           ? `${at ? '' : 'Ready to use as it is. '}Nobody has a set job: whoever is home shares them out, most important first.`
-          : `${at ? '' : 'Ready to use as it is. '}It names no one, because nobody knows who will be here. Roles are filled when it happens.`}</P>
+          : `${at ? '' : 'Ready to use as it is. '}It names no one, because nobody knows who ${owner.side === 'kin' ? 'can help that day' : 'will be here'}. ${side.moments.some((m) => partOf(m, owner.side).roles) ? 'Roles are' : 'Jobs are'} shared out when it happens.`}</P>
         {!!at && <P mute size={14}>{`Last changed ${day(at)}.${now - at > YEAR ? ' That is over a year ago. Look through it again.' : ''}`}</P>}
-        {practicesOf(plan.id, side.id).length > 0 && <P mute size={14}>{tried ? `Last practised ${day(tried)}.${at > tried ? ' It has changed since.' : now - tried > YEAR ? ' That is over a year ago. Try it again.' : ''}` : 'Not practised yet.'}</P>}
+        {practicesOf(plan.id, side.id, owner.side).length > 0 && <P mute size={14}>{tried ? `Last practised ${day(tried)}.${at > tried ? ' It has changed since.' : now - tried > YEAR ? ' That is over a year ago. Try it again.' : ''}` : 'Not practised yet.'}</P>}
         {owner.canEdit ? <Button label={at ? 'Change it' : 'Make it ours'} onPress={change} /> : <P mute size={14}>Organizers can change this plan.</P>}
       </Card>
       {owner.waiting.length > 0 && (
@@ -94,7 +95,7 @@ function MomentFold({ m, plan, side, owner, start }: { start: boolean; m: Moment
   const ours = ourSide(plan, side, owner);
   const { shown: jobs, hidden } = ours.jobs(m);
   const roles = ours.rolesAt(m);
-  const roleKeys: string[] = m.hood.roles ?? [];
+  const roleKeys: string[] = partOf(m, owner.side).roles ?? [];
   const out = [...hidden.map((j) => j.text), ...ours.roles.hidden.filter((r) => r.ours === 'added' || roleKeys.includes(r.key)).map((r) => r.title)].length;
   return (
     <Fold title={m.title} detail={m.about} icon={m.icon} urgent={m.urgent} start={start}>
@@ -109,7 +110,7 @@ function MomentFold({ m, plan, side, owner, start }: { start: boolean; m: Moment
       })}
       {jobs.length > 0 && (
         <View style={{ gap: 8 }}>
-          <H size={17}>{owner.side === 'hood' ? 'Everyone' : m.guide ? 'Also at home' : 'At home'}</H>
+          <H size={17}>{owner.side !== 'home' ? 'Everyone' : m.guide ? 'Also at home' : 'At home'}</H>
           {jobs.map((j, i) => <JobLine key={j.key} n={i + 1} job={j} by={whoWrote(j.ours, owner)} />)}
         </View>
       )}

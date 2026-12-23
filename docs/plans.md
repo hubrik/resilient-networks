@@ -2,7 +2,7 @@
 
 Made from `src/content/plans.ts` by `npm run first-aid-review`. Do not edit it by hand.
 
-These are the plans every home and neighbourhood starts with, before anyone changes them.
+These are the plans every home and group starts with, before anyone changes them.
 In each moment, the emergency guide's own steps come first. They are only named here:
 their wording is in the app and in [other-emergencies.md](other-emergencies.md).
 
@@ -14,6 +14,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
 - **Lost child:** police or search and rescue.
 - **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
+- **Organizations:** a workplace health and safety professional. **Cities and regions:** the emergency program itself.
 
 ## Where sources differ, or we could not confirm
 
@@ -21,15 +22,17 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
 - **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
+- **Other groups.** What relatives, communities, organizations and cities do is mostly our own wording. The role cards come from Vancouver’s community hubs, and the workplace steps from WorkSafeBC and CCOHS, in outline only. No source says how relatives should share out checking in and offering beds.
+- **Privacy after a hack.** The page we used is about federal law. Many BC organizations fall under BC’s own law, so the app only says to ask the commissioner’s office.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
 ## Plans
 
 ### Wildfire
 
-Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/gov/content/safety/wildfire-status/contact-channels); [Government of BC, Preparing for wildfire evacuation](https://news.gov.bc.ca/factsheets/preparing-for-wildfire-evacuation); [PreparedBC, Stay safe during a wildfire](https://www2.gov.bc.ca/gov/content/safety/emergency-preparedness-response-recovery/preparedbc/know-your-hazards/wildfires/during-wildfire); [Government of BC, Support services during an emergency](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how)
+Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/gov/content/safety/wildfire-status/contact-channels); [Government of BC, Preparing for wildfire evacuation](https://news.gov.bc.ca/factsheets/preparing-for-wildfire-evacuation); [PreparedBC, Stay safe during a wildfire](https://www2.gov.bc.ca/gov/content/safety/emergency-preparedness-response-recovery/preparedbc/know-your-hazards/wildfires/during-wildfire); [Government of BC, Support services during an emergency](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [WorkSafeBC, Review wildfire evacuation plans](https://www.worksafebc.com/en/about-us/news-events/news-releases/2026/August/worksafebc-urges-employers-to-review-wildfire-evacuation-plans); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html)
 
-#### Fire here now
+#### Wildfire: Fire here now
 
 **At home**
 
@@ -49,7 +52,21 @@ Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/
 
 Roles, most important first: Lead, Scribe, Sweepers, First aid, Traffic, Lookout.
 
-#### Smoke nearby
+**In a community**
+
+1. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555. _(cannot be changed)_
+2. Follow your home’s and your neighbourhood’s plan first. The community’s work starts once people are safe.
+
+**In an organization**
+
+1. Raise the alarm. Everyone leaves by the nearest safe way out, visitors too. _(cannot be changed)_
+2. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555. _(cannot be changed)_
+3. Go to the meeting point outside, away from the building and the road. If it is not safe there, keep going.
+4. Nobody goes back in until the fire crew says so. _(cannot be changed)_
+
+Roles, most important first: Lead, Roll call, Help getting out, First aid, Meet the fire crew.
+
+#### Wildfire: Smoke nearby
 
 Emergency guide first: Protect yourself from smoke (`smoke`).
 
@@ -73,7 +90,31 @@ Emergency guide first: Protect yourself from smoke (`smoke`).
 
 Roles, most important first: Lead, Scribe, Door knocking, News, Rides, Animals.
 
-#### Alert: be ready
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Decide if the gathering place opens, and tell everyone when.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Rides.
+
+**In an organization**
+
+1. Move, shorten or stop outdoor work while the air is smoky.
+2. Decide who does not need to come in, and tell them today.
+3. Agree what you would take or shut off if you had to leave, and who does it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Ask the emergency program what would help most, before you start anything.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go.
+
+#### Wildfire: Alert: be ready
 
 Emergency guide first: Get ready to leave (`ready`).
 
@@ -99,7 +140,31 @@ Emergency guide first: Get ready to leave (`ready`).
 
 Roles, most important first: Lead, Scribe, Door knocking, News, Rides, Animals.
 
-#### Order: go now
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Decide if the gathering place opens, and tell everyone when.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Rides, Animals.
+
+**In an organization**
+
+1. Send people home early, first those with children, animals or a long drive.
+2. Pack the contact list, the backup and what you cannot replace. Shut off only what is quick and safe.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Think of who will not see a post: no phone, no internet, another language, just visiting.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Rides.
+
+#### Wildfire: Order: go now
 
 Emergency guide first: Leave now (`order`).
 
@@ -116,7 +181,25 @@ Emergency guide first: Leave now (`order`).
 2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
 3. Say you are out and safe. _So nobody goes back to look for you._
 
-#### Once you are out
+**In a community**
+
+1. Every role stops now. Leave with your own people. _(cannot be changed)_ _No job for the group is worth staying for._
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Say you are out and safe. _So nobody goes back to look for you._
+
+**In an organization**
+
+1. Everyone leaves now. Nobody stays to protect the building or finish a job. _(cannot be changed)_
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Say you are out and safe. _So nobody goes back to look for you._
+
+**In a city or region**
+
+1. Are you in the area of the Order? Leave now. Only people outside it carry on. _(cannot be changed)_
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+
+#### Wildfire: Once you are out
 
 **At home**
 
@@ -134,9 +217,52 @@ Emergency guide first: Leave now (`order`).
 4. Offer or ask for beds, rides and pet care.
 5. Do not go back until officials say it is safe. _(cannot be changed)_
 
+**In a community**
+
+1. Say you are out and safe. _So nobody goes back to look for you._
+2. Find out which areas nobody has heard from, and tell the emergency program.
+3. Offer or ask for beds, rides and pet care.
+4. Do not go back until officials say it is safe. _(cannot be changed)_
+
+**In an organization**
+
+1. Check that everyone is safe and has somewhere to stay.
+2. Start with the work that cannot wait, from another place.
+3. Tell everyone when they will next hear from you, and keep to it.
+4. Do not go back until officials say it is safe. _(cannot be changed)_
+5. Call your insurer before you clean up, and take photos first.
+
+**In a city or region**
+
+1. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+2. Ask each neighbourhood who still needs a bed, a ride or medicine.
+3. Offer or ask for beds, rides and pet care.
+4. Need a place to stay, food or clothing? Register with Emergency Support Services.
+5. Do not go back until officials say it is safe. _(cannot be changed)_
+
+#### A fire near one of us: A fire is near one of us
+
+**Relatives and friends**
+
+1. Is it near you? Follow your own home’s plan first. Tell us where you are going when you can. _(cannot be changed)_
+2. Not near you? One person asks how they are, by text, and tells everyone else. _Twenty calls use up their battery and their time._
+3. Offer a bed, a ride or pet care. Say for how many, and for how long.
+4. Do not drive toward the fire. People who are leaving, and crews, need the road. _(cannot be changed)_
+5. No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.
+
+#### A fire near one of us: They are out
+
+**Relatives and friends**
+
+1. Tell everyone who is safe, and where they are staying.
+2. Need a place to stay, food or clothing? Register with Emergency Support Services.
+3. Take something off their hands: calls, forms, school runs or meals.
+4. Do not go back until officials say it is safe. _(cannot be changed)_
+5. Keep checking in for the next few weeks. It is often harder later.
+
 ### Lost child
 
-Sources: [MissingKids.ca, Lost child: immediate steps](https://missingkids.ca/en/how-can-we-help/lost-child/immediate-steps/); [US National Center for Missing & Exploited Children, Is your child missing?](https://www.missingkids.org/missingchild)
+Sources: [MissingKids.ca, Lost child: immediate steps](https://missingkids.ca/en/how-can-we-help/lost-child/immediate-steps/); [US National Center for Missing & Exploited Children, Is your child missing?](https://www.missingkids.org/missingchild); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf)
 
 #### Our child: First minutes
 
@@ -159,6 +285,30 @@ Emergency guide first: Report it now (`missing`).
 
 Roles, most important first: Lead, With the family, Search nearby, Photo and description.
 
+**Relatives and friends**
+
+1. Live close by? Look around your own place first. The child may be on the way to you.
+2. Do not call the parents. Ask one person who is with them for news. _Police, or the child, may be trying to get through._
+3. Heard from the child today? Tell the parents or police at once, even if it seems small.
+
+**In a community**
+
+1. Make sure someone has called 911. _(cannot be changed)_
+2. Make sure your own children are with an adult.
+3. Everyone checks their own yard, shed and vehicles.
+4. Offer the family and police a warm room with a toilet and a phone.
+
+Roles, most important first: Lead, With the family, Volunteer desk, Gathering place.
+
+**In an organization**
+
+1. Make sure someone has called 911. _(cannot be changed)_
+2. Put someone at each way out, to watch for the child.
+3. Look through every room, cupboard and vehicle on the site.
+4. Keep any camera footage for police.
+
+Roles, most important first: Lead, With the family, Photo and description.
+
 #### Our child: Police are called
 
 **At home**
@@ -176,6 +326,32 @@ Roles, most important first: Lead, With the family, Search nearby, Photo and des
 
 Roles, most important first: Lead, With the family, Photo and description.
 
+**Relatives and friends**
+
+1. Do not call the parents. Ask one person who is with them for news. _Police, or the child, may be trying to get through._
+2. Ask if someone should come: to stay with the parents, or to look after their other children.
+3. Share a photo only if the family or police ask you to.
+
+**In a community**
+
+1. Do what police ask. They may want people to stop searching. _(cannot be changed)_
+2. The lead tells police which places have been checked, and when.
+
+Roles, most important first: Lead, Volunteer desk, Gathering place.
+
+**In an organization**
+
+1. Do what police ask. They may want people to stop searching. _(cannot be changed)_
+2. The lead tells police which places have been checked, and when.
+
+Roles, most important first: Lead, With the family.
+
+**In a city or region**
+
+1. Do what police ask. They may want people to stop searching. _(cannot be changed)_
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Share a photo only if the family or police ask you to.
+
 #### Our child: Found
 
 **At home**
@@ -188,6 +364,27 @@ Roles, most important first: Lead, With the family, Photo and description.
 **In a neighbourhood**
 
 1. Tell everyone the search is over, and check that everyone who searched is back.
+2. Delete the photo, and take down any posts.
+
+**Relatives and friends**
+
+1. Tell the relatives and friends who have been waiting for news.
+2. Delete the photo, and take down any posts.
+3. Give the family a quiet day. Offer a meal, and ask what they need later.
+
+**In a community**
+
+1. Tell everyone the search is over, and check that everyone who searched is back.
+2. Delete the photo, and take down any posts.
+
+**In an organization**
+
+1. Tell everyone the search is over, and check that everyone who searched is back.
+2. Delete the photo, and take down any posts.
+
+**In a city or region**
+
+1. Post that the search is over, and take down the photo and the name.
 2. Delete the photo, and take down any posts.
 
 #### Someone else’s child: You hear about it
@@ -219,7 +416,7 @@ Roles, most important first: Lead, With the family, Photo and description.
 
 ### Cyber attack or long outage
 
-Sources: [Government of Canada, Power outages](https://www.canada.ca/en/services/policing/emergencies/preparedness/get-prepared/hazards-emergencies/power-outages/how-prepare.html); [Get Cyber Safe, Recovering a hacked account](https://www.getcybersafe.gc.ca/en/blogs/recovering-hacked-account); [Canadian Centre for Cyber Security, Ransomware: how to prevent and recover](https://cyber.gc.ca/en/guidance/ransomware-how-prevent-and-recover-itsap00099); [Canadian Centre for Cyber Security, Have you been a victim of cybercrime?](https://cyber.gc.ca/en/guidance/have-you-been-victim-cybercrime)
+Sources: [Government of Canada, Power outages](https://www.canada.ca/en/services/policing/emergencies/preparedness/get-prepared/hazards-emergencies/power-outages/how-prepare.html); [Get Cyber Safe, Recovering a hacked account](https://www.getcybersafe.gc.ca/en/blogs/recovering-hacked-account); [Canadian Centre for Cyber Security, Ransomware: how to prevent and recover](https://cyber.gc.ca/en/guidance/ransomware-how-prevent-and-recover-itsap00099); [Canadian Centre for Cyber Security, Have you been a victim of cybercrime?](https://cyber.gc.ca/en/guidance/have-you-been-victim-cybercrime); [Canadian Telecommunications Association, Using your mobile phone in an emergency](https://canadatelecoms.ca/consumer_resource/using-your-mobile-phone-in-an-emergency/); [Canadian Anti-Fraud Centre, Emergency scams](https://antifraudcentre-centreantifraude.ca/scams-fraudes/emergency-urgence-eng.htm); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html); [Privacy Commissioner of Canada, Reporting a privacy breach](https://priv.gc.ca/en/privacy-topics/business-privacy/safeguards-and-breaches/privacy-breaches/respond-to-a-privacy-breach-at-your-business/gd_pb_201810/)
 
 #### Services are down: First hour
 
@@ -240,6 +437,35 @@ Emergency guide first: You can still do everything here (`nonet`), Ride out the 
 
 Roles, most important first: Lead, Scribe, Door knocking, Warm or cool room, Water and food, News.
 
+**Relatives and friends**
+
+1. Send one text to the person you all chose far away. They tell the others. _Texts may get through when calls do not._
+2. No word from someone who lives alone? Ask a neighbour of theirs to knock.
+
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Decide if the gathering place opens, and tell everyone when.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Water and food.
+
+**In an organization**
+
+1. Check what works: power, water, heat, phones, bank cards.
+2. Stop anything that is not safe without power, light or phones.
+3. Switch to paper: who is here, and what you must keep track of.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Ask the emergency program what would help most, before you start anything.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go.
+
 #### Services are down: First day
 
 Emergency guide first: Check your food (`food`).
@@ -258,6 +484,34 @@ Emergency guide first: Check your food (`food`).
 
 Roles, most important first: Lead, Scribe, Door knocking, Warm or cool room, Water and food, News.
 
+**Relatives and friends**
+
+1. Agree on a time each day to try again. Keep phones off in between, to save the battery.
+2. Ask anyone who has no heat, or needs power for medical equipment, to come and stay.
+
+**In a community**
+
+1. Meet at the same time and place each day, to share news.
+2. Put up a paper notice where everyone passes.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Decide today if you open tomorrow, and tell everyone.
+2. Check food, medicine and anything else that has to stay cold.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+2. Put up a paper notice where everyone passes.
+3. Ask the agencies who know people at higher risk what they still need.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Water and food.
+
 #### Services are down: Days after
 
 **At home**
@@ -275,6 +529,36 @@ Roles, most important first: Lead, Scribe, Door knocking, Warm or cool room, Wat
 
 Roles, most important first: Lead, Scribe, Door knocking, Warm or cool room, Water and food, News.
 
+**Relatives and friends**
+
+1. Talk about who could take someone in, and for how long.
+2. Be careful with messages about the outage. Scams follow the news.
+
+**In a community**
+
+1. Share what is running low, and what there is plenty of.
+2. Change who has each role, so people can rest.
+3. Tell your local emergency program what people here need.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Work out how people will be paid, and tell them.
+2. Call the suppliers you cannot do without. Ask what they can still deliver.
+3. Change who has each role, so people can rest.
+4. Be careful with messages about the outage. Scams follow the news.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Tell your local emergency program what people here need.
+2. Change who has each role, so people can rest.
+3. Be careful with messages about the outage. Scams follow the news.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Water and food.
+
 #### Our accounts or devices: Stop it
 
 Emergency guide first: Stop it from spreading (`scam`).
@@ -284,6 +568,19 @@ Emergency guide first: Stop it from spreading (`scam`).
 1. Take the device off the internet: turn off Wi-Fi and unplug the cable. Leave it on. _It stops the attack from spreading, and keeps evidence._
 2. Use a different device to change passwords. Start with your email. _Your email can reset all the others._
 3. Asked for a ransom? Talk to police before you decide. Paying may not get your files back.
+
+**Relatives and friends**
+
+1. A message or call asking for money? Hang up, and call that person on a number you already have.
+2. Tell everyone whose account was hacked, so nobody clicks on what it sends.
+
+**In an organization**
+
+1. Take the device off the internet: turn off Wi-Fi and unplug the cable. Leave it on. _It stops the attack from spreading, and keeps evidence._
+2. Asked for a ransom? Talk to police and your insurer before anyone answers.
+3. Change the passwords for email, banking and admin accounts, from a clean device.
+
+Roles, most important first: Lead, Computers and accounts, Tell everyone, Work that cannot stop.
 
 #### Our accounts or devices: Report it
 
@@ -295,6 +592,15 @@ Emergency guide first: Stop it from spreading (`scam`).
 4. Passport or Social Insurance Number exposed? Tell Service Canada.
 5. Warn people who may get messages from your account.
 
+**In an organization**
+
+1. Report it to your local police, and keep the file number.
+2. Report it to the Canadian Anti-Fraud Centre: 1-888-495-8501.
+3. Could personal details have been taken? Ask the privacy commissioner’s office who you have to tell, and how soon.
+4. Tell your bank and your insurer.
+
+Roles, most important first: Lead, Computers and accounts, Tell everyone.
+
 #### Our accounts or devices: Recover
 
 **At home**
@@ -304,6 +610,15 @@ Emergency guide first: Stop it from spreading (`scam`).
 3. Have the device cleaned before you bring files back from a backup.
 4. Install every update.
 5. Look over your bank and card statements for a few months.
+
+**In an organization**
+
+1. Have the device cleaned before you bring files back from a backup.
+2. Turn on two-step sign-in, and give every account its own password.
+3. Install every update.
+4. Find out how they got in, and close that way before you go back to normal.
+
+Roles, most important first: Lead, Computers and accounts.
 
 ## Roles
 
@@ -444,3 +759,103 @@ Shares out what the street has. 1 or 2 people.
 2. Use food from the fridge first, while it is still safe.
 3. Think of babies, special diets and pets.
 4. Tell the lead what will run out first.
+
+### Link to officials
+
+Speaks with the emergency program and responders. 1 person. Someone who is away can do it.
+
+1. Call or message the local emergency program. Say who you are and what your group can do.
+2. Ask what would help, and what to leave alone.
+3. Tell them what people need, by area. Give names only when someone has said yes.
+4. Bring back what they said, with the time.
+
+### Gathering place
+
+Opens the hall, and looks after everyone who comes. 2 or more people.
+
+1. Check that the building is safe: no smoke, no damage, a clear way out.
+2. See what works: power, water, heat, toilets.
+3. Greet each person at the door, and ask what they need.
+4. Put a board by the door with what is known, and the time.
+5. Close it, and send everyone on, if it stops being safe.
+
+### Neighbourhood contacts
+
+Hears from each area, and from places that could be missed. 2 people. Someone who is away can do it.
+
+1. Reach one person in each neighbourhood.
+2. Ask how people are, and what they need.
+3. Reach care homes, camps, farms and places where visitors stay.
+4. Tell the lead which areas nobody has heard from.
+
+### Volunteer desk
+
+Knows who is helping, and where they are. 1 or 2 people.
+
+1. Write down each helper, where they are going and when they are due back.
+2. Send people in twos, only where officials say it is safe.
+3. Check everyone back in.
+4. Tell the lead at once if someone is late.
+5. Send people home to rest.
+
+### Roll call
+
+Knows who was in, and who is out. 1 person for each site.
+
+1. Take the list of who is in today, with visitors and contractors.
+2. Count everyone at the meeting point.
+3. Tell the fire crew who is missing, and where they were last seen.
+4. Reach people who were off site, or on their way in.
+
+### Help getting out
+
+Helps anyone who cannot leave quickly alone. 2 people for each person who needs it.
+
+1. Go to the people who asked for help ahead of time.
+2. Ask each of them how they want to be helped.
+3. Do not use a lift during a fire.
+4. Cannot get someone out? Tell the fire crew exactly where they are.
+
+### Meet the fire crew
+
+Shows responders the way in. 1 person.
+
+1. Wait where the crew will arrive, away from the building.
+2. Tell them what is burning, who is missing and what is stored inside.
+3. Give them keys and plans of the building, if you have them with you.
+
+### Tell everyone
+
+Lets staff, volunteers and clients know. 1 person. Someone who is away can do it.
+
+1. Say if you are open or closed, and when you will next send word.
+2. Tell people who are on their way in first.
+3. Reach clients or families who depend on you.
+4. Use your second way to reach people if the first one is down.
+
+### Work that cannot stop
+
+Keeps only the most important work going. 1 or 2 people. Someone who is away can do it.
+
+1. Look at the list of what cannot stop, and how long each could wait.
+2. Choose the first one, and who can do it safely today.
+3. Do the rest later, or from another place.
+4. Tell the lead what will stop, and who that affects.
+
+### Computers and accounts
+
+Works with whoever looks after your computers. 1 person. Someone who is away can do it.
+
+1. Call whoever looks after your computers, from a phone that is not affected.
+2. List which devices and accounts are affected.
+3. Keep a note of what you saw and did, with times.
+4. Do not wipe anything until they say so.
+
+### Places people can go
+
+Confirms what is open, before anyone is sent there. 1 or 2 people. Someone who is away can do it.
+
+1. Ask each place if it is open, until when, and for how many.
+2. Ask about wheelchairs, pets and power for medical equipment.
+3. Pass it on with the time you checked.
+4. Check again every few hours, and take down what has closed.

@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { planOf } from '../content/plans';
+import { partOf, planOf } from '../content/plans';
 import type { Action, Go } from '../content/tree';
 import { companyIn, jobsNow, upNext, type Company, type OurJob } from '../lib/core/plans.ts';
 import { ourSide, type Owner } from '../lib/plans';
@@ -11,7 +11,7 @@ import { whoWrote } from './PlanParts';
 import { Button, Chip, P } from './ui';
 
 const WITH: Record<Company, string> = { children: 'Children', pets: 'Pets', livestock: 'Livestock', help: 'Someone who needs more time' };
-export type PlanNowAt = { plan: string; moment: string; title: string; jobs: OurJob[]; /** Who to ask about: the same in every moment, so an answer never hides someone we did not ask about. */ ask: Company[]; home: Owner; hoods: Owner[]; /** The fire is here: everyone gathers first, to be counted. */ gather: boolean };
+export type PlanNowAt = { plan: string; moment: string; title: string; jobs: OurJob[]; /** Who to ask about: the same in every moment, so an answer never hides someone we did not ask about. */ ask: Company[]; home: Owner; /** With roles to fill in this moment. */ groups: Owner[]; /** The fire is here: everyone gathers first, to be counted. */ gather: boolean };
 
 /** What this person's home does in this moment. The first home is the one they live in. */
 export function inPlan(at: NonNullable<Action['moment']>, owners: Owner[]): PlanNowAt | null {
@@ -26,7 +26,7 @@ export function inPlan(at: NonNullable<Action['moment']>, owners: Owner[]): Plan
     ask: companyIn(side.moments.flatMap((x) => ours.jobs(x).shown)),
     title: `${home.changedAt[plan.id] && home.id ? `${home.name}’s plan` : 'Your plan'}: ${plan.title}`,
     // Only where neighbours have something to do together. At an Order that is over: everyone leaves.
-    hoods: m.hood.roles ? owners.filter((o) => o.side === 'hood') : [],
+    groups: owners.filter((o) => o.side !== 'home' && partOf(m, o.side).roles),
     gather: plan.id === 'wildfire' && m.id === 'here',
   };
 }
@@ -42,7 +42,7 @@ export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: {
   const shown = all ? jobs : upNext(jobs, (k) => !!ticked[key(k)]);
   const gone = companyIn(now.jobs).filter((c) => c !== 'children' && here && !here.includes(c));
   const pick = (c: Company) => setHere(here?.includes(c) ? here.filter((x) => x !== c) : [...(here ?? []), c]);
-  const meets = now.gather ? [...now.hoods, now.home].flatMap((o) => {
+  const meets = now.gather ? [...now.groups.filter((o) => o.side === 'hood'), now.home].flatMap((o) => {
     const at = o.basics.find((b) => b.key === 'meet')?.value;
     return at ? [{ id: o.id, label: o.side === 'hood' ? `Meet ${o.name} at` : 'Meet your family at', at }] : [];
   }) : [];
@@ -73,9 +73,9 @@ export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: {
   );
 }
 
-/** A way to read what the neighbourhood does now. Opening it starts nothing for anyone. */
+/** A way to read what this person’s groups do now. Opening it starts nothing for anyone. */
 export function PlanLinks({ now }: { now: PlanNowAt }) {
-  return now.hoods.map((o) => (
-    <Button key={o.id} ghost icon="people" label={`What ${o.name} does now`} onPress={() => router.push(`/plan/${now.plan}?group=${o.id}&moment=${now.moment}`)} />
-  ));
+  const [first, ...rest] = now.groups;
+  // One button, however many groups: the page lets them choose whose plan to read.
+  return first && <Button ghost icon="people" label={rest.length ? 'What my groups do now' : `What ${first.name} does now`} onPress={() => router.push(`/plan/${now.plan}?group=${first.id}&moment=${now.moment}`)} />;
 }
