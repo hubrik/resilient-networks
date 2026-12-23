@@ -8,6 +8,7 @@ import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
 import { KINDS } from '../src/content/kinds.ts';
 import { GO, SETUPS, setupOf } from '../src/content/setup.ts';
+import { PLANS, PLAN_SOURCES, ROLES, roleOf, type Job } from '../src/content/plans.ts';
 import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
@@ -93,10 +94,46 @@ for (const [kind, setup] of [...Object.entries(SETUPS), ['City or region', REGIO
   }
 }
 
+// Plans: every guide screen, role and page exists, and a key always means the same thing.
+const jobs = new Map<string, Job>();
+const usedRoles = new Set<string>();
+const KEY = /^[a-z]{1,20}$/;
+for (const p of PLANS) {
+  if (p.practice && !SCENARIOS.some((s) => s.id === p.practice)) errors.push(`plan ${p.id}: no practice called "${p.practice}"`);
+  for (const id of [p.id, ...p.sides.flatMap((s) => [s.id, ...s.moments.map((m) => m.id)])]) if (!KEY.test(id)) errors.push(`plan ${p.id}: "${id}" must be lowercase letters`);
+  for (const s of p.sides) {
+    if (new Set(s.moments.map((m) => m.id)).size !== s.moments.length) errors.push(`plan ${p.id}: a moment is used twice in "${s.id}"`);
+    for (const m of s.moments) {
+      const at = `plan ${p.id}, ${m.id}`;
+      for (const g of m.guide ?? []) if (TREE[g]?.kind !== 'action') errors.push(`${at}: "${g}" is not a screen of steps in the emergency guide`);
+      if (!m.home.jobs.length || (!s.homeOnly && !m.hood.jobs.length)) errors.push(`${at}: nothing to do`);
+      for (const part of [m.home, m.hood]) {
+        if (new Set(part.jobs.map((j) => j.key)).size !== part.jobs.length) errors.push(`${at}: a job is there twice`);
+        for (const r of part.roles ?? []) { usedRoles.add(r); if (!roleOf(r)) errors.push(`${at}: no role "${r}"`); }
+        for (const j of part.jobs) {
+          const first = jobs.get(j.key);
+          if (!KEY.test(j.key)) errors.push(`${at}: "${j.key}" must be lowercase letters`);
+          if (first && (first.text !== j.text || first.only !== j.only)) errors.push(`${at}: "${j.key}" means two different jobs`);
+          jobs.set(j.key, j);
+          const page = j.go && 'href' in j.go ? j.go.href.split('?')[0] : '';
+          if (page.startsWith('/step/') ? !STEPS.some((x) => x.id === page.slice(6)) : page && !existsSync(new URL(`../src/app${page}.tsx`, import.meta.url))) errors.push(`${at}: "${j.text}" opens a missing page "${page}"`);
+          if (j.go && 'to' in j.go) errors.push(`${at}: "${j.text}" must open a page, a number or a web page`);
+        }
+      }
+    }
+  }
+}
+for (const r of ROLES) {
+  if (!KEY.test(r.key) || !usedRoles.has(r.key)) errors.push(`role "${r.key}" is not used, or is not lowercase letters`);
+  if (!r.steps.length || r.steps.length > 5) errors.push(`role ${r.key} has ${r.steps.length} steps (1 to 5)`);
+}
+for (const s of Object.keys(PLAN_SOURCES)) if (!PLANS.some((p) => p.from.some((f) => f === s))) errors.push(`plan source "${s}" is not used`);
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
 console.log(`Group setup OK: ${Object.keys(SETUPS).join(', ')}.`);
+console.log(`Plans OK: ${PLANS.map((p) => p.id).join(', ')}, ${jobs.size} jobs, ${ROLES.length} roles.`);
 console.log(`Region packs OK: ${BUNDLED.map((p) => p.id).join(', ')}.`);
 console.log(`Emergency tree OK: ${Object.keys(TREE).length} screens, all reachable, max 4 answers.`);

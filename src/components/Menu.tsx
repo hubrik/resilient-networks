@@ -13,7 +13,7 @@ const ITEMS: { href: Href; label: string; detail?: string; icon: keyof typeof Io
   { href: '/', label: 'Home', icon: 'home-outline' },
   { href: '/people', label: 'People', icon: 'person-outline' },
   { href: '/groups', label: 'Groups', icon: 'people-outline' },
-  { href: '/step/plan', label: 'Plans', icon: 'map-outline' },
+  { href: '/plans', label: 'Plans', icon: 'map-outline' },
   { href: '/places', label: 'Places', icon: 'location-outline' },
   { href: '/records', label: 'My records', icon: 'document-text-outline' },
   { href: '/practice', label: 'Practice', icon: 'flag-outline' },

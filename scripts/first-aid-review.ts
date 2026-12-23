@@ -1,9 +1,10 @@
 // Writes docs/first-aid.md, for a first aid professional to review, and
 // docs/other-emergencies.md, for local emergency professionals: every screen with
-// its sources. The notes at the top live here.
+// its sources, and docs/plans.md for the starter plans. The notes at the top live here.
 import { writeFileSync } from 'node:fs';
 import { AID } from '../src/content/aid.ts';
 import { ELSE } from '../src/content/else.ts';
+import { PLANS, PLAN_SOURCES, ROLES, roleOf, type Part } from '../src/content/plans.ts';
 import { SOURCES, TREE, type Node } from '../src/content/tree.ts';
 
 const name = (id: string) => {
@@ -88,3 +89,52 @@ const write = (file: string, top: string, nodes: Record<string, Node>) => {
 };
 write('first-aid.md', FIRST_AID, AID);
 write('other-emergencies.md', OTHER, ELSE);
+
+const STARTER = `# Starter plans, for review
+
+Made from \`src/content/plans.ts\` by \`npm run first-aid-review\`. Do not edit it by hand.
+
+These are the plans every home and neighbourhood starts with, before anyone changes them.
+In each moment, the emergency guide's own steps come first. They are only named here:
+their wording is in the app and in [other-emergencies.md](other-emergencies.md).
+
+**Not yet reviewed by emergency professionals.** Written on 2026-12-23 by an AI assistant
+that read the sources through a tool that summarizes pages. Check the wording against the originals.
+
+## Who should review what
+
+- **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
+- **Lost child:** police or search and rescue.
+- **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
+
+## Where sources differ, or we could not confirm
+
+- **When to call about a lost child.** MissingKids.ca says to look close by first and call police if the child is not found right away. The US centre says to call immediately. The app says to call 911 straight away, and that one person calls while another looks.
+- **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
+- **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, starting with the email password, who has the children, cash, and meeting at a set time each day.
+- **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
+- **BC only.** The wildfire numbers and Emergency Support Services.
+
+## Plans
+`;
+{
+  const out = [STARTER];
+  const part = (who: string, p: Part) => {
+    if (!p.jobs.length) return;
+    out.push(`**${who}**\n\n${p.jobs.map((j, i) => `${i + 1}. ${j.text}${j.only ? ` _(only if: ${j.only})_` : ''}${j.why ? ` _${j.why}_` : ''}`).join('\n')}\n`);
+    if (p.roles) out.push(`Roles, most important first: ${p.roles.map((r) => roleOf(r)!.title).join(', ')}.\n`);
+  };
+  for (const p of PLANS) {
+    out.push(`### ${p.title}\n\nSources: ${p.from.map((s) => `[${PLAN_SOURCES[s].name}, ${PLAN_SOURCES[s].title}](${PLAN_SOURCES[s].url})`).join('; ')}\n`);
+    for (const s of p.sides) for (const m of s.moments) {
+      out.push(`#### ${p.sides.length > 1 ? `${s.title}: ` : ''}${m.title}\n`);
+      if (m.guide) out.push(`Emergency guide first: ${m.guide.map((g) => `${name(g)} (\`${g}\`)`).join(', ')}.\n`);
+      part('At home', m.home);
+      part('In a neighbourhood', m.hood);
+    }
+  }
+  out.push('## Roles\n');
+  for (const r of ROLES) out.push(`### ${r.title}\n\n${r.about}. ${r.people}.${r.needs ? ` Needs: ${r.needs.toLowerCase()}.` : ''}${r.away ? ' Someone who is away can do it.' : ''}\n\n${r.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n`);
+  writeFileSync(new URL('../docs/plans.md', import.meta.url), out.join('\n'));
+  console.log(`Wrote docs/plans.md: ${PLANS.length} plans, ${ROLES.length} roles.`);
+}
