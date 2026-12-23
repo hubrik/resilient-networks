@@ -35,6 +35,7 @@ must review them before anyone relies on them.
 - How to pack a deep wound by hand. The Red Cross learner guide does not teach it.
 - Canadian guidance for a birth before help arrives. Ours comes from an Australian and a US university.
 - Falling through ice comes from a Canadian rescue instructor quoted by CBC, not an official guide.
+- Satellite texting. Which phones and plans can text 911 changes often. Rogers and Apple were read on 2026-12-23. The 604 callback note is only shown in BC, and lives in \`src/content/callback.ts\`.
 - Improvising a tourniquet is only mentioned in the Red Cross guide. The twisting method needs a trained eye.
 
 ## Screens
