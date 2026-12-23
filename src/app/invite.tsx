@@ -10,6 +10,7 @@ import { Qr } from '../components/Qr';
 import { Button, Card, Chip, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
 import { getGroup, getInvites, getPeople, useQuery } from '../db';
+import { inviteText } from '../lib/core/invitetext.ts';
 import { linkFor } from '../lib/invites';
 import { printPoster } from '../lib/print';
 import { useEngine } from '../lib/sync';
@@ -38,7 +39,7 @@ export default function Invite() {
     return { link, code: row?.code ?? null };
   };
   const text = (i: { link: string; code: string | null }) =>
-    `Join ${group.name} on Resilient Networks, so we can check on each other in an emergency.\n${i.link}${i.code ? `\nOr open the app and type the code ${i.code}` : ''}\nThis invitation expires in 7 days.`;
+    inviteText([{ group: group.name, ...i }]);
   const guard = (fn: () => Promise<void>) => () => {
     setNote('');
     fn().catch(() => setNote('That did not work. Try again.'));

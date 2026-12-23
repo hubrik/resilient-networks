@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step, Steps } from '../components/EmergencyKit';
 import { close as leave } from '../components/Page';
+import { statusLine } from '../lib/people';
 import { Tell911 } from '../components/Tell911';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
@@ -139,7 +140,6 @@ export default function Emergency() {
   );
 
   const circle = people.filter((p) => p.circle !== 'resources');
-  const word = { safe: 'Safe', help: 'Needs help', unknown: 'No word yet' };
 
   return (
     <EmergencyScreen
@@ -196,8 +196,7 @@ export default function Emergency() {
           {circle.length > 0 && !practice && (
             <Panel title="Your people">
               {circle.map((p, i) => (
-                <Someone key={p.id} first={!i} name={p.name} status={p.status}
-                  detail={`${word[p.status]}${p.status !== 'unknown' && p.status_at ? `, ${when(p.status_at)}` : ''}`} />
+                <Someone key={p.id} first={!i} name={p.name} status={p.status} onPress={() => router.push(`/person/${p.id}`)} detail={statusLine(p)} />
               ))}
             </Panel>
           )}
