@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { setMenu } from '../lib/menu';
 import { useGoHome, useWhere, type HomeHref } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 
@@ -42,7 +43,7 @@ export function BottomBar() {
             return (
               <View key={href} style={styles.tab}>
                 <Pressable
-                  onPress={() => router.push('/emergency')}
+                  onPress={() => { setMenu(false); router.push('/emergency'); }}
                   accessibilityRole="button"
                   accessibilityLabel="Emergency. Tap for help now"
                   style={({ pressed }) => [styles.sos, { backgroundColor: t.red, borderColor: t.card, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
@@ -57,7 +58,7 @@ export function BottomBar() {
           return (
             <Pressable
               key={href}
-              onPress={() => goHome(href)}
+              onPress={() => { setMenu(false); goHome(href); }}
               accessibilityRole="tab"
               accessibilityLabel={label}
               accessibilityState={{ selected: on }}
