@@ -23,6 +23,7 @@ must review them before anyone relies on them.
 - How to pack a deep wound by hand. The Red Cross learner guide does not teach it.
 - Canadian guidance for a birth before help arrives. Ours comes from an Australian and a US university.
 - Falling through ice comes from a Canadian rescue instructor quoted by CBC, not an official guide.
+- Satellite texting. Which phones and plans can text 911 changes often. Rogers and Apple were read on 2026-12-23. The 604 callback note is only shown in BC, and lives in `src/content/callback.ts`.
 - Improvising a tourniquet is only mentioned in the Red Cross guide. The twisting method needs a trained eye.
 
 ## Screens
@@ -45,13 +46,13 @@ Sources: [RCMP, Tips for calling emergency services](https://rcmp.ca/en/bc/safet
 `nocall`
 
 1. Wait 10 seconds, then try again. Try even with no bars: another network may carry it. **[Call 911]**
-2. Try another phone, or a landline.
+2. Shout for help. Try another phone or a landline, or send someone to find one.
 3. iPhone 14 or newer: go outside, call 911, then tap Emergency Text via Satellite.
-4. Shout for help. Send someone to find a phone or a responder.
+4. Have Rogers Satellite? Go outside and text 911: there is a message to copy below. An ordinary text to 911 does not arrive.
 5. Start first aid while you wait. **[First aid steps]**
 6. No ambulance can come? If it is safe to move them, have someone drive them to hospital.
 
-Sources: [Rogers, 9-1-1 on your phone](https://www.rogers.com/911); [Apple, Emergency SOS via satellite](https://support.apple.com/en-euro/101573); [Canadian Red Cross, First Aid & CPR learner guide, 2025](https://cdn.redcross.ca/prodmedia/crc/azure/documents/first-aid-program-2025/fa_cpr_learner_guide_en.pdf); [HealthLink BC, Heart attack and unstable angina](https://www.healthlinkbc.ca/healthwise/heart-attack-and-unstable-angina)
+Sources: [Rogers, 9-1-1 on your phone](https://www.rogers.com/911); [Text with 9-1-1, Questions and answers](https://www.textwith911.ca/en/faqs/); [Apple, Emergency SOS via satellite](https://support.apple.com/en-euro/101573); [Canadian Red Cross, First Aid & CPR learner guide, 2025](https://cdn.redcross.ca/prodmedia/crc/azure/documents/first-aid-program-2025/fa_cpr_learner_guide_en.pdf); [HealthLink BC, Heart attack and unstable angina](https://www.healthlinkbc.ca/healthwise/heart-attack-and-unstable-angina)
 
 ### What is the problem?
 
