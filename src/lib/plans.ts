@@ -1,19 +1,59 @@
-// Reads what the plans need from this phone. Nothing here is sent anywhere.
+// Reads what the plans need from this phone.
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { roleOf, type Moment, type PlanScenario, type Side } from '../content/plans';
 import { getAnswers, getGroups, getPlaces, getWork, useQuery } from '../db';
-import { basics, fits, whose, type Basic, type Whose } from './core/plans.ts';
+import { ALL, basics, fits, fitWith, ourJobs, ourRoles, readChange, rolesAt, whose, type Basic, type Change, type Changes, type OurRole, type Whose } from './core/plans.ts';
 
-export type Owner = Whose & { basics: Basic[]; fit: ReturnType<typeof fits> };
+export type Owner = Whose & {
+  basics: Basic[]; fit: ReturnType<typeof fits>;
+  /** What was answered somewhere else in the app, such as in the household step. */
+  said: ReturnType<typeof fits>;
+  /** By plan, then by what changed. */
+  changes: Record<string, Changes>;
+  /** When each plan was last changed here. A plan that is not in it is still the starter plan. */
+  changedAt: Record<string, number>;
+  dangers: unknown;
+  canEdit: boolean;
+  /** Plans changed on this phone before there was a family group to share them with. */
+  waiting: string[];
+};
 
+type Saved = { group_id: string; plan: string; key: string; data: string; at: number };
 export async function getOwners(db: SQLiteDatabase): Promise<Owner[]> {
   const [groups, answers] = [await getGroups(db), await getAnswers(db)];
+  const saved = (await db.getAllAsync<Saved>('SELECT * FROM plans')).map((r) => ({ ...r, change: readChange(JSON.parse(r.data)) })).filter((r) => Object.keys(r.change).length);
   const out: Owner[] = [];
   for (const w of whose(groups)) {
     const rows = w.id ? (await getWork(db, w.id)).rows : {};
     const places = (await getPlaces(db, w.id)).map((p) => ({ type: p.data.type, what: p.data.what }));
-    out.push({ ...w, basics: basics(w, { answers, places, rows }), fit: fits(w.mine ? answers.household : undefined, rows['about.has']?.v) });
+    const said = fits(w.mine ? answers.household : undefined, rows['about.has']?.v);
+    const g = groups.find((x) => x.id === w.id);
+    const changes: Owner['changes'] = {};
+    const changedAt: Owner['changedAt'] = {};
+    for (const r of saved.filter((x) => x.group_id === w.id)) {
+      (changes[r.plan] ??= {})[r.key] = r.change;
+      changedAt[r.plan] = Math.max(changedAt[r.plan] ?? 0, r.at);
+    }
+    out.push({
+      ...w, basics: basics(w, { answers, places, rows }), said, fit: fitWith(said, changes[ALL] ?? {}), changes, changedAt,
+      dangers: rows['risks.dangers']?.v ?? rows['dangers.main']?.v,
+      canEdit: !g || w.side === 'home' || g.state === 'local' || g.role === 'organizer',
+      waiting: w.mine && w.id ? [...new Set(saved.filter((x) => !x.group_id).map((x) => x.plan))] : [],
+    });
   }
   return out;
 }
 /** Null until it has been read. */
 export const useOwners = () => useQuery<Owner[] | null>(getOwners, null);
+
+/** One side of a plan as this home or group has it. */
+export function ourSide(plan: PlanScenario, side: Side, o: Owner) {
+  const changes = o.changes[plan.id] ?? {};
+  const roles = o.side === 'hood' ? ourRoles(side, roleOf, changes, o.fit) : { shown: [], hidden: [] as OurRole[] };
+  return {
+    roles,
+    jobs: (m: Moment) => ourJobs(m.id, m[o.side], changes, o.fit),
+    rolesAt: (m: Moment) => rolesAt(m, roles.shown),
+  };
+}
+export type { Change };

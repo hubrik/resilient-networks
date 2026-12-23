@@ -111,7 +111,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 
 - **When to call about a lost child.** MissingKids.ca says to look close by first and call police if the child is not found right away. The US centre says to call immediately. The app says to call 911 straight away, and that one person calls while another looks.
 - **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
-- **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, starting with the email password, who has the children, cash, and meeting at a set time each day.
+- **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
@@ -121,7 +121,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
   const out = [STARTER];
   const part = (who: string, p: Part) => {
     if (!p.jobs.length) return;
-    out.push(`**${who}**\n\n${p.jobs.map((j, i) => `${i + 1}. ${j.text}${j.only ? ` _(only if: ${j.only})_` : ''}${j.why ? ` _${j.why}_` : ''}`).join('\n')}\n`);
+    out.push(`**${who}**\n\n${p.jobs.map((j, i) => `${i + 1}. ${j.text}${j.only ? ` _(only if: ${j.only})_` : ''}${j.fixed ? ' _(cannot be changed)_' : ''}${j.why ? ` _${j.why}_` : ''}`).join('\n')}\n`);
     if (p.roles) out.push(`Roles, most important first: ${p.roles.map((r) => roleOf(r)!.title).join(', ')}.\n`);
   };
   for (const p of PLANS) {

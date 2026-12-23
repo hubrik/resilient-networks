@@ -101,6 +101,9 @@ const KEY = /^[a-z]{1,20}$/;
 for (const p of PLANS) {
   if (p.practice && !SCENARIOS.some((s) => s.id === p.practice)) errors.push(`plan ${p.id}: no practice called "${p.practice}"`);
   for (const id of [p.id, ...p.sides.flatMap((s) => [s.id, ...s.moments.map((m) => m.id)])]) if (!KEY.test(id)) errors.push(`plan ${p.id}: "${id}" must be lowercase letters`);
+  // Changes are saved by moment, whichever side it is on, next to "role" and "fit".
+  const moments = p.sides.flatMap((s) => s.moments.map((m) => m.id));
+  if (new Set(moments).size !== moments.length || moments.some((m) => m === 'role' || m === 'fit') || p.id === 'all') errors.push(`plan ${p.id}: every moment needs its own name`);
   for (const s of p.sides) {
     if (new Set(s.moments.map((m) => m.id)).size !== s.moments.length) errors.push(`plan ${p.id}: a moment is used twice in "${s.id}"`);
     for (const m of s.moments) {

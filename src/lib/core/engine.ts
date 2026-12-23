@@ -13,6 +13,7 @@ import {
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
+import { PLAN_KEY, PLAN_MAX, anyonePlans, type Change } from './plans.ts';
 import type { SetupData } from './setup.ts';
 import { gotId } from './sheet.ts';
 import { tripOf, type Trip } from './trip.ts';
@@ -91,6 +92,7 @@ type Payload =
   | { t: 'seen'; user: string; at: number }
   | { t: 'location'; lat: number | null; lon: number | null; exact: boolean; at: number }
   | { t: 'setup'; key: string; data: string; at: number }
+  | { t: 'plan'; plan: string; key: string; data: string; at: number }
   | { t: 'answer'; step: string; key: string; value: string; at: number };
 
 type LocalGroup = {
@@ -320,7 +322,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   async function forget(groupId: string) {
     const g = await group(groupId);
-    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches', 'setup']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
+    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches', 'setup', 'plans']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
@@ -509,6 +511,37 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
        ON CONFLICT (group_id, key) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`,
       groupId, key, JSON.stringify({ ...(old ? (JSON.parse(old.data) as SetupData) : {}), ...patch }), at,
     );
+    changed();
+  }
+
+  /** Changes one job, role or answer in a plan. What is not in `patch` stays as it was. No group: this phone's own home. */
+  function setPlan(groupId: string, plan: string, key: string, patch: Change): Promise<void> {
+    // One at a time: tapping "Move up" while still typing saves twice at once, and the second must see the first.
+    const next = planSaves.catch(() => {}).then(() => changePlan(groupId, plan, key, patch));
+    planSaves = next;
+    return next;
+  }
+  let planSaves: Promise<void> = Promise.resolve();
+  async function changePlan(groupId: string, plan: string, key: string, patch: Change) {
+    const g = groupId ? await group(groupId) : null;
+    if (groupId && (!g || !(g.state === 'local' || g.role === 'organizer' || anyonePlans(g.kind)))) throw new Error('Only organizers can change this plan.');
+    const old = await db.getFirstAsync<{ data: string; at: number }>('SELECT data, at FROM plans WHERE group_id = ? AND plan = ? AND key = ?', groupId, plan, key);
+    const data = JSON.stringify({ ...(old ? (JSON.parse(old.data) as Change) : {}), ...patch });
+    // Other phones would refuse it, and nobody would know.
+    if (!PLAN_KEY.test(plan) || !PLAN_KEY.test(key) || data.length > PLAN_MAX) throw new Error('That is too long. Shorten it, or split it in two.');
+    await db.runAsync(
+      `INSERT INTO plans (group_id, plan, key, data, at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (group_id, plan, key) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`,
+      groupId, plan, key, data, Math.max(now(), (old?.at ?? 0) + 1),
+    );
+    changed();
+  }
+  /** Gives a family the changes made at home before there was a family group. What the family already changed stays. */
+  async function givePlans(groupId: string) {
+    for (const r of await db.getAllAsync<{ plan: string; key: string; data: string }>("SELECT * FROM plans WHERE group_id = ''")) {
+      if (!(await db.getFirstAsync('SELECT 1 FROM plans WHERE group_id = ? AND plan = ? AND key = ?', groupId, r.plan, r.key))) await setPlan(groupId, r.plan, r.key, JSON.parse(r.data) as Change);
+    }
+    await db.runAsync("DELETE FROM plans WHERE group_id = ''");
     changed();
   }
 
@@ -780,7 +813,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         const waiting = (table: string, key: string) => db.getFirstAsync(
           `SELECT 1 FROM ${table} i LEFT JOIN published p ON p.group_id = i.group_id AND p.key = ${key} WHERE i.group_id = ? AND i.by = '' AND (p.at IS NULL OR p.at < i.at OR p.epoch < ?)`, g.id, g.epoch,
         );
-        if ((await waiting('items', "'item|' || i.id")) || (await waiting('setup', "'setup|' || i.key"))) throw new Later('not everything is sent yet');
+        if ((await waiting('items', "'item|' || i.id")) || (await waiting('setup', "'setup|' || i.key")) || (await waiting('plans', "'plan|' || i.plan || '|' || i.key"))) throw new Later('not everything is sent yet');
         await call('step_down', { gid: remote });
         return;
       }
@@ -879,7 +912,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       }
       await db.runAsync("UPDATE groups SET state = 'left', household = 0 WHERE id = ?", g.id);
       await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
-      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches', 'setup']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
+      for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'items', 'vouches', 'setup', 'plans']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
       if (g.kind === CONNECTION) await forget(g.id);
       else await forgetRoom(g.id);
     }
@@ -1246,6 +1279,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await db.runAsync('INSERT OR REPLACE INTO setup (group_id, key, data, at, by) VALUES (?, ?, ?, ?, ?)', g.id, p.key, JSON.stringify(data), at, by);
         return;
       }
+      case 'plan': {
+        // In a family everyone may change the plan. Anywhere else, only an organizer.
+        if (!(organizer || anyonePlans(g.kind)) || typeof p.plan !== 'string' || typeof p.key !== 'string' || !PLAN_KEY.test(p.plan) || !PLAN_KEY.test(p.key) || String(p.data).length > PLAN_MAX) return;
+        if (!newer(await db.getFirstAsync<{ at: number; by: string }>('SELECT at, by FROM plans WHERE group_id = ? AND plan = ? AND key = ?', g.id, p.plan, p.key))) return;
+        const data = JSON.parse(p.data) as unknown;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        await db.runAsync('INSERT OR REPLACE INTO plans (group_id, plan, key, data, at, by) VALUES (?, ?, ?, ?, ?, ?)', g.id, p.plan, p.key, JSON.stringify(data), at, by);
+        return;
+      }
       case 'timer':
         if (!by || !Number.isFinite(p.due)) return;
         await db.runAsync(
@@ -1346,6 +1388,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   async function adopt(g: LocalGroup, uid: string) {
     if (!(await isFirst(g, uid))) return;
     await db.runAsync(`UPDATE setup SET by = '' WHERE group_id = ? AND by != '' AND by NOT IN (${ORGANIZERS})`, g.id, g.id);
+    // In a family, anyone may have changed the plan, so only what someone who left wrote is taken over.
+    await db.runAsync(
+      `UPDATE plans SET by = '' WHERE group_id = ? AND by != '' AND by NOT IN (${anyonePlans(g.kind) ? "SELECT user_id FROM members WHERE group_id = ? AND status = 'active'" : ORGANIZERS})`, g.id, g.id,
+    );
     // Also what they took down, or it would come back for people who join later.
     await db.runAsync(
       `UPDATE items SET by = '' WHERE group_id = ? AND by != '' AND kind != 'log' AND by NOT IN (${ORGANIZERS}) AND (kind IN (${ORGANIZER_KINDS}) OR (removed = 1 AND by != owner AND kind != 'pantry'))`, g.id, g.id,
@@ -1400,6 +1446,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (g.role === 'organizer') {
         for (const s of await db.getAllAsync<{ key: string; data: string; at: number }>("SELECT * FROM setup WHERE group_id = ? AND by = ''", g.id))
           out.push([`setup|${s.key}`, { t: 'setup', key: s.key, data: s.data, at: s.at }]);
+      }
+      if (g.role === 'organizer' || anyonePlans(g.kind)) {
+        for (const c of await db.getAllAsync<{ plan: string; key: string; data: string; at: number }>("SELECT * FROM plans WHERE group_id = ? AND by = ''", g.id))
+          out.push([`plan|${c.plan}|${c.key}`, { t: 'plan', plan: c.plan, key: c.key, data: c.data, at: c.at }]);
       }
 
       const done = new Map((await db.getAllAsync<{ key: string; epoch: number; at: number }>('SELECT * FROM published WHERE group_id = ?', g.id)).map((r) => [r.key, r]));
@@ -1625,7 +1675,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
     approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
-    setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, startTimer, endTimer, setLocation, shareLocation,
+    setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, setPlan, givePlans, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };
 }

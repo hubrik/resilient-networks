@@ -2,18 +2,19 @@
 // over ahead of time, so nothing is ticked here, and no number is one tap from being called.
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Basics } from '../../components/Basics';
 import { Fold } from '../../components/Fold';
 import { Links } from '../../components/List';
 import { Page } from '../../components/Page';
+import { Line, Numbered, whoWrote } from '../../components/PlanParts';
 import { TaskLink } from '../../components/Task';
-import { Card, Chip, H, P } from '../../components/ui';
-import { PLAN_SOURCES, planOf, roleOf, type Job, type Moment } from '../../content/plans';
+import { Button, Card, Chip, H, P } from '../../components/ui';
+import { PLAN_SOURCES, planOf, type Moment, type PlanScenario, type Side } from '../../content/plans';
 import { TREE, type Go } from '../../content/tree';
-import { jobsFor, sidesFor } from '../../lib/core/plans.ts';
-import { useOwners, type Owner } from '../../lib/plans';
-import { useTheme } from '../../lib/theme';
+import { sidesFor, type OurJob } from '../../lib/core/plans.ts';
+import { ourSide, useOwners, type Owner } from '../../lib/plans';
+import { useEngine } from '../../lib/sync';
 
 export default function PlanScreen() {
   const { id, group } = useLocalSearchParams<{ id: string; group?: string }>();
@@ -45,14 +46,9 @@ export default function PlanScreen() {
           {!!now.about && <P mute>{now.about}</P>}
         </View>
       )}
-      <Card>
-        <H size={17}>Starter plan</H>
-        <P>{owner.side === 'home'
-          ? 'Ready to use as it is. Nobody has a set job: whoever is home shares them out, most important first.'
-          : 'Ready to use as it is. It names no one, because nobody knows who will be here. Roles are filled when it happens.'}</P>
-      </Card>
+      <Status plan={plan} owner={owner} />
       <H>What happens when</H>
-      {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} owner={owner} />)}
+      {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} plan={plan} side={now} owner={owner} />)}
       <H>The basics</H>
       <Basics owner={owner} />
       {!!plan.practice && <Links rows={[{ href: owner.id ? `/practice?group=${owner.id}` : '/practice', icon: 'flag-outline', title: 'Practise it', detail: 'Try a scenario, alone or together' }]} />}
@@ -61,10 +57,41 @@ export default function PlanScreen() {
   );
 }
 
-function MomentFold({ m, owner }: { m: Moment; owner: Owner }) {
-  const part = m[owner.side];
-  const jobs = jobsFor(part, owner.fit);
-  const roles = (part.roles ?? []).flatMap((k) => roleOf(k) ?? []);
+const YEAR = 365 * 86400_000;
+/** Whether this is still the starter plan, and the way to change it. */
+function Status({ plan, owner }: { plan: PlanScenario; owner: Owner }) {
+  const engine = useEngine();
+  const [now] = useState(() => Date.now());
+  const at = owner.changedAt[plan.id];
+  const home = owner.side === 'home';
+  const change = () => router.push(`/change-plan?id=${plan.id}&group=${owner.id}`);
+  return (
+    <>
+      <Card>
+        <H size={17}>{at ? (owner.id ? `${owner.name}’s own plan` : 'Your own plan') : 'Starter plan'}</H>
+        <P>{home
+          ? `${at ? '' : 'Ready to use as it is. '}Nobody has a set job: whoever is home shares them out, most important first.`
+          : `${at ? '' : 'Ready to use as it is. '}It names no one, because nobody knows who will be here. Roles are filled when it happens.`}</P>
+        {!!at && <P mute size={14}>{`Last changed ${new Date(at).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.${now - at > YEAR ? ' That is over a year ago. Look through it again.' : ''}`}</P>}
+        {owner.canEdit ? <Button label={at ? 'Change it' : 'Make it ours'} onPress={change} /> : <P mute size={14}>Organizers can change this plan.</P>}
+      </Card>
+      {owner.waiting.length > 0 && (
+        <Card>
+          <H size={17}>Share the changes you made at home?</H>
+          <P>{`You changed a plan on this phone before it was shared. Add those changes to ${owner.name}, so everyone has them. Nothing they changed is replaced.`}</P>
+          <Button label={`Add to ${owner.name}`} onPress={() => void engine?.givePlans(owner.id)} />
+        </Card>
+      )}
+    </>
+  );
+}
+
+function MomentFold({ m, plan, side, owner }: { m: Moment; plan: PlanScenario; side: Side; owner: Owner }) {
+  const ours = ourSide(plan, side, owner);
+  const { shown: jobs, hidden } = ours.jobs(m);
+  const roles = ours.rolesAt(m);
+  const roleKeys: string[] = m.hood.roles ?? [];
+  const out = [...hidden.map((j) => j.text), ...ours.roles.hidden.filter((r) => r.ours === 'added' || roleKeys.includes(r.key)).map((r) => r.title)].length;
   return (
     <Fold title={m.title} detail={m.about} icon={m.icon} urgent={m.urgent}>
       {m.guide?.map((g) => {
@@ -79,42 +106,34 @@ function MomentFold({ m, owner }: { m: Moment; owner: Owner }) {
       {jobs.length > 0 && (
         <View style={{ gap: 8 }}>
           <H size={17}>{owner.side === 'hood' ? 'Everyone' : m.guide ? 'Also at home' : 'At home'}</H>
-          {jobs.map((j, i) => <JobLine key={j.key} n={i + 1} job={j} />)}
+          {jobs.map((j, i) => <JobLine key={j.key} n={i + 1} job={j} by={whoWrote(j.ours, owner)} />)}
         </View>
       )}
       {roles.length > 0 && (
         <View style={{ gap: 8 }}>
           <H size={17}>Roles, most important first</H>
-          <P mute size={15}>Few people? Start at the top. One person can hold two.</P>
+          <P mute size={15}>Few people? Start at the top. One person can hold two. No role is worth getting hurt: stop if it feels unsafe, and leave at once if officials or the lead say so.</P>
           {roles.map((r) => (
-            <Fold key={r.key} inside title={r.title} detail={[r.about, r.people].join(' · ')}>
+            <Fold key={r.key} inside title={r.title} detail={[r.about, r.people, whoWrote(r.ours, owner)].filter(Boolean).join(' · ')}>
               <Numbered lines={r.steps} />
+              {!!r.gear && <P>{`Equipment: ${r.gear}`}</P>}
               {!!r.needs && <P mute size={15}>Needs: {r.needs.toLowerCase()}.</P>}
               {r.away && <P mute size={15}>Someone who is away can do this.</P>}
             </Fold>
           ))}
         </View>
       )}
+      {out > 0 && <P mute size={14}>{`${owner.id ? owner.name : 'You'} left out ${out} from the starter plan.`}</P>}
     </Fold>
   );
 }
 
-function Line({ n, text }: { n: number; text: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Text style={{ width: 24, fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.lakeText }}>{n}.</Text>
-      <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: t.ink }}>{text}</Text>
-    </View>
-  );
-}
-const Numbered = ({ lines }: { lines: string[] }) => <View style={{ gap: 8 }}>{lines.map((x, i) => <Line key={x} n={i + 1} text={x} />)}</View>;
-
-function JobLine({ n, job }: { n: number; job: Job }) {
+function JobLine({ n, job, by }: { n: number; job: OurJob; by?: string }) {
   const link = opens(job.go);
   return (
     <View>
       <Line n={n} text={job.text} />
+      {!!by && <View style={{ marginLeft: 34 }}><P mute size={14}>{by}</P></View>}
       {!!job.why && <View style={{ marginLeft: 34 }}><P mute size={14}>{job.why}</P></View>}
       {link && <TaskLink label={link.label} web={link.web} onPress={link.open} />}
     </View>

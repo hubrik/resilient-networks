@@ -147,7 +147,7 @@ test('upgrading turns off location sharing that an older version had switched on
   const { migrate } = await import('../src/db/schema.ts');
   const db = nodeDb();
   await migrate(db);
-  for (const t of ['items', 'timers', 'timer_seen', 'locations', 'files', 'vouches', 'relay', 'setup']) await db.execAsync(`DROP TABLE ${t}`);
+  for (const t of ['items', 'timers', 'timer_seen', 'locations', 'files', 'vouches', 'relay', 'setup', 'plans']) await db.execAsync(`DROP TABLE ${t}`);
   await db.runAsync("INSERT INTO groups (id, name, kind, created_at, share_location) VALUES ('g', 'Street', 'Neighbourhood', 1, 1)");
   await db.execAsync("ALTER TABLE members DROP COLUMN organizer_until");
   await db.execAsync("ALTER TABLE groups DROP COLUMN room_of");
