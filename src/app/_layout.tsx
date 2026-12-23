@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
-import { Platform, useColorScheme, View } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
+import { MenuFrame } from '../components/Menu';
 import { ReadyBridge } from '../components/Readiness';
 import { DatabaseProvider } from '../db/provider';
 import { AlertsBridge } from '../lib/alerts';
@@ -37,14 +38,14 @@ export default function RootLayout() {
           <WhereaboutsBridge />
           <ReadyBridge />
           <BluetoothBridge />
-          <View style={{ flex: 1 }}>
+          <MenuFrame>
             <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light' }}>
               {HOMES.map((name) => <Stack.Screen key={name} name={name} />)}
               <Stack.Screen name="welcome" options={plain} />
               {FULL_SCREEN.map((name) => <Stack.Screen key={name} name={name} options={full} />)}
               {PAGES.map((name) => <Stack.Screen key={name} name={name} options={{ ...page, ...plain }} />)}
             </Stack>
-          </View>
+          </MenuFrame>
           <BottomBar />
         </SyncProvider>
       </DatabaseProvider>
