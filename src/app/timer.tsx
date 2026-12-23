@@ -85,7 +85,7 @@ export default function Timer() {
               <P size={15}>Your people get these now, folded under “open if overdue”. Their phones already have them from the moment you start, because a phone that is lost or out of range cannot send them later.</P>
               <Fields fields={TRIP_FIELDS} value={trip} onChange={(k, v) => setTrip((o) => ({ ...o, [k]: v }))} />
               <P mute size={14}>Everyone who gets your check-ins gets these too, except groups where only organizers see members. For medical needs, write only what you are happy for all of them to know.</P>
-              <LinkButton link={{ label: 'Going far into the backcountry? Also leave an AdventureSmart trip plan', url: 'https://plan.adventuresmart.ca/' }} />
+              <LinkButton link={{ label: 'AdventureSmart: full trip plan', url: 'https://plan.adventuresmart.ca/' }} />
               <Button label="Leave out the trip details" ghost onPress={() => setTrip(null)} />
             </>
           ) : (

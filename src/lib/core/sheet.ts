@@ -73,12 +73,12 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, ma
 const pic = (v: unknown) => (typeof v === 'string' && v.length <= THUMB_MAX && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
 const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
 
+/** A pet's words come first: with very long ones, its photo stays behind. Counted as it is sent, as text inside text. */
+const fits = (d: unknown) => new TextEncoder().encode(JSON.stringify(JSON.stringify(d))).length <= 14_500;
 /**
  * A sheet travels in parts, because one message holds little more than one photo: the main part has the lines about the
  * home, and each person, each pet and the photo has a part of its own. `n` is its place in the list.
  */
-/** A pet's words come first: with very long ones, its photo stays behind. Counted as it is sent, as text inside text. */
-const fits = (d: unknown) => new TextEncoder().encode(JSON.stringify(JSON.stringify(d))).length <= 14_500;
 type Part = { k: 'person' | 'pet' | 'photo'; n: number; d: Record<string, unknown> };
 export function pack(s: Shown): { main: Record<string, unknown>; parts: Part[] } {
   const { photo, pets, people, partial: _, ...rest } = s;

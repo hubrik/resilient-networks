@@ -16,7 +16,7 @@ import { getLetter, getMyCard } from '../lib/vital';
 
 const TICKS: { key: LetterTick; label: string; info: string; link: { label: string; url: string } }[] = [
   { key: 'notice', label: 'Tell the wills registry where my will is', info: 'In BC, a wills notice tells the province where your will is kept. While you are alive, only you or a lawyer can search for it.', link: { label: 'BC wills registry', url: 'https://www2.gov.bc.ca/gov/content/life-events/death/wills-registry' } },
-  { key: 'organ', label: 'Decide about organ donation', info: 'Hospital staff check the registry, and your family is shown your form. Writing it in this app does not count as consent.', link: { label: 'BC Transplant: register your decision', url: 'https://www.transplant.bc.ca/organ-donation/register-as-an-organ-donor/about-the-organ-donor-registry' } },
+  { key: 'organ', label: 'Decide about organ donation', info: 'Hospital staff check the registry, and your family is shown your form. Writing it in this app does not count as consent.', link: { label: 'BC Transplant', url: 'https://www.transplant.bc.ca/organ-donation/register-as-an-organ-donor/about-the-organ-donor-registry' } },
   { key: 'apple', label: 'Name an Apple Legacy Contact', info: 'For an iPhone, iPad or Mac. That person can ask Apple for your photos, notes and mail, but not your saved passwords.', link: { label: 'Apple: add a Legacy Contact', url: 'https://support.apple.com/102631' } },
   { key: 'google', label: 'Set up Google Inactive Account Manager', info: 'Google tells the people you choose after your account has been quiet for as long as you set.', link: { label: 'Google: Inactive Account Manager', url: 'https://support.google.com/accounts/answer/3036546' } },
 ];

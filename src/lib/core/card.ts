@@ -24,7 +24,7 @@ export const CARD_FIELDS: CardField[] = [
   { key: 'born', label: 'Date of birth', hint: 'e.g. March 4, 1961', max: 40 },
   { key: 'conditions', label: 'Medical conditions', hint: 'e.g. Type 1 diabetes, epilepsy', max: 400, tall: true },
   { key: 'thinners', label: 'Blood thinners', hint: 'Which one, or "None"', max: 100 },
-  { key: 'meds', label: 'Medications and doses', max: 400, tall: true },
+  { key: 'meds', label: 'Medications and doses', hint: 'e.g. Metformin 500 mg, twice a day', max: 400, tall: true },
   { key: 'allergies', label: 'Allergies', hint: 'To what, and what happens', max: 400, tall: true },
   { key: 'devices', label: 'Implants and devices', hint: 'e.g. Pacemaker, insulin pump, artificial hip', max: 200 },
   { key: 'talk', label: 'How to communicate', hint: 'e.g. Deaf, uses sign language. Speaks Punjabi', max: 200 },

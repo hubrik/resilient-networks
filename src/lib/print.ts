@@ -13,7 +13,7 @@ const qr = (text: string, mm: number) => {
 };
 const page = (body: string) => `<!doctype html><html><head><meta charset="utf-8"><style>
 @page{margin:16mm}*{box-sizing:border-box}body{font:14pt/1.45 -apple-system,Roboto,Helvetica,Arial,sans-serif;color:#0b1a26;margin:0}
-h1{font-size:28pt;line-height:1.15;margin:0 0 4mm}h2{font-size:16pt;margin:8mm 0 2mm}p{margin:0 0 3mm}
+h1{font-size:28pt;line-height:1.15;margin:0 0 4mm}h2{font-size:16pt;margin:8mm 0 2mm;page-break-after:avoid}p{margin:0 0 3mm}
 .c{text-align:center}.code{font-size:34pt;font-weight:800;letter-spacing:2pt}.line{border-bottom:1px solid #4d6070;min-height:9mm;padding-top:2mm}
 .card{border:2px solid #0c3a5b;border-radius:4mm;padding:8mm;page-break-inside:avoid}small{color:#4d6070;font-size:11pt}
 ol.w{columns:2;font-size:17pt;font-weight:700}</style></head><body>${body}</body></html>`;
@@ -108,7 +108,7 @@ export const printSheet = (s: Shown, photo: string | null) => {
 ${s.people.map((p) => `<div style="margin:0 0 3mm;page-break-inside:avoid;${p.help?.length || p.note ? 'border-left:2.5mm solid #b3261e;padding-left:4mm' : 'padding-left:6.5mm'}"><b style="font-size:15pt">${esc(p.name)}${p.age ? `, ${esc(p.age)}` : ''}</b>${p.sleeps ? `<br>Sleeps: ${esc(p.sleeps)}` : ''}${p.help?.length ? `<br><b>${esc(p.help.join('. '))}</b>` : ''}${p.note ? `<br>${br(p.note)}` : ''}</div>`).join('')}
 ${section('Pets', s.pets.map((p) => `<div style="display:flex;gap:4mm;margin:0 0 3mm;page-break-inside:avoid">${p.photo ? img(jpeg(p.photo), 'width:28mm;height:28mm;object-fit:cover') : ''}<div><b>${esc(p.name)}</b>${p.type ? `, ${esc(p.type.toLowerCase())}` : ''}${[p.looks, p.hides && `Hides: ${p.hides}`, p.nature && `With strangers: ${p.nature}`].filter(Boolean).map((x) => `<br>${br(x!)}`).join('')}</div></div>`).join(''))}
 ${section('The home', SHEET_FIELDS.some((f) => f.part === 'home' && f.key !== 'address' && s[f.key]) ? part('home') : '')}
-${section(`Finding ${esc(s.by || 'me')}`, `${face ? `${img(face, 'max-width:60mm;max-height:60mm')}` : ''}${part('find')}`)}
+${section(`Finding ${esc(s.by || 'me')}`, face || part('find') ? `<div style="display:flex;gap:5mm;page-break-inside:avoid">${face ? img(face, 'max-width:45mm;max-height:55mm') : ''}<div>${part('find')}</div></div>` : '')}
 ${section('Who to tell', part('tell'))}
 <p style="margin-top:6mm"><small>${dated(s.checked)}. Keep this inside, on the fridge. Never put it on an outside door or window: it says who needs help and how to get in.</small></p></div>`));
 };
