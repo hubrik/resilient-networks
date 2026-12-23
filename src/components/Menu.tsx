@@ -9,9 +9,10 @@ import { HOMES, useGoHome, useWhere, type HomeHref } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 import { Logo } from './Logo';
 
-const ITEMS: { href: Href; label: string; detail?: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+/** `part` marks the item for a part of the bottom bar when it opens a page inside that part. */
+const ITEMS: { href: Href; part?: HomeHref; label: string; detail?: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { href: '/', label: 'Home', icon: 'home-outline' },
-  { href: '/people', label: 'People', icon: 'person-outline' },
+  { href: '/my-people', part: '/people', label: 'People', icon: 'person-outline' },
   { href: '/groups', label: 'Groups', icon: 'people-outline' },
   { href: '/plans', label: 'Plans', icon: 'map-outline' },
   { href: '/places', label: 'Places', icon: 'location-outline' },
@@ -93,8 +94,8 @@ function Drawer({ open }: { open: boolean }) {
           </View>
         </SafeAreaView>
         <ScrollView contentContainerStyle={{ padding: 10, paddingBottom: 44, gap: 2 }}>
-          {ITEMS.map(({ href, label, detail, icon }) => {
-            const on = href === home;
+          {ITEMS.map(({ href, part = href, label, detail, icon }) => {
+            const on = part === home;
             return (
               <Pressable
                 key={label}
