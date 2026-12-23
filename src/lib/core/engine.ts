@@ -14,6 +14,8 @@ import {
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
 import type { SetupData } from './setup.ts';
+import { gotId } from './sheet.ts';
+import { tripOf, type Trip } from './trip.ts';
 
 const DAY = 86400_000;
 const CHECKIN_FRESH = 2 * DAY; // an old "I need help" must never go out as if it were new
@@ -35,6 +37,10 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   // How someone answers a meeting when it is not a plain yes, who came, and what was decided.
   vote: 'owner', rsvp: 'owner', came: 'organizer', minute: 'organizer',
   notice: 'organizer', suggest: 'owner', drill: 'organizer', drillin: 'owner', lesson: 'owner', ready: 'owner',
+  // A pet that someone chose to show the group, with a small photo.
+  pet: 'owner',
+  // A rescue sheet, and the receipt for one. Only between two people (see PRIVATE_KINDS).
+  sheet: 'owner', got: 'owner',
   // Meeting places, shelters, water, hazards. Only organizers, so no one can send a group to the wrong place.
   place: 'organizer',
   // Something to do. A member says they will do it, or that it is done, with a reply.
@@ -50,13 +56,17 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
 };
 /** Only in the organizers' room, where nothing else is accepted: notes, people who may need help, and drafts of news. */
 const ROOM_KINDS = ['page', 'person', 'draft'];
+/** Only over the private connection between two people. Phones refuse to send these to a group, and ignore any that arrive there. */
+const PRIVATE_KINDS = ['sheet', 'got'];
+/** Entries that may hold a small photo. */
+const PHOTO_KINDS = ['pet', 'sheet'];
 /** How many people a phone writes down for itself in each group (see `known`). Organizers come first: they change the key. */
 const KNOWN = 30;
 /** For a query. The names are fixed, above. */
 const ORGANIZER_KINDS = Object.keys(ITEM_RULES).filter((k) => ITEM_RULES[k] === 'organizer').map((k) => `'${k}'`).join(', ');
 const SETUP_KEY = /^[a-z]{1,20}\.[a-z]{1,20}$/;
 export type MyLocation = { lat: number | null; lon: number | null; at: number };
-export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number };
+export type MyTimer = { id: string; due: number; note: string; done: boolean; at: number; trip?: Trip };
 /** About a kilometre: enough to know which part of town. */
 const rough = (n: number) => Math.round(n * 100) / 100;
 /**
@@ -77,7 +87,7 @@ type Payload =
   | { t: 'paper'; id: string; name: string; phone: string; buddy: string; removed: boolean; at: number }
   | { t: 'paperstatus'; id: string; status: 'safe' | 'help' | 'unknown'; at: number }
   | { t: 'item'; id: string; kind: string; data: string; removed: boolean; at: number }
-  | { t: 'timer'; id: string; due: number; note: string; done: boolean; at: number }
+  | { t: 'timer'; id: string; due: number; note: string; done: boolean; at: number; trip?: Trip }
   | { t: 'seen'; user: string; at: number }
   | { t: 'location'; lat: number | null; lon: number | null; exact: boolean; at: number }
   | { t: 'setup'; key: string; data: string; at: number }
@@ -503,9 +513,13 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   /** Adds or changes something a group keeps together, or (with no group) something only on this phone. */
+  /** A connection, with nobody in it but this person and one other. */
+  const isPrivate = async (groupId: string) =>
+    (await group(groupId))?.kind === CONNECTION && (await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM members WHERE group_id = ?', groupId))!.n <= 2;
   async function saveItem(groupId: string, kind: string, data: Record<string, unknown>, id: string = uuid()) {
     // What is for the room must never be sent to the whole group by mistake.
     if (ROOM_KINDS.includes(kind) !== !!(groupId && (await group(groupId))?.room_of)) throw new Error('That does not belong here.');
+    if (groupId && PRIVATE_KINDS.includes(kind) && !(await isPrivate(groupId))) throw new Error('That can only go to one person at a time.');
     await db.runAsync(
       `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`, id, groupId, kind, JSON.stringify(data), now(),
@@ -594,10 +608,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (!keep.has(t.id)) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = ?, by = '' WHERE id = ?", Math.max(now(), t.at + 1), t.id);
   }
   /** "If I have not checked in by then, tell my people." Their phones keep the time, so it works if this one is lost or dead. */
-  async function startTimer(due: number, note: string) {
+  async function startTimer(due: number, note: string, trip?: Trip | null) {
     const old = await setting<MyTimer | null>('timer', null);
     // Each new timer is a new message, because the server lets a message notify people only once.
-    await saveSetting('timer', { id: old && !old.done ? old.id : uuid(), due: Math.min(due, now() + TIMER_MAX), note: note.slice(0, 200), done: false, at: now() } satisfies MyTimer);
+    await saveSetting('timer', { id: old && !old.done ? old.id : uuid(), due: Math.min(due, now() + TIMER_MAX), note: note.slice(0, 200), done: false, at: now(), ...(trip ? { trip } : {}) } satisfies MyTimer);
     changed();
   }
   async function endTimer() {
@@ -911,6 +925,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         for (const t of ['checkins', 'timers', 'timer_seen', 'locations', 'vouches']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ? AND user_id = ?`, g.id, old.user_id);
         // Totals are only as good as the person who sends them. Nobody keeps these up to date, or can take them back.
         await db.runAsync("DELETE FROM items WHERE group_id = ? AND kind = 'total' AND owner = ?", g.id, old.user_id);
+        // Someone who ends a connection takes their rescue sheet with them.
+        await db.runAsync("DELETE FROM items WHERE group_id = ? AND kind IN ('sheet', 'got') AND (owner = ? OR kind = 'got')", g.id, old.user_id);
         // The last key they can have held. In a group that hides its members, someone who stepped down goes from view
         // without a change of key, so a member's phone has only the
         // server's word to tell the two apart. An organizer's phone sees everyone.
@@ -1201,17 +1217,24 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         const rule = ROOM_KINDS.includes(p.kind) === !!g.room_of ? ITEM_RULES[p.kind] : undefined;
         const old = await db.getFirstAsync<{ at: number; by: string; owner: string; group_id: string; kind: string }>('SELECT * FROM items WHERE id = ?', p.id);
         if (!rule || !newer(old) || (old && (old.group_id !== g.id || old.kind !== p.kind))) return;
+        if (PRIVATE_KINDS.includes(p.kind) && g.kind !== CONNECTION) return;
         if ((p.kind === 'log' || p.kind === 'room') && (old || p.removed)) return;
         if (p.kind === 'total' && by && !(await db.getFirstAsync('SELECT 1 FROM members WHERE group_id = ? AND user_id = ?', g.id, sender))) return;
         const mine = !old || (old.owner || uid) === sender;
         // An organizer can take something down, but not put words in someone's mouth.
         if (rule === 'organizer' ? !organizer : rule === 'owner' && !mine && !(organizer && p.removed)) return;
         const data = p.removed ? {} : (JSON.parse(p.data) as unknown);
-        if (!data || typeof data !== 'object' || Array.isArray(data) || String(p.data).length > 4000) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data) || String(p.data).length > (PHOTO_KINDS.includes(p.kind) ? 16_000 : 4000)) return;
         await db.runAsync(
           `INSERT INTO items (id, group_id, kind, data, owner, removed, at, by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET data = excluded.data, removed = excluded.removed, at = excluded.at, by = excluded.by`,
           p.id, g.id, p.kind, JSON.stringify(data), by, p.removed ? 1 : 0, at, by,
+        );
+        // Say that it arrived, so the sender knows whose phone has it. Its other parts need no receipt of their own.
+        if (by && p.kind === 'sheet' && !('of' in data)) await db.runAsync(
+          `INSERT INTO items (id, group_id, kind, data, removed, at) VALUES (?, ?, 'got', ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET data = excluded.data, removed = excluded.removed, at = excluded.at WHERE owner = '' AND group_id = excluded.group_id`,
+          gotId(p.id), g.id, JSON.stringify(p.removed ? {} : { at }), p.removed ? 1 : 0, at,
         );
         return;
       }
@@ -1226,9 +1249,9 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       case 'timer':
         if (!by || !Number.isFinite(p.due)) return;
         await db.runAsync(
-          `INSERT INTO timers (group_id, user_id, due, note, done, at) VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT (group_id, user_id) DO UPDATE SET due = excluded.due, note = excluded.note, done = excluded.done, at = excluded.at WHERE excluded.at > timers.at`,
-          g.id, sender, Math.min(p.due, at + TIMER_MAX), String(p.note).slice(0, 200), p.done ? 1 : 0, at,
+          `INSERT INTO timers (group_id, user_id, due, note, done, at, trip) VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (group_id, user_id) DO UPDATE SET due = excluded.due, note = excluded.note, done = excluded.done, at = excluded.at, trip = excluded.trip WHERE excluded.at > timers.at`,
+          g.id, sender, Math.min(p.due, at + TIMER_MAX), String(p.note).slice(0, 200), p.done ? 1 : 0, at, p.done || !tripOf(p.trip) ? '' : JSON.stringify(tripOf(p.trip)),
         );
         return;
       case 'seen':
@@ -1369,6 +1392,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (g.role === 'organizer') await adopt(g, uid);
       const adopted = new Set<string>();
       for (const i of await db.getAllAsync<{ id: string; kind: string; data: string; removed: number; at: number; owner: string }>("SELECT * FROM items WHERE group_id = ? AND by = ''", g.id)) {
+        if (PRIVATE_KINDS.includes(i.kind) && !i.removed && !(await isPrivate(g.id))) continue;
         if (i.owner) adopted.add(i.id);
         out.push([`item|${i.id}`, { t: 'item', id: i.id, kind: i.kind, data: i.data, removed: !!i.removed, at: i.at }]);
       }
@@ -1381,8 +1405,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       const done = new Map((await db.getAllAsync<{ key: string; epoch: number; at: number }>('SELECT * FROM published WHERE group_id = ?', g.id)).map((r) => [r.key, r]));
       // A finished timer or a stopped location only goes to a group that had it. Turning sharing off counts as stopping.
       const latest = (key: string, at: number) => Math.max(at, (done.get(key)?.at ?? 0) + 1);
-      if (timer && !timer.done && g.share_status) out.push(['timer', { t: 'timer', ...timer, at: done.has('timer-off') ? latest('timer', timer.at) : timer.at }, timer.due + CHECKIN_KEPT]);
-      else if (timer && done.has('timer') && !done.has('timer-off')) out.push(['timer', { t: 'timer', ...timer, done: true, at: latest('timer', timer.at) }, now() + CHECKIN_KEPT]);
+      // Trip details stay out of groups where people do not know who else would see them.
+      const { trip, ...bare } = timer ?? ({} as MyTimer);
+      if (timer && !timer.done && g.share_status) out.push(['timer', { t: 'timer', ...bare, ...(trip && !g.broadcast ? { trip } : {}), at: done.has('timer-off') ? latest('timer', timer.at) : timer.at }, timer.due + CHECKIN_KEPT]);
+      else if (timer && done.has('timer') && !done.has('timer-off')) out.push(['timer', { t: 'timer', ...bare, done: true, at: latest('timer', timer.at) }, now() + CHECKIN_KEPT]);
       for (const x of await db.getAllAsync<{ user_id: string; at: number }>('SELECT user_id, at FROM timers WHERE group_id = ? AND done = 0 AND due > ?', g.id, now() - DAY))
         out.push([`seen|${x.user_id}`, { t: 'seen', user: x.user_id, at: x.at }, now() + CHECKIN_KEPT]);
       if (where && where.lat !== null && where.lon !== null && g.share_location && where.at > now() - LOCATION_KEPT) {

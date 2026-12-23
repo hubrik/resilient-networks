@@ -69,6 +69,7 @@ function Body({ id }: { id: string }) {
             </Pressable>
             {late[l.id] && <Text style={{ color: t.redText, fontWeight: '700' }}>Did not check in by {when(late[l.id].due)}{late[l.id].note ? `: ${late[l.id].note}` : ''}</Text>}
             {!late[l.id] && timers[l.id] && <P mute size={13}>Will check in by {when(timers[l.id].due)}{timers[l.id].note ? `: ${timers[l.id].note}` : ''}</P>}
+            {(late[l.id] || timers[l.id]?.trip) && <Button label={late[l.id] ? 'What to do now' : 'Trip details: open if overdue'} icon={late[l.id] ? 'list-outline' : 'lock-closed-outline'} ghost onPress={() => router.push(`/overdue?group=${id}&user=${l.id}`)} />}
             {places[l.id] && <Button label={`${places[l.id].exact ? 'Where they are' : 'Roughly where they are'}, ${when(places[l.id].at)}`} ghost onPress={() => openMap(places[l.id].lat, places[l.id].lon, l.name)} />}
             {!!member?.keys_changed && (
               <>

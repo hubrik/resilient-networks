@@ -12,6 +12,7 @@ import { addPerson, getPeople, removePerson, updatePerson, useQuery, type Person
 import { pickContact } from '../../lib/contacts';
 import { safetyPictures } from '../../lib/core/crypto.ts';
 import { TYPES, circleOf, readRole, writeRole } from '../../lib/core/types.ts';
+import { gotSheets } from '../../lib/core/sheet.ts';
 import { useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
 
@@ -32,6 +33,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
   const peer = useQuery(
     (d) => d.getFirstAsync<{ user_id: string; sign_pub: string; verified: number }>('SELECT r.* FROM peers r JOIN people p ON p.remote_user = r.user_id WHERE p.id = ?', id), null,
   );
+  const theirs = useQuery(async (d) => (await gotSheets(d)).find((x) => x.user === person?.remote_user)?.group ?? null, null, `${person?.remote_user}`);
   const [f, setF] = useState(person
     ? { name: person.name, ...readRole(person.role, person.circle), circle: person.circle, phone: person.phone ?? '', key: !!person.key_contact, check: !!person.i_check_on, noPhone: !!person.no_phone }
     : BLANK);
@@ -136,6 +138,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
             <>
               <P>{peer.verified ? 'Verified: you connected in person.' : 'Connected, not yet verified. When you are together, check that both phones show the same pictures in the same order.'}</P>
               <Text style={{ fontSize: 34, letterSpacing: 4 }} accessibilityLabel="Pictures to compare">{safetyPictures(engine.me.signPub, peer.sign_pub).join(' ')}</Text>
+              {theirs && <Links rows={[{ href: `/sheet-view?from=${theirs}`, title: 'Their rescue sheet', detail: 'Who is in their home, and where to look', icon: 'home-outline' }]} />}
               {!peer.verified && <Button label="They match" ghost onPress={async () => { await engine.pin(peer.user_id, peer.sign_pub, (await boxOf(db, peer.user_id)), true); setNote('Verified.'); }} />}
               <Button label="Disconnect" ghost onPress={async () => { await engine.disconnect(peer.user_id); setNote('Disconnected. They no longer get your check-ins from this connection.'); }} />
               <Button label="Block" ghost onPress={async () => { await engine.setBlocked(peer.user_id, true); close(); }} />

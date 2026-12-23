@@ -11,6 +11,7 @@ import { Button, LinkButton, P } from '../components/ui';
 import { getAnswers, getPeople, getSetting, setSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
 import { enqueue } from '../lib/outbox';
+import { getHomePets } from '../lib/pets';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -33,6 +34,7 @@ export default function Evacuate() {
   useEmergencyOpen(!arrived);
   const s = (step: string, key: string) => String(a[step]?.[key] ?? '');
   const pets = ((a.household?.pets as string[] | undefined) ?? []).some((p) => p !== 'None');
+  const homePets = useQuery(getHomePets, []);
   const row = (id: string, label: string, go?: { label: string; onPress: () => void }) => <Step key={id} label={label} go={go} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
   const call = (phone: string) => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => setNote('This device cannot make calls.'));
   const on = !!timer && !timer.done;
@@ -56,7 +58,8 @@ export default function Evacuate() {
           <Steps title="Before you go">
             {row('bag', 'Grab-and-go kit, medication, glasses', { label: 'Open my kit list', onPress: () => router.push('/step/kit?now=1') })}
             {row('fuel', 'Enough fuel or charge to get there')}
-            {pets && row('pets', 'Pets, leash or carrier')}
+            {homePets.map((p) => row(p.id, `${p.what}: ${p.type === 'Dog' ? 'leash' : p.type === 'Livestock' ? 'halter or trailer' : 'carrier'}, food and medication`, { label: `Open ${p.what}'s details`, onPress: () => router.push(`/pet/${p.id}`) }))}
+            {pets && !homePets.length && row('pets', 'Pets, leash or carrier')}
             {home.map((p) => row(p.id, `${p.name} is with me, or I know where they are`, p.phone ? { label: `Call ${p.name}`, onPress: () => call(p.phone!) } : undefined))}
             {row('door', 'Windows and doors closed')}
           </Steps>
