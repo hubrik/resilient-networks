@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getSharedGroups } from '../src/db/shared.ts';
+import { getInvitable, getSharedGroups } from '../src/db/shared.ts';
+import { inviteText } from '../src/lib/core/invitetext.ts';
 import { circleOf, readRole, writeRole } from '../src/lib/core/types.ts';
 import { migrate } from '../src/db/schema.ts';
 import { nodeDb } from './helpers.ts';
@@ -46,4 +47,31 @@ test('shared groups come only from connected phones, and never show hidden membe
   await group('not let in yet', { status: 'pending' });
   const got = await getSharedGroups(db);
   assert.deepEqual(got.map((g) => [g.person, g.name]), [['linked', 'hidden, I organize'], ['linked', 'street']]);
+});
+
+test('someone can be invited only to groups I organize, and known members are marked', async () => {
+  const db = nodeDb();
+  await migrate(db);
+  await db.runAsync("INSERT INTO people (id, name, circle, remote_user) VALUES ('sam', 'Sam', 'family', 'u1'), ('lee', 'Lee', 'family', NULL)");
+  const group = (id: string, state: string, role: string | null, kind = 'Family', room: string | null = null) =>
+    db.runAsync('INSERT INTO groups (id, name, kind, created_at, state, role, room_of) VALUES (?, ?, ?, 1, ?, ?, ?)', id, id, kind, state, role ?? 'member', room);
+  await group('a mine', 'active', 'organizer');
+  await group('b waiting', 'active', 'organizer');
+  await group('c open', 'active', 'organizer');
+  await group('d not started', 'local', null);
+  await group('member only', 'active', 'member');
+  await group('left', 'left', 'organizer');
+  await group('one to one', 'active', 'organizer', 'Connection');
+  await group('room', 'active', 'organizer', 'Family', 'a mine');
+  await db.runAsync("INSERT INTO members (group_id, user_id, role, status, name) VALUES ('a mine', 'u1', 'member', 'active', 'Sam'), ('b waiting', 'u1', 'member', 'pending', 'Sam')");
+  const got = async (who: string) => (await getInvitable(db, who)).map((g) => [g.name, g.there]);
+  assert.deepEqual(await got('sam'), [['a mine', 'active'], ['b waiting', 'pending'], ['c open', null], ['d not started', null]]);
+  assert.deepEqual(await got('lee'), [['a mine', null], ['b waiting', null], ['c open', null], ['d not started', null]]);
+});
+
+test('one message carries every invitation', () => {
+  const a = { group: 'Home', link: 'x://a', code: 'AAA' };
+  assert.equal(inviteText([a]), 'Join Home on Resilient Networks, so we can check on each other in an emergency.\nx://a\nOr open the app and type the code AAA\nThis invitation expires in 7 days.');
+  const both = inviteText([a, { group: 'Street', link: 'x://b', code: null }]);
+  for (const part of ['Home (code AAA):\nx://a', 'Street:\nx://b', 'These invitations expire in 7 days.']) assert.ok(both.includes(part), part);
 });

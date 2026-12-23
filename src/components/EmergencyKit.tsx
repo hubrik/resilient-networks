@@ -173,18 +173,19 @@ export function Fact({ icon, label, value, first, big }: { icon: IconName; label
   );
 }
 
-/** Someone I care about, and the last word from them. */
-export function Someone({ name, status, detail, first }: { name: string; status: 'safe' | 'help' | 'unknown'; detail: string; first?: boolean }) {
+/** Someone I care about, and the last word from them. Opens their page. */
+export function Someone({ name, status, detail, first, onPress }: { name: string; status: 'safe' | 'help' | 'unknown'; detail: string; first?: boolean; onPress: () => void }) {
   const t = useTheme();
   const tone = { safe: t.safeText, help: t.redText, unknown: t.mute }[status];
   return (
-    <View accessible accessibilityLabel={`${name}: ${detail}`} style={[styles.row, { borderTopWidth: first ? 0 : 1, borderColor: t.line }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name}: ${detail}`} style={({ pressed }) => [styles.row, { borderTopWidth: first ? 0 : 1, borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}>
       <Badge icon={({ safe: 'checkmark', help: 'alert', unknown: 'person' } as const)[status]} size={36} color={tone} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.ink, fontSize: 17, fontWeight: '700' }}>{name}</Text>
         <Text style={{ color: tone, fontSize: 15, fontWeight: '600' }}>{detail}</Text>
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={20} color={t.mute} />
+    </Pressable>
   );
 }
 

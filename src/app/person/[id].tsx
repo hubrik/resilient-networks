@@ -3,8 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
+import { Actions } from '../../components/Actions';
 import { Links } from '../../components/List';
-import { close, Page } from '../../components/Page';
+import { LockGate } from '../../components/LockGate';
+import { close, Confirm, Page } from '../../components/Page';
 import { Button, Card, Chip, Field, H, P } from '../../components/ui';
 import type { Circle } from '../../content/recover';
 import { getSharedGroups, type SharedGroup } from '../../db/shared';
@@ -14,9 +16,12 @@ import { safetyPictures } from '../../lib/core/crypto.ts';
 import { TYPES, circleOf, readRole, writeRole } from '../../lib/core/types.ts';
 import { gotSheets } from '../../lib/core/sheet.ts';
 import { useEngine } from '../../lib/sync';
+import { statusLine } from '../../lib/people';
 import { useTheme } from '../../lib/theme';
 
 const BLANK = { name: '', types: [] as string[], own: '', circle: 'family' as Circle, phone: '', key: false, check: false, noPhone: false };
+
+const NO_PHONE = 'They are marked “No smartphone”, so they cannot use the app. You can change that below.';
 
 export default function PersonScreen() {
   const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
@@ -39,6 +44,9 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
     : BLANK);
   const [phones, setPhones] = useState<string[]>([]);
   const [note, setNote] = useState('');
+  const [open, setOpen] = useState<boolean | null>(null);
+  // The pictures still to compare are the one thing about a connection that needs doing.
+  const showPeer = !!peer && (open ?? !peer.verified);
   const put = (x: Partial<typeof BLANK>) => setF((o) => ({ ...o, ...x }));
 
   const groups = useQuery(getSharedGroups, [] as SharedGroup[]).filter((g) => g.person === id);
@@ -80,85 +88,79 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
     setPhones([]);
     void choose();
   };
-  const dial = (scheme: 'tel' | 'sms') => Linking.openURL(`${scheme}:${f.phone.replace(/[^\d+]/g, '')}`).catch(() => setNote('This device cannot do that.'));
+  const dial = (scheme: 'tel' | 'sms') => !f.phone ? setNote('Add a phone number first.') : Linking.openURL(`${scheme}:${f.phone.replace(/[^\d+]/g, '')}`).catch(() => setNote('This device cannot do that.'));
 
   return (
-    <Page title={adding ? 'Add someone' : (person as Person).name}>
+    <Page title={adding ? 'Add someone' : (person as Person).name} sub={person && person.circle !== 'resources' ? statusLine(person) : undefined}>
       {adding && (
         <>
           <Button label="Choose from my contacts" color={t.fire} onPress={choose} />
           <P mute size={14}>Only the person you tap is added. Your contacts are never uploaded, and the number stays on this phone.</P>
         </>
       )}
-      {!adding && !!f.phone && (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label="Call" onPress={() => dial('tel')} style={{ flex: 1 }} />
-          <Button label="Text" onPress={() => dial('sms')} style={{ flex: 1 }} />
-        </View>
+      {!adding && (
+        <Actions rows={[
+          { icon: 'call', label: 'Call', off: !f.phone, onPress: () => dial('tel') },
+          { icon: 'chatbubble', label: 'Text', off: !f.phone, onPress: () => dial('sms') },
+          { icon: peer ? 'checkmark-circle' : 'phone-portrait', label: peer ? 'Connected' : 'Connect', off: !peer && f.noPhone, open: peer ? showPeer : undefined, onPress: () => (peer ? setOpen(!showPeer) : f.noPhone ? setNote(NO_PHONE) : router.push('/connect')) },
+          { icon: 'person-add', label: 'Invite to group', off: f.noPhone, onPress: () => (f.noPhone ? setNote(NO_PHONE) : router.push(`/person-invite?id=${id}`)) },
+        ]} />
       )}
       {!!note && <Card><P>{note}</P></Card>}
-      {groups.length > 0 && (
-        <>
-          <H size={17}>Groups you share</H>
-          <Links rows={groups.map((g) => ({ href: `/group/${g.id}`, title: g.name, icon: 'people-outline' }))} />
-        </>
-      )}
-      <Field label="Name" value={f.name} onChangeText={(name) => put({ name })} placeholder="e.g. Jordan" />
-      <Field label="Phone number" value={f.phone} onChangeText={(phone) => put({ phone })} keyboardType="phone-pad" placeholder="Used for calls and texts" />
-      {phones.length > 1 && (
+      <LockGate>
+        {showPeer && peer && engine && (
+          <Card>
+            <P>{peer.verified ? 'Your phones are connected, and you did it in person. Their check-ins appear here by themselves.' : 'Your phones are connected, not yet verified. When you are together, check that both phones show the same pictures in the same order.'}</P>
+            <Text style={{ fontSize: 34, letterSpacing: 4 }} accessibilityLabel="Pictures to compare">{safetyPictures(engine.me.signPub, peer.sign_pub).join(' ')}</Text>
+            {!peer.verified && <Button label="They match" ghost onPress={async () => { await engine.pin(peer.user_id, peer.sign_pub, (await boxOf(db, peer.user_id)), true); setNote('Verified.'); }} />}
+            <Button label="Disconnect" ghost onPress={async () => { await engine.disconnect(peer.user_id); setNote('Disconnected. They no longer get your check-ins from this connection.'); }} />
+            <Button label="Block" ghost onPress={async () => { await engine.setBlocked(peer.user_id, true); close(); }} />
+            <P mute size={13}>Blocking disconnects you and hides anything they send in groups you share. They are not told.</P>
+          </Card>
+        )}
+        {theirs && <Links rows={[{ href: `/sheet-view?from=${theirs}`, title: 'Their rescue sheet', detail: 'Who is in their home, and where to look', icon: 'home-outline' }]} />}
+        {groups.length > 0 && (
+          <>
+            <H size={17}>Groups you share</H>
+            <Links rows={groups.map((g) => ({ href: `/group/${g.id}`, title: g.name, icon: 'people-outline' }))} />
+          </>
+        )}
+        <Field label="Name" value={f.name} onChangeText={(name) => put({ name })} placeholder="e.g. Jordan" />
+        <Field label="Phone number" value={f.phone} onChangeText={(phone) => put({ phone })} keyboardType="phone-pad" placeholder="Used for calls and texts" />
+        {phones.length > 1 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {phones.map((p) => <Chip key={p} label={p} on={f.phone === p} onPress={() => put({ phone: p })} />)}
+          </View>
+        )}
+        <Text style={{ fontWeight: '700', color: t.ink }}>Who are they to you?</Text>
+        <P mute size={14}>Tap all that fit. Only you see this.</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {phones.map((p) => <Chip key={p} label={p} on={f.phone === p} onPress={() => put({ phone: p })} />)}
+          {TYPES.map((x) => <Chip key={x.label} label={x.label} on={f.types.includes(x.label)} onPress={() => tick(x)} />)}
         </View>
-      )}
-      <Text style={{ fontWeight: '700', color: t.ink }}>Who are they to you?</Text>
-      <P mute size={14}>Tap all that fit. Only you see this.</P>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {TYPES.map((x) => <Chip key={x.label} label={x.label} on={f.types.includes(x.label)} onPress={() => tick(x)} />)}
-      </View>
-      <Field label="Anything else (optional)" value={f.own} onChangeText={(own) => put({ own })} placeholder="e.g. 2 doors down" />
-      <Text style={{ fontWeight: '700', color: t.ink }}>In an emergency</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Chip label="Text them my check-ins" on={f.key} onPress={() => put({ key: !f.key })} />
-        <Chip label="I'll check on them" on={f.check} onPress={() => put({ check: !f.check })} />
-        <Chip label="No smartphone" on={f.noPhone} onPress={() => put({ noPhone: !f.noPhone })} />
-      </View>
-      {adding ? (
-        <>
-          <Button label="Add" color={t.fire} onPress={() => save()} />
-          <Button label="Add, then choose another" ghost onPress={() => save(true)} />
-        </>
-      ) : (
-        <Button label="Save" onPress={() => save()} />
-      )}
+        <Field label="Anything else (optional)" value={f.own} onChangeText={(own) => put({ own })} placeholder="e.g. 2 doors down" />
+        <Text style={{ fontWeight: '700', color: t.ink }}>In an emergency</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="Text them my check-ins" on={f.key} onPress={() => put({ key: !f.key })} />
+          <Chip label="I'll check on them" on={f.check} onPress={() => put({ check: !f.check })} />
+          <Chip label="No smartphone" on={f.noPhone} onPress={() => put({ noPhone: !f.noPhone })} />
+        </View>
+        {adding ? (
+          <>
+            <Button label="Add" color={t.fire} onPress={() => save()} />
+            <Button label="Add, then choose another" ghost onPress={() => save(true)} />
+          </>
+        ) : (
+          <Button label="Save" onPress={() => save()} />
+        )}
 
-      {!adding && engine && (
-        <Card>
-          <H size={17}>Connected phones</H>
-          {peer ? (
-            <>
-              <P>{peer.verified ? 'Verified: you connected in person.' : 'Connected, not yet verified. When you are together, check that both phones show the same pictures in the same order.'}</P>
-              <Text style={{ fontSize: 34, letterSpacing: 4 }} accessibilityLabel="Pictures to compare">{safetyPictures(engine.me.signPub, peer.sign_pub).join(' ')}</Text>
-              {theirs && <Links rows={[{ href: `/sheet-view?from=${theirs}`, title: 'Their rescue sheet', detail: 'Who is in their home, and where to look', icon: 'home-outline' }]} />}
-              {!peer.verified && <Button label="They match" ghost onPress={async () => { await engine.pin(peer.user_id, peer.sign_pub, (await boxOf(db, peer.user_id)), true); setNote('Verified.'); }} />}
-              <Button label="Disconnect" ghost onPress={async () => { await engine.disconnect(peer.user_id); setNote('Disconnected. They no longer get your check-ins from this connection.'); }} />
-              <Button label="Block" ghost onPress={async () => { await engine.setBlocked(peer.user_id, true); close(); }} />
-              <P mute size={13}>Blocking disconnects you and hides anything they send in groups you share. They are not told.</P>
-            </>
-          ) : (
-            <>
-              <P>If they use the app, connect in person and their check-ins and the groups you share appear here by themselves.</P>
-              <Button label="Connect in person" onPress={() => router.push('/connect')} />
-            </>
-          )}
-        </Card>
-      )}
-      {!adding && (
-        <Button label="Remove from my people" ghost onPress={async () => {
-          if (peer && engine) await engine.disconnect(peer.user_id);
-          await removePerson(db, id);
-          close();
-        }} />
-      )}
+        {!adding && (
+          <Confirm label="Remove from my people" sure={`Remove ${(person as Person).name} from this phone?${peer ? ' This also disconnects your phones.' : ''} They are not told.`} onConfirm={async () => {
+            if (peer && engine) await engine.disconnect(peer.user_id);
+            await removePerson(db, id);
+            close();
+          }} />
+        )}
+      </LockGate>
     </Page>
   );
 }
