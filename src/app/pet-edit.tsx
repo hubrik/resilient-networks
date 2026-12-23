@@ -12,6 +12,7 @@ import { useQuery } from '../db';
 import { PET_FIELDS, PET_TYPES, removePet, savePet, THUMB_MAX, type Pet, type PetData, type PetField } from '../lib/core/pets.ts';
 import { getPhotos, savePhoto, uri, type Photo } from '../lib/files';
 import { getPets, noteInHousehold } from '../lib/pets';
+import { updateSheets } from '../lib/vital';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
@@ -56,6 +57,7 @@ function Form({ pet, call }: { pet?: Pet; call?: string }) {
         Object.assign(clean, { photo: true, thumb: photo.thumb });
       }
       await savePet(db, engine, id, clean);
+      await updateSheets(db, engine);
       if (clean.type) await noteInHousehold(db, clean.type);
       if (pet) close();
       else router.replace(`/pet/${id}`);
@@ -90,7 +92,7 @@ function Form({ pet, call }: { pet?: Pet; call?: string }) {
       {!more && <P mute size={14}>Medication, food, vet and microchip. You can add these later.</P>}
       {!!note && <P>{note}</P>}
       <Button label="Save" color={t.fire} onPress={() => void save()} />
-      {pet && <Confirm label={`Delete ${pet.what}`} sure={`Delete ${pet.what} from this phone, and from any group that sees them?`} onConfirm={() => void removePet(db, engine, pet.id).then(() => { router.dismissTo('/pets'); })} />}
+      {pet && <Confirm label={`Delete ${pet.what}`} sure={`Delete ${pet.what} from this phone, from any group that sees them, and from your rescue sheet?`} onConfirm={() => void removePet(db, engine, pet.id).then(() => updateSheets(db, engine)).then(() => { router.dismissTo('/pets'); })} />}
     </>
   );
 }

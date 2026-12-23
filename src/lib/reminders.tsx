@@ -11,6 +11,7 @@ import type { MyTimer } from './core/engine.ts';
 import { meetingOf } from './core/meetings.ts';
 import { reminders, type ReminderInput } from './core/plan.ts';
 import { getMyTodos } from './todo';
+import { getChecks } from './vital';
 import { getYearly } from './yearly';
 
 export const remindersPossible = Platform.OS !== 'web' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
@@ -30,7 +31,7 @@ export async function enableReminders(db: SQLiteDatabase): Promise<boolean> {
 
 /** Other people's timed check-ins, with the last "I'm safe" from each. */
 export const getTimers = (db: SQLiteDatabase) =>
-  db.getAllAsync<{ group_id: string; user_id: string; due: number; note: string; done: number; at: number; safeAt: number | null; name: string }>(
+  db.getAllAsync<{ group_id: string; user_id: string; due: number; note: string; trip: string; done: number; at: number; safeAt: number | null; name: string }>(
     `SELECT t.*, (SELECT max(c.at) FROM checkins c WHERE c.user_id = t.user_id AND c.status = 'safe') AS safeAt,
        coalesce(nullif(m.name, ''), (SELECT p.name FROM people p WHERE p.remote_user = t.user_id LIMIT 1), 'Someone') AS name
      FROM timers t LEFT JOIN members m ON m.group_id = t.group_id AND m.user_id = t.user_id WHERE t.done = 0 AND t.due > ? ORDER BY t.due`, Date.now() - 3 * 86400_000,
@@ -48,6 +49,7 @@ async function wanted(db: SQLiteDatabase) {
     meetings: of('meeting').map((m) => meetingOf({ id: m.id, owner: '', at: 0, data: m })).filter((m) => m.at !== null).map((m) => ({ id: m.id, what: m.title, when: m.at! })),
     tasks: (await getMyTodos(db)).filter((x) => x.due).map((x) => ({ id: x.ref, what: x.title, due: x.due!, group: x.group })),
     yearly: await getYearly(db),
+    checks: await getChecks(db),
     seasonal: await getSetting(db, 'seasonal', true),
   };
   return reminders(input);

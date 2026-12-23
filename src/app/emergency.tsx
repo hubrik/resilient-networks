@@ -17,7 +17,9 @@ import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
 import { useTheme } from '../lib/theme';
 import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
-import { CardView, EMPTY_CARD } from './card';
+import type { MedCard } from '../lib/core/card.ts';
+import { getMyCard, getOtherCards } from '../lib/vital';
+import { CardView } from './card';
 
 function spoken(n: Node) {
   return n.kind === 'question'
@@ -51,8 +53,9 @@ export default function Emergency() {
   const [said, setSaid] = useState<'checkin' | 'help' | null>(null);
   useBluetoothWhileOpen(!practice);
   const announced = useRef(false);
-  const card = useQuery((d) => getSetting(d, 'card', EMPTY_CARD), EMPTY_CARD);
-  const [showCard, setShowCard] = useState(false);
+  // Mine, and those of people I care for, when they may be opened from here.
+  const cards = useQuery(async (d) => [await getMyCard(d), ...(await getOtherCards(d))].map((c, i) => ({ ...c, mine: !i })).filter((c) => c.show), [] as (MedCard & { mine: boolean })[]);
+  const [showCard, setShowCard] = useState(-1);
   const place = useLocationSharing();
   useEmergencyOpen(!practice);
   const id = path[path.length - 1];
@@ -167,8 +170,15 @@ export default function Emergency() {
           {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} onPress={() => go(l.to)} />)}
           {node.call911 && !online && id !== 'danger' && id !== 'nocall' && <Pick icon="cloud-offline" label="The call will not go through" onPress={() => go('nocall')} />}
           {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
-          {card.show && !practice && <Button ghost icon="medkit" label={showCard ? 'Hide my medical details' : 'My medical details, for a responder'} onPress={() => setShowCard(!showCard)} />}
-          {showCard && <CardView c={card} />}
+          {!practice && cards.map((c, i) => {
+            const whose = c.mine ? 'my medical details' : `medical details for ${c.full}`;
+            return (
+              <View key={i} style={{ gap: 12 }}>
+                <Button ghost icon="medkit" label={showCard === i ? `Hide ${whose}` : c.mine ? 'My medical details, for a responder' : `Medical details for ${c.full}`} onPress={() => setShowCard(showCard === i ? -1 : i)} />
+                {showCard === i && <CardView c={c} />}
+              </View>
+            );
+          })}
           {circle.length > 0 && !practice && (
             <Panel title="Your people">
               {circle.map((p, i) => (
