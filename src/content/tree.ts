@@ -9,6 +9,7 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import { AID, SOURCES as AID_SOURCES, type SourceId } from './aid.ts';
 import { ELSE, ELSE_SOURCES, type ElseSourceId } from './else.ts';
+import { PLANS, type Moment } from './plans.ts';
 
 export type Source = SourceId | ElseSourceId;
 export const SOURCES = { ...AID_SOURCES, ...ELSE_SOURCES };
@@ -43,6 +44,8 @@ export type Action = {
   call911?: boolean;
   showPlan?: boolean;
   links?: Answer[];
+  /** The moment of a plan this screen is for, so the plan's jobs can follow its steps. */
+  moment?: { plan: string; side: string; id: string };
 };
 
 export type Node = Question | Action;
@@ -69,11 +72,11 @@ export const TREE: Record<string, Node> = {
     { label: 'Something else', icon: 'ellipsis-horizontal', to: 'else' },
   ]),
   ...ELSE,
-  fire: q('Have you been ordered to evacuate?', 'flame', [
-    { label: 'Yes, an Evacuation Order', icon: 'exit', to: 'order', urgent: true },
+  fire: q('Which is true right now?', 'flame', [
+    { label: 'The fire is here, or very close', icon: 'flame', to: 'plan:wildfire.here', urgent: true },
+    { label: 'An Evacuation Order: leave', icon: 'exit', to: 'order', urgent: true },
     { label: 'An Alert: be ready', icon: 'notifications', to: 'ready' },
-    { label: 'No, just smoke nearby', icon: 'cloud', to: 'smoke' },
-    { label: "I don't know", icon: 'help', to: 'check' },
+    { label: "Only smoke, or I don't know", icon: 'cloud', to: 'smoke' },
   ], true),
   order: a('Leave now', 'exit', [
     ['Take your grab-and-go kit, medication, pets and ID.', KIT],
@@ -94,7 +97,7 @@ export const TREE: Record<string, Node> = {
     'Run an air cleaner, or a box fan with a furnace filter.',
     'Wear an N95 mask if you go out.',
     ['Report a new fire: 1-800-663-5555, or *5555 on a cell.', { label: 'Report a fire', tel: '18006635555' }],
-  ]),
+  ], { links: [{ label: 'I am not sure if we have to leave', icon: 'help', to: 'check' }] }),
   check: a('Find out your status', 'search', [
     ['Check the latest alert saved on this phone.', ALERTS],
     'Tune your radio to local news.',
@@ -154,6 +157,22 @@ export const TREE: Record<string, Node> = {
     ['Call 911 if someone is in danger.', CALL],
   ]),
 };
+
+// Plans: a moment is shown on its own guide screens, or gets a screen here that holds only the plan's jobs.
+// Either way the screen offers the moments that can come next, so it takes one tap when things change.
+for (const p of PLANS) for (const s of p.sides) {
+  const screens = (m: Moment) => (!m.page && m.guide) || [`plan:${p.id}.${m.id}`];
+  for (const m of s.moments) if (!m.guide || m.page) {
+    const links = m.guide?.flatMap((g) => { const n = TREE[g]; return n?.kind === 'action' ? [{ label: n.title, icon: n.icon, to: g }] : []; });
+    TREE[`plan:${p.id}.${m.id}`] = a(m.title, m.icon, [], { note: `${m.about}.`, call911: m.call911, links });
+  }
+  for (const m of s.moments) for (const id of screens(m)) {
+    const node = TREE[id];
+    if (node?.kind !== 'action') continue;
+    const next = s.moments.filter((x) => m.then?.includes(x.id)).sort((x, y) => m.then!.indexOf(x.id) - m.then!.indexOf(y.id));
+    TREE[id] = { ...node, moment: { plan: p.id, side: s.id, id: m.id }, links: [...(node.links ?? []), ...next.map((x) => ({ label: x.title, icon: x.icon, to: screens(x)[0], urgent: x.urgent }))] };
+  }
+}
 
 export const CALM = {
   first: "You're not alone. We'll go one step at a time.",

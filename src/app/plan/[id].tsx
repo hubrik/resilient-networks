@@ -17,7 +17,7 @@ import { ourSide, useOwners, type Owner } from '../../lib/plans';
 import { useEngine } from '../../lib/sync';
 
 export default function PlanScreen() {
-  const { id, group } = useLocalSearchParams<{ id: string; group?: string }>();
+  const { id, group, moment } = useLocalSearchParams<{ id: string; group?: string; moment?: string }>();
   const plan = planOf(id);
   const owners = useOwners();
   const [who, setWho] = useState(group);
@@ -48,7 +48,7 @@ export default function PlanScreen() {
       )}
       <Status plan={plan} owner={owner} />
       <H>What happens when</H>
-      {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} plan={plan} side={now} owner={owner} />)}
+      {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} plan={plan} side={now} owner={owner} start={m.id === moment} />)}
       <H>The basics</H>
       <Basics owner={owner} />
       {!!plan.practice && <Links rows={[{ href: owner.id ? `/practice?group=${owner.id}` : '/practice', icon: 'flag-outline', title: 'Practise it', detail: 'Try a scenario, alone or together' }]} />}
@@ -86,14 +86,14 @@ function Status({ plan, owner }: { plan: PlanScenario; owner: Owner }) {
   );
 }
 
-function MomentFold({ m, plan, side, owner }: { m: Moment; plan: PlanScenario; side: Side; owner: Owner }) {
+function MomentFold({ m, plan, side, owner, start }: { start: boolean; m: Moment; plan: PlanScenario; side: Side; owner: Owner }) {
   const ours = ourSide(plan, side, owner);
   const { shown: jobs, hidden } = ours.jobs(m);
   const roles = ours.rolesAt(m);
   const roleKeys: string[] = m.hood.roles ?? [];
   const out = [...hidden.map((j) => j.text), ...ours.roles.hidden.filter((r) => r.ours === 'added' || roleKeys.includes(r.key)).map((r) => r.title)].length;
   return (
-    <Fold title={m.title} detail={m.about} icon={m.icon} urgent={m.urgent}>
+    <Fold title={m.title} detail={m.about} icon={m.icon} urgent={m.urgent} start={start}>
       {m.guide?.map((g) => {
         const node = TREE[g];
         return node?.kind === 'action' && (

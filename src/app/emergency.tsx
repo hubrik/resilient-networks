@@ -8,10 +8,12 @@ import { Linking, View } from 'react-native';
 import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step, Steps } from '../components/EmergencyKit';
 import { close as leave } from '../components/Page';
 import { statusLine } from '../lib/people';
+import { inPlan, PlanJobs, PlanLinks } from '../components/PlanNow';
 import { Tell911 } from '../components/Tell911';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
 import { AID } from '../content/aid';
+import { PLAN_SOURCES, planOf } from '../content/plans';
 import { CALM, SOURCES, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
@@ -19,14 +21,16 @@ import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
 import { useTheme } from '../lib/theme';
 import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
+import type { Company } from '../lib/core/plans.ts';
 import type { MedCard } from '../lib/core/card.ts';
+import { useOwners } from '../lib/plans';
 import { getMyCard, getOtherCards } from '../lib/vital';
 import { CardView } from './card';
 
-function spoken(n: Node) {
+function spoken(n: Node, jobs: string[]) {
   return n.kind === 'question'
     ? `${n.text} ${n.note ? `${n.note} ` : ''}${n.answers.map((a) => a.label).join('. Or, ')}.`
-    : `${n.title}. ${n.note ? `${n.note} ` : ''}${n.steps.map((s) => s.text).join(' ')}`;
+    : `${n.title}. ${n.note ? `${n.note} ` : ''}${[...n.steps.map((s) => s.text), ...jobs].join(' ')}`;
 }
 
 const TEXTED: Record<TextResult, string> = {
@@ -46,6 +50,7 @@ export default function Emergency() {
   const [note, setNote] = useState('');
   const lowPower = useQuery((d) => getSetting(d, 'lowPower', false), false);
   const t = useTheme(lowPower);
+  const [here, setHere] = useState<Company[] | null>(null);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const voice = useQuery((d) => getSetting(d, 'voice', false), false);
   const answers = useQuery(getAnswers, {});
@@ -63,6 +68,9 @@ export default function Emergency() {
   useEmergencyOpen(!practice);
   const id = path[path.length - 1];
   const node = TREE[id];
+  const owners = useOwners();
+  const now = node.kind === 'action' && node.moment && owners ? inPlan(node.moment, owners) : null;
+  const words = spoken(node, now ? now.jobs.slice(0, 5).map((j) => j.text) : []);
   const plan = answers.plan ?? {};
   const routes = answers.routes ?? {};
 
@@ -77,11 +85,11 @@ export default function Emergency() {
   }, [db, practice]);
 
   useEffect(() => {
-    if (voice) Speech.speak(spoken(node), { rate: 0.95 });
+    if (voice) Speech.speak(words, { rate: 0.95 });
     return () => {
       void Speech.stop();
     };
-  }, [id, voice, node]);
+  }, [id, voice, words]);
 
   const go = (to: string) => {
     setNote('');
@@ -172,16 +180,18 @@ export default function Emergency() {
               <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
             ))}
           </Steps>
+          {now && <PlanJobs key={`${now.plan}.${now.moment}`} now={now} here={here} onHere={setHere} ticked={ticked} onTick={(k) => setTicked((x) => ({ ...x, [k]: !x[k] }))} onGo={follow} />}
           {!node.call911 && where}
           {node.showPlan && (
-            <Panel title="Your plan">
+            <Panel title="Where to go, and who to call">
               <Fact first icon="location" label="Meet at" value={plan.meet} />
               <Fact icon="call" label="Call" value={plan.contact} />
               <Fact icon="navigate" label="Route" value={routes.main} />
               <Fact icon="git-branch" label="Or" value={routes.second} />
             </Panel>
           )}
-          {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} onPress={() => go(l.to)} />)}
+          {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} urgent={l.urgent} onPress={() => go(l.to)} />)}
+          {now && <PlanLinks now={now} />}
           {node.call911 && !online && id !== 'danger' && id !== 'nocall' && <Pick icon="cloud-offline" label="The call will not go through" onPress={() => go('nocall')} />}
           {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
           {!practice && cards.map((c, i) => {
@@ -209,6 +219,7 @@ export default function Emergency() {
           </Status>
           {!online && reach > 0 && !practice && <Button label="No signal: pass it on by phone" icon="qr-code" ghost onPress={() => router.push('/pass-on')} />}
           {!!node.from && <Status icon="book">{`Based on: ${[...new Set(node.from.map((s) => SOURCES[s].name))].join(', ')}. ${id in AID ? 'Not yet reviewed by a first aid professional. It does not replace training.' : 'Not yet reviewed by emergency professionals. If officials tell you something different, follow them.'}`}</Status>}
+          {!node.from && node.moment && <Status icon="book">{`Based on: ${planOf(node.moment.plan)!.from.map((s) => PLAN_SOURCES[s].name).filter((x, i, all) => all.indexOf(x) === i).join(', ')}. Not yet reviewed by emergency professionals. If officials tell you something different, follow them.`}</Status>}
           <Status icon="location">{practice ? 'Practice never shares where you are.' : place.active ? `Sharing where you are with ${place.groups} ${place.groups === 1 ? 'group' : 'groups'} until you close this.` : place.groups ? 'Finding where you are, to share with the groups you chose.' : 'Not sharing where you are.'}</Status>
           {outbox.slice(0, 3).map((m) => (
             <Status key={m.id} icon="send">{m.body} {when(m.created_at)}: {m.via === 'expired' ? 'not sent in time' : m.sent_at ? (m.via === 'text' ? 'texted' : 'sent') : reach ? 'waiting' : 'saved here only'}</Status>

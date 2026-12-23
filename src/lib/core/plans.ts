@@ -215,3 +215,26 @@ export function byDanger<T extends { id: string }>(plans: T[], dangers: unknown)
   const hit: Record<string, boolean> = { wildfire: said.some((d) => d === 'Wildfire' || d === 'Smoke'), cyber: said.some((d) => /outage|cyber/i.test(d)) };
   return [...plans].sort((a, b) => Number(!!hit[b.id]) - Number(!!hit[a.id]));
 }
+
+// ---------------------------------------------------------------- in an emergency
+/** Who can be with you. The other answers are about things, which do not walk off. */
+export const COMPANY = ['children', 'pets', 'livestock', 'help'] as const;
+export type Company = (typeof COMPANY)[number];
+/** Who is worth asking about: only those some job here depends on. */
+export const companyIn = (jobs: Job[]): Company[] => COMPANY.filter((c) => jobs.some((j) => j.only === c));
+/**
+ * The jobs that fit who is here now. Nothing said (null) keeps them all. Children who are not here still need
+ * someone to know where they are, so their jobs stay.
+ */
+export const jobsNow = <T extends Job>(jobs: T[], here: Company[] | null): T[] => (!here ? jobs : jobs.filter((j) => {
+  const c = COMPANY.find((x) => x === j.only);
+  if (!c) return true;
+  return here.includes(c) ? !j.apart : c === 'children';
+}));
+/** A short list: up to and including the fourth thing still to do. Nothing already on screen moves when it is ticked. */
+export function upNext<T extends { key: string }>(jobs: T[], done: (key: string) => boolean, n = 4): T[] {
+  let open = 0;
+  const end = jobs.findIndex((j) => !done(j.key) && ++open === n);
+  // One more is no longer than a button that says so.
+  return end < 0 || end + 2 >= jobs.length ? jobs : jobs.slice(0, end + 1);
+}

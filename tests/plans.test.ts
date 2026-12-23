@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLANS, ROLES, roleOf } from '../src/content/plans.ts';
+import { TREE } from '../src/content/tree.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { asks, basics, byDanger, deal, fits, fitWith, jobsFor, move, ourJobs, ourRoles, readChange, rolesAt, sidesFor, stepsFrom, whose, type Changes } from '../src/lib/core/plans.ts';
+import { asks, basics, byDanger, COMPANY, companyIn, deal, fits, fitWith, jobsFor, jobsNow, move, ourJobs, ourRoles, readChange, rolesAt, sidesFor, stepsFrom, upNext, whose, type Changes } from '../src/lib/core/plans.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const g = (id: string, kind: string, o: Partial<{ state: string; household: number }> = {}) => ({ id, name: id, kind, state: 'active', household: 0, ...o });
@@ -165,6 +166,39 @@ test('changes for a home stay on the phone until they are given to the family, a
   assert.deepEqual(JSON.parse(await exportGroup(p.db, g)).plans[1], { plan: 'wildfire', part: 'here.tell', off: true });
   await assert.rejects(p.engine.setPlan(g, 'wildfire', 'role.own', { steps: ['x'.repeat(7000)] }), /too long/);
   await assert.rejects(p.engine.setPlan(g, 'wildfire', 'Not A Key', { off: true }));
+});
+
+// ------------------------------------------------------------- in an emergency
+test('every moment of every plan has its place in the emergency screens', () => {
+  for (const p of PLANS) for (const s of p.sides) for (const m of s.moments) {
+    const at = Object.entries(TREE).filter(([, n]) => n.kind === 'action' && n.moment?.plan === p.id && n.moment.id === m.id);
+    assert.ok(at.length > 0, `${p.id} ${m.id}`);
+    for (const next of m.then ?? []) {
+      assert.ok(s.moments.some((x) => x.id === next), `${p.id} ${m.id} leads to ${next}`);
+      const title = s.moments.find((x) => x.id === next)!.title;
+      for (const [id, n] of at) assert.ok(n.kind === 'action' && n.links?.some((l) => l.label === title), `${id} offers ${title}`);
+    }
+  }
+});
+test('who is here changes the list, and nothing said hides nothing', () => {
+  const jobs = fire.moments.find((m) => m.id === 'alert')!.home.jobs;
+  assert.deepEqual(companyIn(jobs), ['children', 'pets', 'livestock', 'help']);
+  assert.equal(jobsNow(jobs, null).length, jobs.length);
+  const kids = keysOf(jobsNow(jobs, ['children']));
+  assert.ok(kids.includes('kidswith') && !kids.includes('pickup') && !kids.includes('pets'));
+  // Children who are somewhere else are not forgotten.
+  const alone = keysOf(jobsNow(jobs, []));
+  assert.ok(alone.includes('pickup') && alone.includes('kidswith') && !alone.includes('help'));
+  // Nothing that keeps people safe, and nothing that applies to everyone, ever goes away.
+  for (const p of PLANS) for (const s of p.sides) for (const m of s.moments) for (const here of [[], ...COMPANY.map((c) => [c])]) {
+    const left = keysOf(jobsNow(m.home.jobs, here));
+    for (const j of m.home.jobs) if (j.fixed || !COMPANY.some((c) => c === j.only)) assert.ok(left.includes(j.key), `${m.id} ${j.key}`);
+  }
+});
+test('a short list grows as jobs are ticked, and never moves what is on screen', () => {
+  const l = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key }));
+  const with_ = (...done: string[]) => keysOf(upNext(l, (k) => done.includes(k))).join('');
+  assert.deepEqual([with_(), with_('b'), with_('a', 'b'), with_('f')], ['abcd', 'abcdef', 'abcdef', 'abcd']);
 });
 
 const opts = { skip: haveServer ? false : 'no local Supabase configured' };

@@ -37,7 +37,7 @@ must review them before anyone relies on them.
 3. Say what happened and who is hurt. Stay on the line.
 4. If it is safe, stay with them until help comes.
 
-Then: First aid steps → What is the problem?; In danger, but not hurt → What is the danger?; The call will not go through → Keep trying for help
+Then: First aid steps → What is the problem?; In danger, but not hurt → What is the danger?; Someone is missing → Report it now; The call will not go through → Keep trying for help
 
 Sources: [RCMP, Tips for calling emergency services](https://rcmp.ca/en/bc/safety-tips/emergency-services/tips-calling-emergency-services); [Canadian Red Cross, First Aid & CPR learner guide, 2025](https://cdn.redcross.ca/prodmedia/crc/azure/documents/first-aid-program-2025/fa_cpr_learner_guide_en.pdf)
 
@@ -861,7 +861,7 @@ Sources: [Canadian Red Cross, First Aid & CPR learner guide, 2025](https://cdn.r
 - A building is on fire → Get out and stay out
 - I smell gas → Go outside now
 - Carbon monoxide alarm → Get to fresh air
-- A wildfire → Have you been ordered to evacuate?
+- A wildfire → Which is true right now?
 
 ### Get out and stay out
 
@@ -1038,6 +1038,8 @@ Sources: [RCMP, Hiking safety](https://rcmp.ca/en/bc/safety-tips/seasonal-tips/h
 3. Tell police about health needs, medicine and anything worrying.
 4. Find a clear, recent photo.
 5. Ask your people if they have seen them. **[See my people]**
+
+Then: It is someone else’s child → You hear about it
 
 Sources: [RCMP, Report missing persons](https://rcmp.ca/en/bc/contact/report-missing-persons)
 

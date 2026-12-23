@@ -1,0 +1,81 @@
+// The plan inside the emergency screens: this home's jobs for what is happening now, after the guide's own steps.
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { planOf } from '../content/plans';
+import type { Action, Go } from '../content/tree';
+import { companyIn, jobsNow, upNext, type Company, type OurJob } from '../lib/core/plans.ts';
+import { ourSide, type Owner } from '../lib/plans';
+import { Fact, Panel, Step, Steps } from './EmergencyKit';
+import { whoWrote } from './PlanParts';
+import { Button, Chip, P } from './ui';
+
+const WITH: Record<Company, string> = { children: 'Children', pets: 'Pets', livestock: 'Livestock', help: 'Someone who needs more time' };
+export type PlanNowAt = { plan: string; moment: string; title: string; jobs: OurJob[]; /** Who to ask about: the same in every moment, so an answer never hides someone we did not ask about. */ ask: Company[]; home: Owner; hoods: Owner[]; /** The fire is here: everyone gathers first, to be counted. */ gather: boolean };
+
+/** What this person's home does in this moment. The first home is the one they live in. */
+export function inPlan(at: NonNullable<Action['moment']>, owners: Owner[]): PlanNowAt | null {
+  const plan = planOf(at.plan);
+  const side = plan?.sides.find((s) => s.id === at.side);
+  const m = side?.moments.find((x) => x.id === at.id);
+  const home = owners.find((o) => o.side === 'home');
+  if (!plan || !side || !m || !home) return null;
+  const ours = ourSide(plan, side, home);
+  return {
+    plan: plan.id, moment: m.id, home, jobs: ours.jobs(m).shown,
+    ask: companyIn(side.moments.flatMap((x) => ours.jobs(x).shown)),
+    title: `${home.changedAt[plan.id] && home.id ? `${home.name}’s plan` : 'Your plan'}: ${plan.title}`,
+    // Only where neighbours have something to do together. At an Order that is over: everyone leaves.
+    hoods: m.hood.roles ? owners.filter((o) => o.side === 'hood') : [],
+    gather: plan.id === 'wildfire' && m.id === 'here',
+  };
+}
+
+/** Ticks are kept by job, so a job that comes back in the next moment is still ticked. */
+export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: { now: PlanNowAt; /** Who is here. Null until someone says. */ here: Company[] | null; onHere: (here: Company[] | null) => void; ticked: Record<string, boolean>; onTick: (key: string) => void; onGo: (go: Go) => void }) {
+  const [all, setAll] = useState(false);
+  const { ask } = now;
+  const jobs = jobsNow(now.jobs, here);
+  // Asking is only worth it when an answer can change this list.
+  const matters = ask.some((c) => jobsNow(now.jobs, []).length < now.jobs.length || jobsNow(now.jobs, [c]).length < now.jobs.length);
+  const key = (k: string) => `job:${k}`;
+  const shown = all ? jobs : upNext(jobs, (k) => !!ticked[key(k)]);
+  const gone = companyIn(now.jobs).filter((c) => c !== 'children' && here && !here.includes(c));
+  const pick = (c: Company) => setHere(here?.includes(c) ? here.filter((x) => x !== c) : [...(here ?? []), c]);
+  const meets = now.gather ? [...now.hoods, now.home].flatMap((o) => {
+    const at = o.basics.find((b) => b.key === 'meet')?.value;
+    return at ? [{ id: o.id, label: o.side === 'hood' ? `Meet ${o.name} at` : 'Meet your family at', at }] : [];
+  }) : [];
+  if (!now.jobs.length) return null;
+  return (
+    <>
+      <Steps title={now.title}>
+        {matters && (
+          <View style={{ gap: 8 }}>
+            <P mute>Who is with you? You can skip this.</P>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ask.map((c) => <Chip key={c} label={WITH[c]} on={!!here?.includes(c)} onPress={() => pick(c)} />)}
+              <Chip label="Nobody else" on={!!here && !here.length} onPress={() => setHere(here && !here.length ? null : [])} />
+            </View>
+          </View>
+        )}
+        {shown.map((j) => (
+          <Step
+            key={j.key} label={j.text} by={whoWrote(j.ours, now.home)} checked={!!ticked[key(j.key)]} onToggle={() => onTick(key(j.key))}
+            go={j.go && { label: j.go.label, web: 'url' in j.go, onPress: () => onGo(j.go!) }}
+          />
+        ))}
+        {shown.length < jobs.length && <Button ghost label={`Then: ${jobs.length - shown.length} more`} onPress={() => setAll(true)} />}
+        {gone.length > 0 && <P mute size={14}>{`Not shown, because they are not with you: jobs for ${gone.map((c) => WITH[c].toLowerCase()).join(', ')}.`}</P>}
+      </Steps>
+      {meets.length > 0 && <Panel title="Where to gather, if the way is safe">{meets.map((m, i) => <Fact key={m.id} first={!i} icon="location" label={m.label} value={m.at} />)}</Panel>}
+    </>
+  );
+}
+
+/** A way to read what the neighbourhood does now. Opening it starts nothing for anyone. */
+export function PlanLinks({ now }: { now: PlanNowAt }) {
+  return now.hoods.map((o) => (
+    <Button key={o.id} ghost icon="people" label={`What ${o.name} does now`} onPress={() => router.push(`/plan/${now.plan}?group=${o.id}&moment=${now.moment}`)} />
+  ));
+}

@@ -33,10 +33,19 @@ through a tool that summarizes pages. Check the wording against the originals.
 
 `else`
 
-- The power is out → Does anyone rely on powered medical equipment?
-- Phones and internet are down → You can still do everything here
+- Someone is missing → Report it now
+- Power, phones or internet are out → What is out?
 - A storm, heat or cold → What is the weather doing?
 - Something else → What is the problem?
+
+### What is out?
+
+`outage`
+
+> If everything is out, start with the power.
+
+- The power → Does anyone rely on powered medical equipment?
+- Phones or internet → You can still do everything here
 
 ### What is the problem?
 
