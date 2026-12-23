@@ -20,6 +20,7 @@ const HOMES = ['index', 'people', 'places', 'toolkit'];
 const PAGES = [
   'step/[id]', 'steps', 'add', 'my-people', 'groups', 'new-group', 'group/[id]', 'everyone', 'news', 'post', 'write-post', 'yearly', 'pack', 'room', 'linked', 'meetings', 'meeting', 'plan-meeting', 'run-meeting', 'group-settings', 'organize', 'setup', 'setup-step', 'todo', 'person/[id]', 'paper', 'invite', 'join', 'connect', 'region', 'settings', 'sharing', 'privacy', 'account', 'move',
   'alerts', 'timer', 'records', 'card', 'keep', 'board', 'lessons', 'kids', 'log', 'map', 'map-files', 'place/[id]', 'new-place', 'recover', 'ask', 'pets', 'pet/[id]', 'pet-edit', 'pet-send',
+  'cards', 'card-print', 'card-phone', 'sheet', 'sheet-view', 'sheet-share', 'sheet-register', 'overdue', 'letter',
 ];
 
 export default function RootLayout() {

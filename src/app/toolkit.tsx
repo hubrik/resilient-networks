@@ -19,7 +19,7 @@ export default function Toolkit() {
       <AskBox />
       <Links
         rows={[
-          { href: '/records', title: 'My records', detail: 'Emergency card, documents, home, kit dates', icon: 'document-text-outline' },
+          { href: '/records', title: 'My records', detail: 'Emergency cards, rescue sheet, documents, kit dates', icon: 'document-text-outline' },
           { href: '/pets', title: 'Pets', detail: pets.length ? pets.map((p) => p.what).join(', ') : 'Photos and details, ready to share', icon: 'paw-outline' },
           { href: '/timer', title: 'Timed check-in', detail: timer && !timer.done ? `Check in by ${when(timer.due)}` : 'For a drive, a hike or working alone', icon: 'timer-outline' },
           { href: '/practice', title: 'Practice', detail: 'Try a scenario, alone or together', icon: 'flag-outline' },

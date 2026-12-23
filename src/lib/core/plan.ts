@@ -1,4 +1,6 @@
 // Small decisions the app makes on the phone. Pure, so they can be tested.
+import { nextCheck } from './card.ts';
+
 const MIN = 60_000;
 const DAY = 86400_000;
 
@@ -44,6 +46,8 @@ export type ReminderInput = {
   tasks: { id: string; what: string; due: number; group: string }[];
   /** Groups this person organizes, and when each is due for its yearly check. */
   yearly?: { group: string; name: string; at: number }[];
+  /** When each card, sheet or letter was last checked. */
+  checks?: number[];
   seasonal: boolean;
 };
 const SEASONS: [number, number, string, string?][] = [
@@ -72,6 +76,8 @@ export function reminders(x: ReminderInput): Reminder[] {
   for (const m of x.meetings) add({ id: `meet-${m.id}`, at: m.when - DAY, title: 'Tomorrow', body: m.what, url: '/people' });
   for (const k of x.tasks) add({ id: `task-${k.id}`, at: k.due, title: 'You said you would', body: k.what, url: `/todo?group=${k.group}` });
   for (const y of x.yearly ?? []) add({ id: `yearly-${y.group}`, at: new Date(y.at).setHours(10, 0, 0, 0), title: 'Yearly check', body: `Ten minutes to keep the plan for ${y.name} up to date.`, url: `/yearly?group=${y.group}` });
+  // One reminder for all of them, on the day the oldest is due.
+  if (x.checks?.length) add({ id: 'checks', at: new Date(Math.min(...x.checks.map((c) => nextCheck(c, x.now)))).setHours(10, 0, 0, 0), title: 'Is this still right?', body: 'Two minutes to check your emergency details. An old medication list can do harm.', url: '/records' });
   if (x.seasonal) {
     const y = new Date(x.now).getFullYear();
     for (const [month, day, body, url = '/'] of SEASONS) {

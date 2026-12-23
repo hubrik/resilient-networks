@@ -23,13 +23,14 @@ export function P({ children, mute, size = 16 }: { children: ReactNode; mute?: b
   return <Text style={{ fontSize: size, lineHeight: size * 1.4, color: mute ? t.mute : t.ink }}>{children}</Text>;
 }
 
-export function Button({ label, icon, onPress, color, ghost, big, style, max }: { max?: number; big?: boolean; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
+/** `spoken` is what a screen reader says, when that is more than the label. */
+export function Button({ label, spoken = label, icon, onPress, color, ghost, big, style, max }: { spoken?: string; max?: number; big?: boolean; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken}
       style={({ pressed }) => [
         styles.btn,
         ghost ? { borderWidth: 1, borderColor: t.line } : { backgroundColor: color ?? t.lake },
@@ -58,7 +59,8 @@ export function Progress({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function CheckRow({ label, checked, onToggle, big }: { label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
+/** `plain` is for a choice rather than a task, so a tick does not cross it out. */
+export function CheckRow({ label, checked, onToggle, big, plain }: { plain?: boolean; label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
   const t = useTheme();
   return (
     <Pressable
@@ -70,7 +72,7 @@ export function CheckRow({ label, checked, onToggle, big }: { label: string; che
       <View style={[styles.box, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
         {checked && <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text>}
       </View>
-      <Text style={{ flex: 1, fontSize: big ? 19 : 16, color: t.ink, opacity: checked ? 0.6 : 1, textDecorationLine: checked ? 'line-through' : 'none' }}>
+      <Text style={{ flex: 1, fontSize: big ? 19 : 16, color: t.ink, opacity: checked && !plain ? 0.6 : 1, textDecorationLine: checked && !plain ? 'line-through' : 'none' }}>
         {label}
       </Text>
     </Pressable>

@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Page } from '../components/Page';
 import { when } from '../lib/when';
-import { Button, Card, Chip, Field, H, P } from '../components/ui';
+import { Button, Card, Chip, Field, H, LinkButton, P } from '../components/ui';
 import { getSetting, reachable, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
+import { TRIP_FIELDS, tripLines, tripOf, type Trip } from '../lib/core/trip.ts';
+import { getSheet } from '../lib/vital';
+import { Fields, Lines } from '../components/Vital';
 import { enqueue } from '../lib/outbox';
 import { textKeyContacts } from '../lib/sms';
 import { enableReminders } from '../lib/reminders';
@@ -33,6 +36,8 @@ export default function Timer() {
   const [hours, setHours] = useState(2);
   const [note, setNote] = useState('');
   const [now] = useState(Date.now);
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [show, setShow] = useState(false);
   const [said, setSaid] = useState('');
   const on = !!timer && !timer.done;
   if (!engine) return <Page title="Timed check-in"><P>Getting ready…</P></Page>;
@@ -50,9 +55,11 @@ export default function Timer() {
             setSaid('Done. Your people will see that you are safe.');
           }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="1 more hour" ghost style={{ flex: 1 }} onPress={() => engine.startTimer(Math.max(timer.due, Date.now()) + 3600_000, timer.note)} />
+            <Button label="1 more hour" ghost style={{ flex: 1 }} onPress={() => engine.startTimer(Math.max(timer.due, Date.now()) + 3600_000, timer.note, timer.trip)} />
             <Button label="Cancel it" ghost style={{ flex: 1 }} onPress={() => engine.endTimer()} />
           </View>
+          {!!timer.trip && <Button label={show ? 'Hide my trip details' : 'See the trip details they have'} ghost onPress={() => setShow(!show)} />}
+          {!!timer.trip && show && <Lines rows={tripLines(timer.trip)} />}
           <Card style={{ borderLeftWidth: 5, borderLeftColor: seen.length ? t.safe : t.fire }}>
             <Text style={{ fontWeight: '800', color: t.ink }}>{seen.length ? `On the phone of: ${seen.join(', ')}` : "No one's phone has this yet"}</Text>
             <P size={15}>{seen.length
@@ -72,9 +79,22 @@ export default function Timer() {
             {HOURS.map((h) => <Chip key={h} label={h === 1 ? '1 hour' : `${h} hours`} on={hours === h} onPress={() => setHours(h)} />)}
           </View>
           <Field label="Where to and how (they will see this)" value={note} onChangeText={setNote} maxLength={200} placeholder="e.g. Driving to Castlegar on Highway 3A, blue Subaru" />
+          {trip ? (
+            <>
+              <H size={17}>Trip details</H>
+              <P size={15}>Your people get these now, folded under “open if overdue”. Their phones already have them from the moment you start, because a phone that is lost or out of range cannot send them later.</P>
+              <Fields fields={TRIP_FIELDS} value={trip} onChange={(k, v) => setTrip((o) => ({ ...o, [k]: v }))} />
+              <P mute size={14}>Everyone who gets your check-ins gets these too, except groups where only organizers see members. For medical needs, write only what you are happy for all of them to know.</P>
+              <LinkButton link={{ label: 'Going far into the backcountry? Also leave an AdventureSmart trip plan', url: 'https://plan.adventuresmart.ca/' }} />
+              <Button label="Leave out the trip details" ghost onPress={() => setTrip(null)} />
+            </>
+          ) : (
+            <Button label="Add trip details for searchers" icon="add" ghost onPress={() => void getSheet(db).then((s) => setTrip({ ...(s.vehicle ? { vehicle: s.vehicle } : {}), ...(s.looks ? { looks: s.looks } : {}) }), () => setTrip({}))} />
+          )}
           <Button label="Start" color={t.fire} onPress={async () => {
             setSaid('');
-            await engine.startTimer(Date.now() + hours * 3600_000, note.trim());
+            await engine.startTimer(Date.now() + hours * 3600_000, note.trim(), tripOf(trip));
+            setTrip(null);
             await enableReminders(db).catch(() => false);
           }} />
           {!reach && <Card><P>You are not in a shared group or connected to anyone yet, so no one would be told. Invite someone in People first.</P></Card>}

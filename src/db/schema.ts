@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 15;
+const VERSION = 16;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -143,5 +143,11 @@ export async function migrate(db: Db) {
   `);
   // Read every group again: version 13 skipped links between groups and the totals they send, and version 14 skipped pets.
   if (v < 15) await db.execAsync('UPDATE groups SET cursor = 0');
+  if (v < 16) await db.execAsync(`
+    -- Trip details that came with someone's timed check-in, as JSON.
+    ALTER TABLE timers ADD COLUMN trip TEXT NOT NULL DEFAULT '';
+    -- Read every group again: the last version skipped rescue sheets and trip details.
+    UPDATE groups SET cursor = 0;
+  `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }
