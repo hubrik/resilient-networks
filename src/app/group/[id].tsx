@@ -16,6 +16,7 @@ import { joinError } from '../../lib/invites';
 import { useRoster, type Look } from '../../lib/roster';
 import { syncConfigured, useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
+import { sideOf } from '../../lib/core/plans.ts';
 import { inWords, received, sum } from '../../lib/core/links.ts';
 import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
@@ -75,6 +76,7 @@ function GroupBody({ id }: { id: string }) {
       ...(group.broadcast ? [] : [{ href: `/meetings?group=${id}`, icon: 'calendar-outline', title: 'Meetings', detail: news.meetings }]),
     ] as LinkRow[] : []),
     ...(on || group.state === 'local' ? [{ href: `/places?group=${id}`, icon: 'location-outline', title: 'Places', detail: 'Where to meet, shelter and water' } as LinkRow] : []),
+    ...((on || group.state === 'local') && sideOf(group.kind) ? [{ href: `/plans?group=${id}`, icon: 'map-outline', title: 'Plans', detail: 'What to do in a wildfire and more' } as LinkRow] : []),
     ...((on || group.state === 'local') && (setup || !group.broadcast) ? [{ href: `/todo?group=${id}`, icon: 'checkbox-outline', title: 'To do', detail: mine ? `${mine} for you` : todo.length ? `${todo.length} to do` : 'Share out what needs doing' } as LinkRow] : []),
     ...(on && !group.broadcast ? [{ href: `/board?group=${id}`, icon: 'hand-left-outline', title: 'Skills and supplies', detail: 'Who can help, and what we share' } as LinkRow] : []),
     ...(on && pets ? [{ href: `/pets?group=${id}`, icon: 'paw-outline', title: 'Pets', detail: pets === 1 ? '1 pet, with a photo and who to call' : `${pets} pets, with photos and who to call` } as LinkRow] : []),
