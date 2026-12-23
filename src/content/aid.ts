@@ -90,6 +90,7 @@ export const AID: Record<string, Node> = {
     links: [
       { label: 'First aid steps', icon: 'medkit', to: 'aid' },
       { label: 'In danger, but not hurt', icon: 'warning', to: 'peril' },
+      { label: 'Someone is missing', icon: 'search', to: 'missing' },
       { label: 'The call will not go through', icon: 'cloud-offline', to: 'nocall' },
     ],
   }),
@@ -692,7 +693,7 @@ export const AID: Record<string, Node> = {
     'Tell police about health needs, medicine and anything worrying.',
     'Find a clear, recent photo.',
     ['Ask your people if they have seen them.', { label: 'See my people', href: '/people' }],
-  ]),
+  ], { links: [{ label: 'It is someone else’s child', icon: 'people', to: 'plan:child.hear' }] }),
   lines: a('Stay 10 metres back', 'flash', ['hydro', 'hydro2'], [
     'Stay at least a bus length away, and keep others back. Treat every line as live.',
     'Do not touch anything the line is touching, such as a fence, tree or puddle.',

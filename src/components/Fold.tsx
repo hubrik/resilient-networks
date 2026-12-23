@@ -5,13 +5,13 @@ import { Pressable, Text, View } from 'react-native';
 import { useTheme } from '../lib/theme';
 
 /** `inside` is for a row within another one, on a plain background. */
-export function Fold({ title, detail, icon, tone, urgent, inside, children }: {
+export function Fold({ title, detail, icon, tone, urgent, inside, start = false, children }: {
   title: string; detail?: string; icon?: keyof typeof Ionicons.glyphMap;
   /** Colours the detail, for a status. */
-  tone?: string; urgent?: boolean; inside?: boolean; children: ReactNode;
+  tone?: string; urgent?: boolean; inside?: boolean; /** Open from the start. */ start?: boolean; children: ReactNode;
 }) {
   const t = useTheme();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(start);
   return (
     <View style={{ backgroundColor: inside ? t.card : t.bg, borderRadius: inside ? 12 : 16, overflow: 'hidden' }}>
       <Pressable

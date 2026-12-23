@@ -29,7 +29,9 @@ export type PlanSource = keyof typeof PLAN_SOURCES;
 export type Fit = 'children' | 'pets' | 'livestock' | 'help' | 'medicine' | 'power' | 'nocar';
 export type Job = { key: string; text: string; why?: string; go?: Go; only?: Fit;
   /** Keeps people safe, so a group can move it but not reword it or leave it out. */
-  fixed?: boolean };
+  fixed?: boolean;
+  /** About someone who is somewhere else, so it goes away once they are with you. */
+  apart?: boolean };
 export type Role = {
   key: string; title: string; about: string; steps: string[];
   /** How many people it takes, in words. */
@@ -47,6 +49,12 @@ export type Moment = {
   id: string; title: string; about: string; icon: IconName; urgent?: boolean;
   /** Screens of the emergency guide that belong to this moment. They always come first. */
   guide?: string[];
+  /** Where it may go from here, in the emergency screens. Moments of the same plan. */
+  then?: string[];
+  /** Shows a large button to call 911 in the emergency screens. Only for a moment with no guide of its own. */
+  call911?: boolean;
+  /** Gets a screen of its own there, with its guide one tap away, because the guide covers only part of it. */
+  page?: boolean;
   home: Part; hood: Part;
 };
 export type Side = { id: string; title: string; about?: string; icon: IconName; moments: Moment[]; /** Not something neighbours plan for together. */ homeOnly?: boolean };
@@ -68,7 +76,7 @@ const RECORD: Go = { label: 'Open my damage record', href: '/recover?part=record
 const J = {
   tell: { key: 'tell', text: 'Tell your people you are safe, and where you are going.', go: PEOPLE },
   kidsWith: { key: 'kidswith', text: 'Say out loud who has the children, and tell anyone who is away.', why: 'Each parent may think the other one has them.', only: 'children' },
-  pickup: { key: 'pickup', text: 'Children at school or daycare? Follow its pickup plan.', why: 'It may move the children somewhere safe, or keep the road clear.', only: 'children' },
+  pickup: { key: 'pickup', text: 'Children at school or daycare? Follow its pickup plan.', why: 'It may move the children somewhere safe, or keep the road clear.', only: 'children', apart: true },
   pets: { key: 'pets', text: 'Bring pets inside now, with a leash or carrier ready.', why: 'A frightened animal hides when you need to leave.', go: { label: 'See my pets', href: '/pets' }, only: 'pets' },
   livestock: { key: 'livestock', text: 'Arrange where livestock will go, and move them early.', why: 'Trailers take time, and roads fill up.', only: 'livestock' },
   help: { key: 'help', text: 'Start early with anyone who needs more time or help to leave.', only: 'help' },
@@ -171,7 +179,7 @@ export const PLANS: PlanScenario[] = [
       id: 'wildfire', title: 'Wildfire', icon: 'flame',
       moments: [
         {
-          id: 'here', title: 'Fire here now', about: 'You can see flames, or it is close', icon: 'flame', urgent: true,
+          id: 'here', title: 'Fire here now', about: 'You can see flames, or it is close', icon: 'flame', urgent: true, then: ['out'], call911: true,
           home: { jobs: [
             { key: 'outnow', fixed: true, text: 'Get everyone out, with pets if you can reach them. Do not pack.' },
             J.report,
@@ -185,7 +193,7 @@ export const PLANS: PlanScenario[] = [
           ], roles: FIRE_ROLES },
         },
         {
-          id: 'smoke', title: 'Smoke nearby', about: 'No alert yet', icon: 'cloud', guide: ['smoke'],
+          id: 'smoke', title: 'Smoke nearby', about: 'No alert yet', icon: 'cloud', guide: ['smoke'], then: ['alert', 'here'],
           home: { jobs: [
             { key: 'signup', text: 'Make sure every phone gets the local alerts.', go: { label: 'See alerts', href: '/alerts' } },
             { key: 'kitcheck', text: 'Check your kit, and put it by the door.', go: KIT },
@@ -199,7 +207,7 @@ export const PLANS: PlanScenario[] = [
           ], roles: TIME_ROLES },
         },
         {
-          id: 'alert', title: 'Alert: be ready', about: 'You may have to leave on short notice', icon: 'notifications', guide: ['ready'],
+          id: 'alert', title: 'Alert: be ready', about: 'You may have to leave on short notice', icon: 'notifications', guide: ['ready'], then: ['order', 'here'],
           home: { jobs: [
             J.kidsWith, J.pickup, J.medicine, J.pets, J.livestock, J.help, J.power, J.nocar,
             { key: 'papers', text: 'Pack ID, insurance papers and the photos you cannot replace.', go: { label: 'Open my records', href: '/records' } },
@@ -209,7 +217,7 @@ export const PLANS: PlanScenario[] = [
           hood: { jobs: [HOME_FIRST, J.checkin, J.lead], roles: TIME_ROLES },
         },
         {
-          id: 'order', title: 'Order: go now', about: 'Officials have told you to leave', icon: 'exit', urgent: true, guide: ['order'],
+          id: 'order', title: 'Order: go now', about: 'Officials have told you to leave', icon: 'exit', urgent: true, guide: ['order'], then: ['out', 'here'],
           home: { jobs: [J.kidsWith, J.pickup, { key: 'gates', text: 'Close and latch gates, but do not lock them.', only: 'livestock' }, J.tell] },
           hood: { jobs: [STOP, J.noone, J.arrived] },
         },
@@ -237,7 +245,7 @@ export const PLANS: PlanScenario[] = [
       id: 'child', title: 'Our child', icon: 'search',
       moments: [
         {
-          id: 'first', title: 'First minutes', about: 'You have just noticed', icon: 'search', urgent: true, guide: ['missing'],
+          id: 'first', title: 'First minutes', about: 'You have just noticed', icon: 'search', urgent: true, guide: ['missing'], then: ['police', 'found'],
           home: { jobs: [
             { key: 'together', text: 'Two of you? One calls while the other looks.' },
             { key: 'hiding', text: 'At home, look in closets, under beds, in laundry, large appliances and every vehicle.' },
@@ -250,7 +258,7 @@ export const PLANS: PlanScenario[] = [
           ], roles: ['lead', 'family', 'search', 'photo'] },
         },
         {
-          id: 'police', title: 'Police are called', about: 'Help is on the way', icon: 'call',
+          id: 'police', title: 'Police are called', about: 'Help is on the way', icon: 'call', then: ['found'],
           home: { jobs: [
             { key: 'free', text: 'Keep the phone you called from free and charged.' },
             { key: 'facts', text: 'Write down when and where you last saw them, their clothes, and any health needs.' },
@@ -281,7 +289,7 @@ export const PLANS: PlanScenario[] = [
       id: 'other', title: 'Someone else’s child', about: 'A child nearby is missing, and you want to help', icon: 'people', homeOnly: true,
       moments: [
         {
-          id: 'hear', title: 'You hear about it', about: 'The first minutes', icon: 'search', urgent: true,
+          id: 'hear', title: 'You hear about it', about: 'A child nearby is missing', icon: 'search', urgent: true, then: ['search', 'over'],
           home: { jobs: [
             J.called, J.ownKids, J.yards,
             { key: 'askhelp', text: 'Ask the family, or whoever leads, where to look. Do not set off alone.' },
@@ -290,7 +298,7 @@ export const PLANS: PlanScenario[] = [
           hood: { jobs: [] },
         },
         {
-          id: 'search', title: 'While people search', about: 'Police may be there', icon: 'walk',
+          id: 'search', title: 'While people search', about: 'Police may be there', icon: 'walk', then: ['over'],
           home: { jobs: [
             J.askPolice,
             { key: 'intwos', text: 'Go in twos, and tell the lead which places you have checked.' },
@@ -318,7 +326,7 @@ export const PLANS: PlanScenario[] = [
         id: 'down', title: 'Services are down', about: 'Power, phones, internet or bank cards', icon: 'cloud-offline',
         moments: [
           {
-            id: 'hour', title: 'First hour', about: 'Find out what still works', icon: 'time', guide: ['nonet', 'powerOk'],
+            id: 'hour', title: 'First hour', about: 'Find out what still works', icon: 'time', guide: ['nonet', 'powerOk'], then: ['day'],
             home: { jobs: [
               { key: 'works', text: 'Check what works: power, water, heat, phones, bank cards.' },
               J.power, J.pickup,
@@ -327,7 +335,7 @@ export const PLANS: PlanScenario[] = [
             hood: { jobs: [HOME_FIRST, J.checkin, J.lead], roles: OUT_ROLES },
           },
           {
-            id: 'day', title: 'First day', about: 'Settle in, and look out for each other', icon: 'sunny', guide: ['food'],
+            id: 'day', title: 'First day', about: 'Settle in, and look out for each other', icon: 'sunny', guide: ['food'], page: true, then: ['days'],
             home: { jobs: [
               { key: 'water', text: 'Fill clean containers with water while the taps run.' },
               { key: 'oneroom', text: 'Keep everyone in one room, to save heat and light.' },
@@ -359,7 +367,7 @@ export const PLANS: PlanScenario[] = [
         id: 'hacked', title: 'Our accounts or devices', about: 'A hacked account, a scam or a locked computer', icon: 'lock-open', homeOnly: true,
         moments: [
           {
-            id: 'stopit', title: 'Stop it', about: 'Limit the damage', icon: 'hand-left', urgent: true, guide: ['scam'],
+            id: 'stopit', title: 'Stop it', about: 'Limit the damage', icon: 'hand-left', urgent: true, guide: ['scam'], then: ['reportit'],
             home: { jobs: [
               { key: 'offline', text: 'Take the device off the internet: turn off Wi-Fi and unplug the cable. Leave it on.', why: 'It stops the attack from spreading, and keeps evidence.' },
               { key: 'other', text: 'Use a different device to change passwords. Start with your email.', why: 'Your email can reset all the others.' },
@@ -368,7 +376,7 @@ export const PLANS: PlanScenario[] = [
             hood: { jobs: [] },
           },
           {
-            id: 'reportit', title: 'Report it', about: 'The same day, if you can', icon: 'megaphone',
+            id: 'reportit', title: 'Report it', about: 'The same day, if you can', icon: 'megaphone', then: ['recover'],
             home: { jobs: [
               { key: 'police', text: 'Report it to your local police, and keep the file number.' },
               { key: 'fraud', text: 'Report it to the Canadian Anti-Fraud Centre: 1-888-495-8501.', go: { label: 'Call the Anti-Fraud Centre', tel: '18884958501' } },

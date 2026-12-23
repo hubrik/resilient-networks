@@ -68,11 +68,15 @@ const RECORDS: Go = { label: 'Open my damage record', href: '/recover?part=recor
 
 export const ELSE: Record<string, Node> = {
   else: q('What is the problem?', 'help-buoy', [
-    { label: 'The power is out', icon: 'flash', to: 'power' },
-    { label: 'Phones and internet are down', icon: 'cloud-offline', to: 'nonet' },
+    { label: 'Someone is missing', icon: 'search', to: 'missing' },
+    { label: 'Power, phones or internet are out', icon: 'flash', to: 'outage' },
     { label: 'A storm, heat or cold', icon: 'thunderstorm', to: 'weather' },
     more('else2'),
   ]),
+  outage: q('What is out?', 'flash', [
+    { label: 'The power', icon: 'flash', to: 'power' },
+    { label: 'Phones or internet', icon: 'cloud-offline', to: 'nonet' },
+  ], 'If everything is out, start with the power.'),
   else2: q('What is the problem?', 'help-buoy', [
     { label: 'Something is wrong at home', icon: 'home', to: 'homefix' },
     { label: 'Water, food or medicine', icon: 'nutrition', to: 'supplies' },

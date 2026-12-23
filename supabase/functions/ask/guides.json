@@ -170,12 +170,12 @@
  {
   "src": "Ride out the outage",
   "text": "Check your breakers, and look if the neighbours have power. Report it to your power company. Use flashlights, not candles. Turn off heaters, the stove and electronics. Leave one light on, so you know when power is back. Keep the fridge and freezer closed. Never run a generator, barbecue or camp stove indoors. Keep a generator 6 metres from any building. Check on neighbours who live alone.",
-  "words": "Does anyone rely on powered medical equipment? The power is out"
+  "words": "Does anyone rely on powered medical equipment? The power"
  },
  {
   "src": "You can still do everything here",
   "text": "This app works with no internet. Your plan, guides and contacts are on this phone. Text instead of calling. A text can get through when a call cannot. The app sends your messages when a connection returns. Turn on a battery or crank radio for official news. Save your battery: dim the screen and close other apps. Go to your meeting place if you planned to. Check on the neighbours on your list.",
-  "words": "Phones and internet are down"
+  "words": "Phones or internet"
  },
  {
   "src": "Get inside",
@@ -235,7 +235,7 @@
  {
   "src": "Check your food",
   "text": "Keep the doors closed. A fridge stays cold for about 4 hours. A full freezer stays frozen for about 48 hours. Half full, about 24. Fridge off for longer? Throw out meat, fish, eggs, milk, leftovers and cut fruit. Throw out food that was at room temperature for 2 hours or more. Frozen food with ice crystals, or still fridge cold, can be frozen again. Never taste food to check it. If in doubt, throw it out.",
-  "words": "Is my food still safe? To know if my food is safe"
+  "words": "Is my food still safe? To know if my food is safe Check your food"
  },
  {
   "src": "Get the medicine you need",
