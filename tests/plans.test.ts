@@ -1,8 +1,11 @@
 // Whose plans a person sees, what each one shows, and where its basics come from.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PLANS, ROLES } from '../src/content/plans.ts';
-import { basics, fits, jobsFor, sidesFor, whose } from '../src/lib/core/plans.ts';
+import { PLANS, ROLES, roleOf } from '../src/content/plans.ts';
+import { exportGroup } from '../src/lib/core/backup.ts';
+import { decodeInvite } from '../src/lib/core/invite.ts';
+import { asks, basics, byDanger, deal, fits, fitWith, jobsFor, move, ourJobs, ourRoles, readChange, rolesAt, sidesFor, stepsFrom, whose, type Changes } from '../src/lib/core/plans.ts';
+import { haveServer, phone, type Phone } from './helpers.ts';
 
 const g = (id: string, kind: string, o: Partial<{ state: string; household: number }> = {}) => ({ id, name: id, kind, state: 'active', household: 0, ...o });
 const names = (x: ReturnType<typeof whose>) => x.map((w) => w.name);
@@ -59,4 +62,156 @@ test('a hacked account is not a plan for neighbours', () => {
 });
 test('no starter role needs special equipment that a group may not have', () => {
   assert.ok(!ROLES.some((r) => /hydrant|hose/i.test(r.title)));
+});
+
+// ------------------------------------------------------------- making a plan your own
+const fire = PLANS.find((p) => p.id === 'wildfire')!.sides[0];
+const here = fire.moments.find((m) => m.id === 'here')!;
+const keysOf = (x: { key: string }[]) => x.map((j) => j.key);
+
+test('a home can reword, leave out, add and sort jobs, and what it did not touch stays', () => {
+  const starters = keysOf(here.hood.jobs);
+  const c: Changes = {
+    [`here.${starters[1]}`]: { text: 'Honk.' }, [`here.${starters[2]}`]: { off: true }, 'here.ownaaaa': { text: 'Turn on the sprinklers', rank: -1 },
+    'alert.papers': { off: true }, 'here.longgone': { off: true, rank: 3 },
+  };
+  const { shown, hidden } = ourJobs('here', here.hood, c, {});
+  assert.deepEqual(keysOf(shown), ['ownaaaa', starters[0], starters[1], ...starters.slice(3)]);
+  assert.deepEqual([shown[0].ours, shown[1].ours, shown[2].ours, shown[2].text], ['added', undefined, 'changed', 'Honk.']);
+  assert.deepEqual(keysOf(hidden), [starters[2]]);
+  // Emptied words bring the starter's own back.
+  assert.equal(ourJobs('here', here.hood, { [`here.${starters[1]}`]: readChange({ text: '  ' }) }, {}).shown[1].text, here.hood.jobs[1].text);
+});
+
+test('what keeps people safe can be moved, but not reworded or left out', () => {
+  const order = fire.moments.find((m) => m.id === 'order')!;
+  const { shown, hidden } = ourJobs('order', order.hood, { 'order.stop': { off: true, text: 'Keep going', rank: 9 } }, {});
+  const stop = shown.find((j) => j.key === 'stop')!;
+  assert.deepEqual([stop.text, stop.ours, shown.at(-1)!.key, hidden.length], [order.hood.jobs.find((j) => j.key === 'stop')!.text, undefined, 'stop', 0]);
+});
+
+test('sorting moves one thing past its neighbour, even when two people gave the same rank', () => {
+  const sorted = (l: { key: string; rank: number }[]) => [...l].sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : 1));
+  const after = (l: { key: string; rank: number }[], key: string, by: 1 | -1) => {
+    const m = new Map(move(l, key, by));
+    return keysOf(sorted(l.map((x) => ({ ...x, rank: m.get(x.key) ?? x.rank })))).join('');
+  };
+  const l = ['a', 'b', 'c', 'd'].map((key, rank) => ({ key, rank }));
+  assert.deepEqual([after(l, 'c', -1), after(l, 'b', -1), after(l, 'b', 1), after(l, 'c', 1), after(l, 'a', -1), after(l, 'd', 1)], ['acbd', 'bacd', 'acbd', 'abdc', 'abcd', 'abcd']);
+  assert.equal(move(l, 'c', -1).length, 1);
+  assert.equal(after([{ key: 'a', rank: 1 }, { key: 'b', rank: 1 }, { key: 'c', rank: 1 }], 'c', -1), 'acb');
+});
+
+test('an added role shows in its own moment, and moving a role moves it in every moment', () => {
+  const c: Changes = { 'role.ownhydrant': { title: 'Hydrant', steps: ['Do not work alone.'], at: ['here'], rank: 1.5 }, 'role.scribe': { rank: -1 }, 'role.traffic': { off: true } };
+  const roles = ourRoles(fire, roleOf, c, {}).shown;
+  const at = (id: string) => keysOf(rolesAt(fire.moments.find((m) => m.id === id)!, roles));
+  assert.deepEqual(at('here'), ['scribe', 'lead', 'ownhydrant', 'sweepers', 'firstaid', 'lookout']);
+  assert.deepEqual(at('alert').slice(0, 2), ['scribe', 'lead']);
+  assert.ok(!at('alert').includes('ownhydrant'));
+  // Nothing brings roles back to an Order.
+  assert.deepEqual(at('order'), []);
+});
+test('the starter order of roles is the same in every moment of a plan', () => {
+  for (const p of PLANS) for (const s of p.sides) {
+    const roles = ourRoles(s, roleOf, {}, {}).shown;
+    for (const m of s.moments) assert.deepEqual(keysOf(rolesAt(m, roles)), m.hood.roles ?? [], `${p.id} ${m.id}`);
+  }
+});
+
+test('a "yes" said anywhere wins over an old "no", and a group is only asked what matters', () => {
+  assert.equal(fitWith({ children: true }, { 'fit.children': { v: false } }).children, true);
+  assert.equal(fitWith({ children: false }, { 'fit.children': { v: true } }).children, true);
+  assert.equal(fitWith({}, { 'fit.nocar': { v: false } }).nocar, false);
+  assert.deepEqual(asks(PLANS[0].sides, 'hood', roleOf), ['pets', 'livestock', 'nocar']);
+  const left = keysOf(ourRoles(fire, roleOf, {}, { nocar: false, pets: false, livestock: true }).shown);
+  assert.ok(!left.includes('rides') && left.includes('animals'));
+});
+
+test('with few people at home, the most important jobs come first for each of them', () => {
+  assert.deepEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]);
+  assert.deepEqual(deal([1], 3), [[1], [], []]);
+});
+test('plans for the dangers a group named come first', () => {
+  assert.deepEqual(byDanger(PLANS, ['Long power outage']).map((p) => p.id), ['cyber', 'wildfire', 'child']);
+  assert.deepEqual(byDanger(PLANS, undefined).map((p) => p.id), PLANS.map((p) => p.id));
+});
+
+test('a pasted role card becomes steps, word for word', () => {
+  assert.deepEqual(stepsFrom('RESPONSIBILITIES\n1. Take the list and\n   the vest.\n2. Say:\n   • Where is it?\n   • How big?\n\n10.Open it slowly.\n'),
+    ['RESPONSIBILITIES', 'Take the list and the vest.', 'Say:\n• Where is it?\n• How big?', 'Open it slowly.']);
+  assert.deepEqual(stepsFrom('- Knock\n- Call out'), ['Knock', 'Call out']);
+  const steps = ['Take the vest.', 'Say:\n• Where?\n• How big?'];
+  assert.deepEqual(stepsFrom(steps.map((s, i) => `${i + 1}. ${s}`).join('\n')), steps, 'opening and saving changes nothing');
+});
+test('what comes from another phone is cut down to what this version understands', () => {
+  assert.deepEqual(readChange({ off: 'yes', rank: 'NaN', text: 5, steps: ['a', 3, ''], extra: 1, v: 0 }), { steps: ['a'] });
+  assert.deepEqual(readChange(null), {});
+});
+
+test('typing and moving at the same moment keeps both', async () => {
+  const p = await phone('Ana');
+  await Promise.all([p.engine.setPlan('', 'child', 'first.spot', { text: 'Wait at the gate' }), p.engine.setPlan('', 'child', 'first.spot', { rank: 0.5 })]);
+  assert.deepEqual(JSON.parse((await p.one('SELECT data FROM plans'))!.data), { text: 'Wait at the gate', rank: 0.5 });
+});
+test('changes for a home stay on the phone until they are given to the family, and never replace its own', async () => {
+  const p = await phone('Ana');
+  await p.engine.setPlan('', 'wildfire', 'here.report', { text: 'mine' });
+  await p.engine.setPlan('', 'wildfire', 'here.tell', { off: true });
+  const g = await p.group('Us', 'Family');
+  await p.engine.setPlan(g, 'wildfire', 'here.report', { text: 'theirs' });
+  await p.engine.givePlans(g);
+  assert.deepEqual((await p.all('SELECT group_id, key, data FROM plans ORDER BY key')).map((r) => [r.group_id, r.key, r.data]), [[g, 'here.report', '{"text":"theirs"}'], [g, 'here.tell', '{"off":true}']]);
+  assert.deepEqual(JSON.parse(await exportGroup(p.db, g)).plans[1], { plan: 'wildfire', part: 'here.tell', off: true });
+  await assert.rejects(p.engine.setPlan(g, 'wildfire', 'role.own', { steps: ['x'.repeat(7000)] }), /too long/);
+  await assert.rejects(p.engine.setPlan(g, 'wildfire', 'Not A Key', { off: true }));
+});
+
+const opts = { skip: haveServer ? false : 'no local Supabase configured' };
+const all = async (...ps: Phone[]) => { for (let i = 0; i < 2; i++) for (const p of ps) await p.sync(); };
+async function join(host: Phone, gid: string, other: Phone) {
+  const inv = await host.engine.invite(gid, { inPerson: true });
+  await host.sync();
+  const id = await other.engine.acceptPayload(decodeInvite((await host.engine.invitePayload(inv))!)!, true);
+  await all(other, host, other);
+  return id;
+}
+const planOn = async (p: Phone, gid: string) => Object.fromEntries((await p.all('SELECT key, data FROM plans WHERE group_id = ? ORDER BY key', gid)).map((r) => [r.key, JSON.parse(r.data)]));
+
+test('in a family, two people change a plan offline and both keep both changes', opts, async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const ga = await a.group('Us', 'Family');
+  const gb = await join(a, ga, b);
+  a.net.on = b.net.on = false;
+  await a.engine.setPlan(ga, 'wildfire', 'here.report', { off: true });
+  await b.engine.setPlan(gb, 'wildfire', 'here.ownabc', { text: 'Open the gate' });
+  await b.engine.setPlan('', 'wildfire', 'here.tell', { off: true });
+  a.net.on = b.net.on = true;
+  await all(a, b);
+  const want = { 'here.ownabc': { text: 'Open the gate' }, 'here.report': { off: true } };
+  assert.deepEqual(await planOn(a, ga), want);
+  assert.deepEqual(await planOn(b, gb), want);
+  // Someone who left: whoever joins later still gets what they wrote.
+  await b.engine.leave(gb);
+  await all(b, a);
+  const c = await phone('Cy');
+  const gc = await join(a, ga, c);
+  await all(a, c);
+  assert.deepEqual(await planOn(c, gc), want);
+});
+
+test('in a neighbourhood only an organizer can change the plan, whatever a phone sends', opts, async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const ga = await a.group('Street');
+  const gb = await join(a, ga, b);
+  await a.engine.setPlan(ga, 'wildfire', 'role.traffic', { off: true });
+  await all(a, b);
+  assert.deepEqual(await planOn(b, gb), { 'role.traffic': { off: true } });
+  await assert.rejects(b.engine.setPlan(gb, 'wildfire', 'role.lead', { off: true }), /Only organizers/);
+  // A changed app that takes the street for a family sends it anyway.
+  await b.db.runAsync("UPDATE groups SET kind = 'Family' WHERE id = ?", gb);
+  await b.engine.setPlan(gb, 'wildfire', 'role.lead', { off: true });
+  await all(b, a);
+  assert.ok(await b.one("SELECT 1 FROM published WHERE key = 'plan|wildfire|role.lead'"), 'it was sent');
+  assert.deepEqual(await planOn(a, ga), { 'role.traffic': { off: true } });
 });

@@ -6,6 +6,7 @@ import { Links } from '../components/List';
 import { Page } from '../components/Page';
 import { H, P } from '../components/ui';
 import { PLANS } from '../content/plans';
+import { byDanger } from '../lib/core/plans.ts';
 import { useOwners } from '../lib/plans';
 
 export default function Plans() {
@@ -17,11 +18,11 @@ export default function Plans() {
     <Page title="Plans" sub={group ? one?.name : undefined}>
       {!!owners && (
         <>
-          <P>What to do, and in what order. Read one now, while it is calm.</P>
+          <P>What to do, and in what order. Read one now, while it is calm, and make it fit you.</P>
           <Links
-            rows={PLANS.map((p) => ({
+            rows={byDanger(PLANS, one?.dangers).map((p) => ({
               key: p.id, href: group ? `/plan/${p.id}?group=${group}` : `/plan/${p.id}`, icon: `${p.icon}-outline` as 'flame-outline', title: p.title,
-              detail: one ? p.summary : owners.map((o) => o.name).join(', '),
+              detail: one ? `${one.changedAt[p.id] ? 'Your own plan' : 'Starter plan'} · ${p.summary}` : owners.map((o) => `${o.name}: ${o.changedAt[p.id] ? 'own plan' : 'starter'}`).join(' · '),
             }))}
           />
           <H size={17}>The basics</H>

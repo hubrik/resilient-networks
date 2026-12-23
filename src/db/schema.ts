@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 16;
+const VERSION = 17;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -147,6 +147,14 @@ export async function migrate(db: Db) {
     -- Trip details that came with someone's timed check-in, as JSON.
     ALTER TABLE timers ADD COLUMN trip TEXT NOT NULL DEFAULT '';
     -- Read every group again: the last version skipped rescue sheets and trip details.
+    UPDATE groups SET cursor = 0;
+  `);
+  if (v < 17) await db.execAsync(`
+    -- What a home or group changed in its starter plans: one row per job or role, so people working offline merge one by one.
+    -- An empty group is this phone's own home, which is never sent.
+    CREATE TABLE plans (group_id TEXT NOT NULL, plan TEXT NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY (group_id, plan, key));
+    -- Read every group again: the last version skipped changes to plans.
     UPDATE groups SET cursor = 0;
   `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);

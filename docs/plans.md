@@ -19,7 +19,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 
 - **When to call about a lost child.** MissingKids.ca says to look close by first and call police if the child is not found right away. The US centre says to call immediately. The app says to call 911 straight away, and that one person calls while another looks.
 - **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
-- **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, starting with the email password, who has the children, cash, and meeting at a set time each day.
+- **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
@@ -33,15 +33,15 @@ Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/
 
 **At home**
 
-1. Get everyone out, with pets if you can reach them. Do not pack.
-2. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555.
+1. Get everyone out, with pets if you can reach them. Do not pack. _(cannot be changed)_
+2. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555. _(cannot be changed)_
 3. Move away from the fire. If your neighbourhood has a meeting place and the way is safe, go there first.
 4. Say out loud who has the children, and tell anyone who is away. _(only if: children)_ _Each parent may think the other one has them._
 5. Tell your people you are safe, and where you are going.
 
 **In a neighbourhood**
 
-1. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555.
+1. Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555. _(cannot be changed)_
 2. Warn everyone near you: shout, knock on the way past, use the signal you agreed.
 3. Go to the meeting place, if the way there is safe. Bring your people and pets. _So everyone can be counted._
 4. Say who is with you, and who is away. _It keeps people from searching a home that is empty._
@@ -58,10 +58,11 @@ Emergency guide first: Protect yourself from smoke (`smoke`).
 1. Make sure every phone gets the local alerts.
 2. Check your kit, and put it by the door.
 3. Agree which way you will go, and where you will meet.
-4. Charge phones, lights and battery packs.
-5. Arrange where livestock will go, and move them early. _(only if: livestock)_ _Trailers take time, and roads fill up._
-6. Start early with anyone who needs more time or help to leave. _(only if: help)_
-7. Charge medical equipment and its backup battery. _(only if: power)_ _Power often fails in an emergency._
+4. No car? Agree now who will take you, and who you ask if they are away. _(only if: nocar)_
+5. Charge phones, lights and battery packs.
+6. Arrange where livestock will go, and move them early. _(only if: livestock)_ _Trailers take time, and roads fill up._
+7. Start early with anyone who needs more time or help to leave. _(only if: help)_
+8. Charge medical equipment and its backup battery. _(only if: power)_ _Power often fails in an emergency._
 
 **In a neighbourhood**
 
@@ -85,9 +86,10 @@ Emergency guide first: Get ready to leave (`ready`).
 5. Arrange where livestock will go, and move them early. _(only if: livestock)_ _Trailers take time, and roads fill up._
 6. Start early with anyone who needs more time or help to leave. _(only if: help)_
 7. Charge medical equipment and its backup battery. _(only if: power)_ _Power often fails in an emergency._
-8. Pack ID, insurance papers and the photos you cannot replace.
-9. Agree which way you will go, and where you will meet.
-10. Need more time, or uneasy? Leave now. You do not have to wait for an Order.
+8. No car? Agree now who will take you, and who you ask if they are away. _(only if: nocar)_
+9. Pack ID, insurance papers and the photos you cannot replace.
+10. Agree which way you will go, and where you will meet.
+11. Need more time, or uneasy? Leave now. You do not have to wait for an Order. _(cannot be changed)_
 
 **In a neighbourhood**
 
@@ -110,8 +112,8 @@ Emergency guide first: Leave now (`order`).
 
 **In a neighbourhood**
 
-1. Every role stops now. Leave with your own people. _No job for the group is worth staying for._
-2. Not sure someone got out? Tell 911 or a responder. Do not go back to look.
+1. Every role stops now. Leave with your own people. _(cannot be changed)_ _No job for the group is worth staying for._
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
 3. Say you are out and safe. _So nobody goes back to look for you._
 
 #### Once you are out
@@ -120,23 +122,23 @@ Emergency guide first: Leave now (`order`).
 
 1. Say you are out and safe. _So nobody goes back to look for you._
 2. Need a place to stay, food or clothing? Register with Emergency Support Services.
-3. Do not go back until officials say it is safe.
-4. Not sure someone got out? Tell 911 or a responder. Do not go back to look.
+3. Do not go back until officials say it is safe. _(cannot be changed)_
+4. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
 5. Take photos of any damage before you clean up.
 
 **In a neighbourhood**
 
 1. Say you are out and safe. _So nobody goes back to look for you._
 2. See who has not answered, and try to reach them.
-3. Not sure someone got out? Tell 911 or a responder. Do not go back to look.
+3. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
 4. Offer or ask for beds, rides and pet care.
-5. Do not go back until officials say it is safe.
+5. Do not go back until officials say it is safe. _(cannot be changed)_
 
 ### Lost child
 
 Sources: [MissingKids.ca, Lost child: immediate steps](https://missingkids.ca/en/how-can-we-help/lost-child/immediate-steps/); [US National Center for Missing & Exploited Children, Is your child missing?](https://www.missingkids.org/missingchild)
 
-#### First minutes
+#### Our child: First minutes
 
 Emergency guide first: Report it now (`missing`).
 
@@ -150,14 +152,14 @@ Emergency guide first: Report it now (`missing`).
 
 **In a neighbourhood**
 
-1. Make sure someone has called 911.
+1. Make sure someone has called 911. _(cannot be changed)_
 2. Make sure your own children are with an adult.
 3. Choose who leads. If nobody has been chosen, the first person ready starts.
 4. Everyone checks their own yard, shed and vehicles.
 
 Roles, most important first: Lead, With the family, Search nearby, Photo and description.
 
-#### Police are called
+#### Our child: Police are called
 
 **At home**
 
@@ -169,12 +171,12 @@ Roles, most important first: Lead, With the family, Search nearby, Photo and des
 
 **In a neighbourhood**
 
-1. Do what police ask. They may want people to stop searching.
+1. Do what police ask. They may want people to stop searching. _(cannot be changed)_
 2. The lead tells police which places have been checked, and when.
 
 Roles, most important first: Lead, With the family, Photo and description.
 
-#### Found
+#### Our child: Found
 
 **At home**
 
@@ -187,6 +189,33 @@ Roles, most important first: Lead, With the family, Photo and description.
 
 1. Tell everyone the search is over, and check that everyone who searched is back.
 2. Delete the photo, and take down any posts.
+
+#### Someone else’s child: You hear about it
+
+**At home**
+
+1. Make sure someone has called 911. _(cannot be changed)_
+2. Make sure your own children are with an adult.
+3. Everyone checks their own yard, shed and vehicles.
+4. Ask the family, or whoever leads, where to look. Do not set off alone.
+5. Seen the child, or something that could help? Tell police or the family at once.
+
+#### Someone else’s child: While people search
+
+**At home**
+
+1. Do what police ask. They may want people to stop searching. _(cannot be changed)_
+2. Go in twos, and tell the lead which places you have checked.
+3. Share a photo only if the family or police ask you to.
+4. Offer the family something small: food, a phone charger, care for their other children.
+
+#### Someone else’s child: Afterwards
+
+**At home**
+
+1. Tell the lead you are back, so nobody looks for you.
+2. Delete the photo, and take down any posts.
+3. Talk with your own children about it, simply and calmly.
 
 ### Cyber attack or long outage
 

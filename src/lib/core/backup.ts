@@ -5,7 +5,7 @@ import type { Db } from '../../db/schema.ts';
 const TABLES = [
   'answers', 'people', 'groups', 'group_members', 'drills', 'record', 'settings', 'outbox', 'members', 'checkins', 'rollcalls', 'assigns', 'paper',
   'region_packs', 'peers', 'invites', 'published', 'ops', 'group_keys',
-  'items', 'timers', 'timer_seen', 'locations', 'files', 'vouches', 'relay', 'setup',
+  'items', 'timers', 'timer_seen', 'locations', 'files', 'vouches', 'relay', 'setup', 'plans',
 ] as const;
 /** Holds keys or invitation secrets, or can be downloaded again. */
 const NOT_EXPORTED = new Set(['relay', 'vouches', 'group_keys', 'invites', 'ops', 'published', 'region_packs', 'peers', 'files']);
@@ -40,12 +40,14 @@ export async function exportGroup(db: Db, id: string): Promise<string> {
   const items = await db.getAllAsync<{ kind: string; data: string; owner: string; at: number }>('SELECT kind, data, owner, at FROM items WHERE group_id = ? AND removed = 0 ORDER BY kind, at', id);
   const paper = await db.getAllAsync<{ name: string; phone: string; buddy: string }>('SELECT name, phone, buddy FROM paper WHERE group_id = ? AND removed = 0 ORDER BY name', id);
   const setup = await db.getAllAsync<{ key: string; data: string }>('SELECT key, data FROM setup WHERE group_id = ? ORDER BY key', id);
+  const plans = await db.getAllAsync<{ plan: string; key: string; data: string }>('SELECT plan, key, data FROM plans WHERE group_id = ? ORDER BY plan, key', id);
   const named = (d: Record<string, unknown>) => ({ ...d, ...(typeof d.who === 'string' ? { who: nameOf(d.who) } : {}), ...(typeof d.by === 'string' ? { by: nameOf(d.by) } : {}) });
   return JSON.stringify({
     app: 'resilient-networks', type: 'group', made: new Date().toISOString(), group: g,
     members: members.map((m) => ({ name: nameOf(m.user_id), role: m.role })),
     without_smartphone: paper,
     setup: setup.map((s) => ({ task: s.key, ...named(JSON.parse(s.data) as Record<string, unknown>) })),
+    plans: plans.map((p) => ({ plan: p.plan, part: p.key, ...(JSON.parse(p.data) as Record<string, unknown>) })),
     shared: items.filter((i) => !PERSONAL.includes(i.kind)).map((i) => ({ kind: i.kind, by: nameOf(i.owner), at: new Date(i.at).toISOString(), ...named(JSON.parse(i.data) as Record<string, unknown>) })),
   }, null, 2);
 }

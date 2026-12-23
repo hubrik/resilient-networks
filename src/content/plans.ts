@@ -26,8 +26,10 @@ export const PLAN_SOURCES = {
 export type PlanSource = keyof typeof PLAN_SOURCES;
 
 /** Only for homes with someone or something like this. A home that has not said sees them all. */
-export type Fit = 'children' | 'pets' | 'livestock' | 'help' | 'medicine' | 'power';
-export type Job = { key: string; text: string; why?: string; go?: Go; only?: Fit };
+export type Fit = 'children' | 'pets' | 'livestock' | 'help' | 'medicine' | 'power' | 'nocar';
+export type Job = { key: string; text: string; why?: string; go?: Go; only?: Fit;
+  /** Keeps people safe, so a group can move it but not reword it or leave it out. */
+  fixed?: boolean };
 export type Role = {
   key: string; title: string; about: string; steps: string[];
   /** How many people it takes, in words. */
@@ -36,6 +38,8 @@ export type Role = {
   away?: boolean;
   /** What to know or have before taking it. */
   needs?: string;
+  /** Left out when a group said it has none of these. */
+  only?: Fit[];
 };
 /** What one group does in one moment. `roles` are in order of need. */
 export type Part = { jobs: Job[]; roles?: string[] };
@@ -70,16 +74,23 @@ const J = {
   help: { key: 'help', text: 'Start early with anyone who needs more time or help to leave.', only: 'help' },
   medicine: { key: 'medicine', text: 'Pack daily medication, and a list of what each person takes.', only: 'medicine' },
   power: { key: 'power', text: 'Charge medical equipment and its backup battery.', why: 'Power often fails in an emergency.', only: 'power' },
+  nocar: { key: 'nocar', text: 'No car? Agree now who will take you, and who you ask if they are away.', only: 'nocar' },
   charge: { key: 'charge', text: 'Charge phones, lights and battery packs.' },
   route: { key: 'route', text: 'Agree which way you will go, and where you will meet.', go: PLACES },
   arrived: { key: 'arrived', text: 'Say you are out and safe.', why: 'So nobody goes back to look for you.', go: PEOPLE },
-  stayout: { key: 'stayout', text: 'Do not go back until officials say it is safe.' },
-  noone: { key: 'noone', text: 'Not sure someone got out? Tell 911 or a responder. Do not go back to look.' },
+  stayout: { key: 'stayout', fixed: true, text: 'Do not go back until officials say it is safe.' },
+  noone: { key: 'noone', fixed: true, text: 'Not sure someone got out? Tell 911 or a responder. Do not go back to look.' },
   photos: { key: 'photos', text: 'Take photos of any damage before you clean up.', go: RECORD },
   gather: { key: 'gather', text: 'Go to the meeting place, if the way there is safe. Bring your people and pets.', why: 'So everyone can be counted.', go: PLACES },
   checkin: { key: 'checkin', text: 'Say who is with you, and who is away.', why: 'It keeps people from searching a home that is empty.', go: PEOPLE },
   lead: { key: 'lead', text: 'Choose who leads. If nobody has been chosen, the first person ready starts.' },
-  report: { key: 'report', text: 'Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555.', go: { label: 'Report a wildfire', tel: '18006635555' } },
+  called: { key: 'called', fixed: true, text: 'Make sure someone has called 911.', go: { label: 'Call 911', tel: '911' } },
+  ownKids: { key: 'ownkids', text: 'Make sure your own children are with an adult.' },
+  yards: { key: 'yards', text: 'Everyone checks their own yard, shed and vehicles.' },
+  askPolice: { key: 'askpolice', fixed: true, text: 'Do what police ask. They may want people to stop searching.' },
+  allBack: { key: 'allback', text: 'Tell everyone the search is over, and check that everyone who searched is back.' },
+  del: { key: 'delete', text: 'Delete the photo, and take down any posts.' },
+  report: { key: 'report', fixed: true, text: 'Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555.', go: { label: 'Report a wildfire', tel: '18006635555' } },
 } satisfies Record<string, Job>;
 
 /** Roles for a neighbourhood. Everyone who takes one says yes first. */
@@ -117,11 +128,11 @@ export const ROLES: Role[] = [
     steps: ['Watch the official page, and listen to the radio.', 'Pass on only what officials have said, with the time.', 'Tell the lead at once if there is an Order.', 'Answer rumours with what is known.'],
   },
   {
-    key: 'rides', title: 'Rides', people: '1 person', away: true, about: 'Matches people who need a seat with a car',
+    key: 'rides', title: 'Rides', people: '1 person', away: true, only: ['nocar'], about: 'Matches people who need a seat with a car',
     steps: ['Ask who needs a ride, and who has room.', 'Match them, and make sure both have said yes.', 'Think of wheelchairs, car seats and pets.', 'Tell the lead about anyone still without a ride.'],
   },
   {
-    key: 'animals', title: 'Animals', people: '1 or 2 people', about: 'Helps pets and livestock leave early',
+    key: 'animals', title: 'Animals', people: '1 or 2 people', only: ['pets', 'livestock'], about: 'Helps pets and livestock leave early',
     steps: ['Ask who has animals to move, and who has a trailer or carrier.', 'Move large animals early, before an Order.', 'Nobody goes back for an animal after an Order. Tell officials where it is.'],
   },
   {
@@ -151,7 +162,7 @@ const FIRE_ROLES = ['lead', 'scribe', 'sweepers', 'firstaid', 'traffic', 'lookou
 const TIME_ROLES = ['lead', 'scribe', 'doors', 'news', 'rides', 'animals'];
 const OUT_ROLES = ['lead', 'scribe', 'doors', 'warm', 'supplies', 'news'];
 const HOME_FIRST: Job = { key: 'homefirst', text: 'Get your own home ready first. Then say you can help.' };
-const STOP: Job = { key: 'stop', text: 'Every role stops now. Leave with your own people.', why: 'No job for the group is worth staying for.' };
+const STOP: Job = { key: 'stop', fixed: true, text: 'Every role stops now. Leave with your own people.', why: 'No job for the group is worth staying for.' };
 
 export const PLANS: PlanScenario[] = [
   {
@@ -162,7 +173,7 @@ export const PLANS: PlanScenario[] = [
         {
           id: 'here', title: 'Fire here now', about: 'You can see flames, or it is close', icon: 'flame', urgent: true,
           home: { jobs: [
-            { key: 'outnow', text: 'Get everyone out, with pets if you can reach them. Do not pack.' },
+            { key: 'outnow', fixed: true, text: 'Get everyone out, with pets if you can reach them. Do not pack.' },
             J.report,
             { key: 'awayfrom', text: 'Move away from the fire. If your neighbourhood has a meeting place and the way is safe, go there first.', go: PLACES },
             J.kidsWith, J.tell,
@@ -178,7 +189,7 @@ export const PLANS: PlanScenario[] = [
           home: { jobs: [
             { key: 'signup', text: 'Make sure every phone gets the local alerts.', go: { label: 'See alerts', href: '/alerts' } },
             { key: 'kitcheck', text: 'Check your kit, and put it by the door.', go: KIT },
-            J.route, J.charge, J.livestock, J.help, J.power,
+            J.route, J.nocar, J.charge, J.livestock, J.help, J.power,
           ] },
           hood: { jobs: [
             HOME_FIRST,
@@ -190,10 +201,10 @@ export const PLANS: PlanScenario[] = [
         {
           id: 'alert', title: 'Alert: be ready', about: 'You may have to leave on short notice', icon: 'notifications', guide: ['ready'],
           home: { jobs: [
-            J.kidsWith, J.pickup, J.medicine, J.pets, J.livestock, J.help, J.power,
+            J.kidsWith, J.pickup, J.medicine, J.pets, J.livestock, J.help, J.power, J.nocar,
             { key: 'papers', text: 'Pack ID, insurance papers and the photos you cannot replace.', go: { label: 'Open my records', href: '/records' } },
             J.route,
-            { key: 'early', text: 'Need more time, or uneasy? Leave now. You do not have to wait for an Order.' },
+            { key: 'early', fixed: true, text: 'Need more time, or uneasy? Leave now. You do not have to wait for an Order.' },
           ] },
           hood: { jobs: [HOME_FIRST, J.checkin, J.lead], roles: TIME_ROLES },
         },
@@ -223,7 +234,7 @@ export const PLANS: PlanScenario[] = [
   {
     id: 'child', title: 'Lost child', summary: 'The first minutes, and who does what', icon: 'search', from: ['lostChild', 'ncmec'],
     sides: [{
-      id: 'child', title: 'Lost child', icon: 'search',
+      id: 'child', title: 'Our child', icon: 'search',
       moments: [
         {
           id: 'first', title: 'First minutes', about: 'You have just noticed', icon: 'search', urgent: true, guide: ['missing'],
@@ -235,10 +246,7 @@ export const PLANS: PlanScenario[] = [
             { key: 'spot', text: 'One person waits at home or at your meeting spot, in case they come back.' },
           ] },
           hood: { jobs: [
-            { key: 'called', text: 'Make sure someone has called 911.', go: { label: 'Call 911', tel: '911' } },
-            { key: 'ownkids', text: 'Make sure your own children are with an adult.' },
-            J.lead,
-            { key: 'yards', text: 'Everyone checks their own yard, shed and vehicles.' },
+            J.called, J.ownKids, J.lead, J.yards,
           ], roles: ['lead', 'family', 'search', 'photo'] },
         },
         {
@@ -251,7 +259,7 @@ export const PLANS: PlanScenario[] = [
             { key: 'kidtips', text: 'For support from a caseworker, call MissingKids.ca at 1-866-543-8477.', go: { label: 'Call MissingKids.ca', tel: '18665438477' } },
           ] },
           hood: { jobs: [
-            { key: 'askpolice', text: 'Do what police ask. They may want people to stop searching.' },
+            J.askPolice,
             { key: 'handover', text: 'The lead tells police which places have been checked, and when.' },
           ], roles: ['lead', 'family', 'photo'] },
         },
@@ -264,9 +272,41 @@ export const PLANS: PlanScenario[] = [
             { key: 'calm', text: 'Stay calm with your child. Ask what happened later, gently.' },
           ] },
           hood: { jobs: [
-            { key: 'allback', text: 'Tell everyone the search is over, and check that everyone who searched is back.' },
-            { key: 'delete', text: 'Delete the photo, and take down any posts.' },
+            J.allBack, J.del,
           ] },
+        },
+      ],
+    }, {
+      // A neighbourhood's own plan is already about this, so only a home has to choose.
+      id: 'other', title: 'Someone else’s child', about: 'A child nearby is missing, and you want to help', icon: 'people', homeOnly: true,
+      moments: [
+        {
+          id: 'hear', title: 'You hear about it', about: 'The first minutes', icon: 'search', urgent: true,
+          home: { jobs: [
+            J.called, J.ownKids, J.yards,
+            { key: 'askhelp', text: 'Ask the family, or whoever leads, where to look. Do not set off alone.' },
+            { key: 'saw', text: 'Seen the child, or something that could help? Tell police or the family at once.' },
+          ] },
+          hood: { jobs: [] },
+        },
+        {
+          id: 'search', title: 'While people search', about: 'Police may be there', icon: 'walk',
+          home: { jobs: [
+            J.askPolice,
+            { key: 'intwos', text: 'Go in twos, and tell the lead which places you have checked.' },
+            { key: 'noshare', text: 'Share a photo only if the family or police ask you to.' },
+            { key: 'offer', text: 'Offer the family something small: food, a phone charger, care for their other children.' },
+          ] },
+          hood: { jobs: [] },
+        },
+        {
+          id: 'over', title: 'Afterwards', about: 'The child is back, or the search has ended', icon: 'heart',
+          home: { jobs: [
+            { key: 'sayback', text: 'Tell the lead you are back, so nobody looks for you.' },
+            J.del,
+            { key: 'talkkids', text: 'Talk with your own children about it, simply and calmly.' },
+          ] },
+          hood: { jobs: [] },
         },
       ],
     }],
