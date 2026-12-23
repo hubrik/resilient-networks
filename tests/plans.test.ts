@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLANS, ROLES, roleOf } from '../src/content/plans.ts';
+import { SCENARIOS } from '../src/content/scenarios.ts';
 import { TREE } from '../src/content/tree.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
+import { gaps, leftOver, oneName, practiceAt, practisedAt, type GapOwner } from '../src/lib/core/gaps.ts';
 import { asks, basics, byDanger, COMPANY, companyIn, deal, fits, fitWith, jobsFor, jobsNow, move, ourJobs, ourRoles, readChange, rolesAt, sidesFor, stepsFrom, upNext, whose, type Changes } from '../src/lib/core/plans.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
@@ -248,4 +250,57 @@ test('in a neighbourhood only an organizer can change the plan, whatever a phone
   await all(b, a);
   assert.ok(await b.one("SELECT 1 FROM published WHERE key = 'plan|wildfire|role.lead'"), 'it was sent');
   assert.deepEqual(await planOn(a, ga), { 'role.traffic': { off: true } });
+});
+
+const YEAR = 365 * 86400_000;
+const owner = (x: Partial<GapOwner>): GapOwner => ({ id: '', name: 'My home', side: 'home', mine: true, basics: [], fit: {}, changes: {}, practised: { 'wildfire.wildfire': 10 * YEAR }, ...x });
+const basic = (key: string, value: string, count?: number) => ({ key, title: key, value, href: `/${key}`, count });
+
+test('checking for gaps names what is missing, and is quiet when nothing is', () => {
+  const now = 10 * YEAR;
+  const keys = (...o: GapOwner[]) => gaps(o, now).map((g) => g.key);
+  const full = [basic('meet', 'The mailboxes'), basic('far', 'Grandma’s'), basic('contact', 'Aunt May'), basic('ways', 'Highway, or Forest road', 2), basic('pickup', 'Sam or Lee')];
+  assert.deepEqual(keys(owner({ basics: full, fit: { children: true } })), []);
+  assert.deepEqual(keys(owner({ basics: full.map((b) => ({ ...b, value: '' })), fit: { children: true } })), ['meet', 'far', 'contact', 'ways', 'pickup']);
+  assert.deepEqual(keys(owner({ basics: [basic('ways', 'Highway', 1), basic('pickup', 'Sam')], fit: { pets: true } })), ['ways', 'pickup']);
+  assert.deepEqual(keys(owner({ basics: [basic('pickup', '')], fit: {} })), [], 'nothing about pickup for a home that did not say it has children or pets');
+  assert.deepEqual(keys(owner({ practised: {} })), ['practice']);
+  assert.deepEqual(keys(owner({ practised: { 'child.child': 8 * YEAR } })), ['practice']);
+});
+
+test('a neighbourhood hears about a missing lead, and is asked about equipment without saying where it is', () => {
+  const hood = owner({ id: 'h', name: 'Maple Street', side: 'hood', mine: false, changes: { wildfire: { 'role.lead': { off: true }, 'role.ownhose': { title: 'Hose', gear: 'Key under the pot' } } } });
+  const found = gaps([hood], 10 * YEAR);
+  assert.deepEqual(found.map((g) => [g.key, !!g.talk]), [['lead.wildfire', false], ['gear', true]]);
+  assert.doesNotMatch(JSON.stringify(found), /under the pot/);
+});
+
+test('two meeting places are only worth a word when they really differ', () => {
+  const at = (home: string, hood: string) => gaps([owner({ basics: [basic('meet', home)] }), owner({ id: 'h', name: 'Maple Street', side: 'hood', mine: false, basics: [basic('meet', hood)] })], 10 * YEAR).length;
+  assert.equal(at('the mailboxes', 'The Mailboxes'), 0);
+  assert.equal(at('Mailboxes', 'The hall, The mailboxes'), 0);
+  assert.equal(at('Our driveway', 'The hall'), 1);
+  assert.equal(at('', 'The hall'), 1, 'only the missing place, not a clash');
+});
+
+test('one name is told apart from two', () => {
+  for (const v of ['Sam', 'Aunt May 250 555 0100', 'Sandy Orwell']) assert.ok(oneName(v), v);
+  for (const v of ['', 'Sam, Lee', 'Sam or Lee', 'Sam & Lee', 'Sam then Lee']) assert.ok(!oneName(v), v);
+});
+
+test('a plan counts as practised only by who did it, and only to the end', () => {
+  const [home, hood] = [{ id: '', mine: true }, { id: 'h', mine: false }];
+  const last = SCENARIOS.find((s) => s.id === 'fire')!.moments.length - 1;
+  const drills = [{ group: null, scenario: 'outage', at: 5 }, { group: 'h', scenario: 'fire', at: 7, moment: last }, { group: 'h', scenario: 'child', at: 8, moment: 0 }, { group: 'h', scenario: 'wildfire', at: 3 }, { group: 'h', scenario: 'outage', at: 9e15 }, { group: 'h', scenario: 'quake', at: 6 }, { group: 'h', scenario: 'wildfire', at: NaN }];
+  assert.deepEqual(practisedAt(home, drills, 100), { 'cyber.down': 5 });
+  assert.deepEqual(practisedAt(hood, drills, 100), { 'wildfire.wildfire': 7 });
+});
+
+test('a practice follows the plan, and what nobody had is named only once the list was used', () => {
+  const fire = SCENARIOS.find((s) => s.id === 'fire')!;
+  assert.deepEqual(fire.moments.map((_m, i) => practiceAt(fire, i)?.moment.id), ['here', 'here', 'order', 'out']);
+  assert.equal(practiceAt(SCENARIOS.find((s) => s.id === 'quake')!, 0), null);
+  const seen = [{ key: 'a' }, { key: 'b' }, { key: 'a' }];
+  assert.deepEqual(leftOver(seen, () => false), []);
+  assert.deepEqual(leftOver(seen, (k) => k === 'a'), [{ key: 'b' }]);
 });

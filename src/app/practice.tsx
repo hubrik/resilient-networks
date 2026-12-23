@@ -7,12 +7,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { randomUUID } from 'expo-crypto';
+import { practiceGaps, PracticePlan } from '../components/PracticePlan';
 import { useNow } from '../components/LateCard';
 import { Toggle } from '../components/Page';
 import { Button, Card, Field, H, KEYBOARD, P } from '../components/ui';
 import { SCENARIOS, type Scenario } from '../content/scenarios';
 import { NO_LIVE, endDrill, getGroup, getGroups, getLive, getShared, startDrill, useQuery, type Status } from '../db';
 import { drillAnswers, openDrill } from '../lib/core/together.ts';
+import { useOwners } from '../lib/plans';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
@@ -22,7 +24,9 @@ const LABEL: Record<Status, string> = { unknown: 'No word yet', safe: 'Safe', he
 export default function Practice() {
   const db = useSQLiteContext();
   const t = useTheme();
-  const params = useLocalSearchParams<{ group?: string }>();
+  const params = useLocalSearchParams<{ group?: string; plan?: string; side?: string }>();
+  const owners = useOwners();
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const groups = useQuery(getGroups, []);
   const [groupId, setGroupId] = useState<string | undefined>(params.group);
   const data = useQuery((d) => (groupId ? getGroup(d, groupId) : Promise.resolve({ group: null, members: [] })), { group: null, members: [] }, groupId);
@@ -40,6 +44,8 @@ export default function Practice() {
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [done, setDone] = useState(false);
   const engine = useEngine();
+  // Whose plan is tried out. Practising with no group is practising at home.
+  const owner = owners?.find((o) => (groupId ? o.id === groupId : o.mine));
   const now = useNow();
   const items = useQuery((d) => getShared(d, 'drill', 'drillin'), []);
   const [everyone, setEveryone] = useState(true);
@@ -52,6 +58,9 @@ export default function Practice() {
   const tell = (s: Scenario, id: string, at: number, started: number, ended = false) =>
     engine!.saveItem(groupId!, 'drill', { what: s.title, scenario: s.id, moment: at, started, ended }, id);
   const startedAt = () => items.find((i) => i.id === shared)?.data.started ?? now;
+  const found = scenario && owner ? practiceGaps(scenario, owner, ticked) : { roles: [], jobs: [] };
+  // Opened from a plan, only what tries out that plan.
+  const offered = SCENARIOS.filter((s) => !params.plan || (s.plan?.id === params.plan && (!params.side || s.plan.side === params.side)));
   const go = (n: number) => {
     setMoment(n);
     // The debrief is spoken, so the practice is over for everyone's phones when it starts.
@@ -80,7 +89,7 @@ export default function Practice() {
   const finish = async () => {
     if (drillId === null || !scenario) return;
     const safe = roster.filter((m) => statusOf(m.id) === 'safe').length;
-    const text = [`Checked in safe: ${safe} of ${roster.length}`, ...scenario.debrief.map((q, i) => `${q} ${notes[i] ?? ''}`)].join('\n');
+    const text = [`Checked in safe: ${safe} of ${roster.length}`, ...(found.roles.length ? [`Roles nobody had: ${found.roles.join(', ')}`] : []), ...(found.jobs.length ? [`Not done: ${found.jobs.join(' ')}`] : []), ...scenario.debrief.map((q, i) => `${q} ${notes[i] ?? ''}`)].join('\n');
     await endDrill(db, drillId, text);
     setDone(true);
   };
@@ -92,8 +101,12 @@ export default function Practice() {
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 28, fontWeight: '800', color: t.ink }}>Practice together</Text>
         <P>Pick who is practicing, then a scenario. The app walks you through it one moment at a time. Nothing real is sent.</P>
         <H size={17}>Who is practicing?</H>
-        {groups.length === 0 && <P mute>Start a group in People first, or practice on your own.</P>}
+        {groups.length === 0 && <P mute>Start a group in People first, or practice at home.</P>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable onPress={() => setGroupId(undefined)} accessibilityRole="button" accessibilityState={{ selected: !groupId }} style={{ borderWidth: 2, borderColor: !groupId ? t.fire : t.line, borderRadius: 14, padding: 12 }}>
+            <Text style={{ color: t.ink, fontWeight: '700' }}>Just me</Text>
+            <P mute size={13}>At home, on this phone</P>
+          </Pressable>
           {groups.map((g) => (
             <Pressable key={g.id} onPress={() => setGroupId(g.id)} accessibilityRole="button" accessibilityState={{ selected: groupId === g.id }} style={{ borderWidth: 2, borderColor: groupId === g.id ? t.fire : t.line, borderRadius: 14, padding: 12 }}>
               <Text style={{ color: t.ink, fontWeight: '700' }}>{g.name}</Text>
@@ -104,7 +117,7 @@ export default function Practice() {
         {running && <Button label={`Continue: ${running.data.what}`} color={t.fire} onPress={resume} />}
         {canShare && <Toggle label="Everyone's phones follow along" hint="Each person sees the scenario, marked PRACTICE, and answers from their own phone. Answers given offline arrive when their phone reconnects." value={everyone} onChange={setEveryone} />}
         <H size={17}>Choose a scenario</H>
-        {SCENARIOS.map((s) => (
+        {offered.map((s) => (
           <Pressable key={s.id} onPress={() => begin(s)} accessibilityRole="button">
             <Card>
               <Text style={{ fontSize: 18, fontWeight: '800', color: t.ink }}>{s.title}</Text>
@@ -122,6 +135,7 @@ export default function Practice() {
         {roster.length > 0 && <P>{safe} of {roster.length} people checked in safe.</P>}
         <P>Your notes are saved. Fix one thing before the next drill, and put it on the calendar.</P>
         <Button label="Write what I learned" onPress={() => router.replace(`/lessons?group=${groupId ?? ''}&what=${encodeURIComponent(`Practice: ${scenario.title}`)}`)} />
+        {!!scenario.plan && owner?.canEdit && <Button label="Change the plan" ghost onPress={() => router.replace(`/change-plan?id=${scenario.plan!.id}&group=${owner.id}`)} />}
         <Button label="Done" ghost onPress={() => router.back()} />
       </>
     );
@@ -133,6 +147,7 @@ export default function Practice() {
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 26, lineHeight: 31, fontWeight: '800', color: t.ink }}>{m.text}</Text>
         <Card><P>{m.ask}</P></Card>
         <Button label="Open the Emergency guide (practice)" color={t.red} onPress={() => router.push(`/emergency?practice=1&start=${scenario.tree}`)} />
+        {owner && <PracticePlan scenario={scenario} n={moment} owner={owner} ticked={ticked} onTick={(k) => setTicked((x) => ({ ...x, [k]: !x[k] }))} />}
         {roster.length > 0 && (
           <>
             <H size={17}>Check-ins</H>
@@ -162,6 +177,14 @@ export default function Practice() {
       <>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.7} style={{ fontSize: 26, fontWeight: '800', color: t.ink }}>Debrief</Text>
         <P>Talk it through together. Jot down what you agree on.</P>
+        {(found.roles.length > 0 || found.jobs.length > 0) && (
+          <Card>
+            <H size={17}>Not covered this time</H>
+            {found.roles.length > 0 && <P>{`Roles: ${found.roles.join(', ')}. Could one person hold two? If not, move what matters most to the top of the plan.`}</P>}
+            {found.jobs.slice(0, 5).map((j) => <P key={j}>{`• ${j}`}</P>)}
+            {found.jobs.length > 5 && <P mute size={14}>{`And ${found.jobs.length - 5} more jobs.`}</P>}
+          </Card>
+        )}
         {scenario.debrief.map((q, i) => (
           <Field key={q} label={q} multiline value={notes[i] ?? ''} onChangeText={(v) => setNotes((n) => ({ ...n, [i]: v }))} />
         ))}

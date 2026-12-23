@@ -7,7 +7,10 @@ export type Scenario = {
   title: string;
   summary: string;
   tree: string; // where the Emergency guide starts in practice mode
-  moments: { label: string; text: string; ask: string }[];
+  /** The plan it tries out, so people practise their own jobs and roles. */
+  plan?: { id: string; side: string };
+  /** `at` is the moment of that plan. Phones follow along by number, so add new moments at the end. */
+  moments: { label: string; text: string; ask: string; at?: string }[];
   debrief: string[];
 };
 
@@ -17,13 +20,41 @@ export const SCENARIOS: Scenario[] = [
     title: 'Wildfire evacuation',
     summary: 'An Alert becomes an Order. Everyone checks in and gets to the meeting point.',
     tree: 'fire',
+    plan: { id: 'wildfire', side: 'wildfire' },
     moments: [
-      { label: 'Start', text: 'Smoke is visible over the ridge. An Evacuation Alert is issued for your area.', ask: 'Everyone: open Emergency and choose "An Alert: be ready".' },
-      { label: '10 minutes', text: 'The Alert becomes an Evacuation Order. Cell service is down.', ask: 'Turn on airplane mode. Check in with "I\'m safe" and head for the meeting point.' },
-      { label: '20 minutes', text: 'Count who has checked in. Who has no word yet?', ask: 'Check-in buddies: reach the people on your list, in person if needed.' },
+      { label: 'Start', text: 'Smoke is visible over the ridge. An Evacuation Alert is issued for your area.', ask: 'Everyone: open Emergency and choose "An Alert: be ready".', at: 'alert' },
+      { label: '10 minutes', text: 'The Alert becomes an Evacuation Order. Cell service is down.', ask: 'Turn on airplane mode. Check in with "I\'m safe" and head for the meeting point.', at: 'order' },
+      { label: '20 minutes', text: 'Count who has checked in. Who has no word yet?', ask: 'Check-in buddies: reach the people on your list, in person if needed.', at: 'out' },
       { label: '30 minutes', text: 'Everyone is accounted for, or the team knows who to look for.', ask: 'Gather and debrief.' },
     ],
     debrief: ['What slowed us down?', 'Who was hard to reach, and why?', 'What will we change before the next drill?'],
+  },
+  {
+    id: 'fire',
+    title: 'Fire close by, no warning',
+    summary: 'Flames on the hillside. Gather, count everyone, and see who can do what.',
+    tree: 'plan:wildfire.here',
+    plan: { id: 'wildfire', side: 'wildfire' },
+    moments: [
+      { label: 'Start', text: 'Someone sees flames on the hillside. There has been no alert.', ask: 'Do what your plan says for "Fire here now", with whoever is here today. Say out loud who would call 911, but do not call.', at: 'here' },
+      { label: '5 minutes', text: 'One home has not answered. The smoke is getting thicker.', ask: 'Who would tell the fire crew about that home? Nobody goes toward smoke or flames.' },
+      { label: '10 minutes', text: 'An Evacuation Order is issued.', ask: 'Every role stops. Say how you would leave, and with whom.', at: 'order' },
+      { label: '30 minutes', text: 'You are out, and away from the fire.', ask: 'Say who you would tell, and who you have not heard from.', at: 'out' },
+    ],
+    debrief: ['Did everyone get to the meeting place, and know who was missing?', 'What was nobody free to do?', 'What will we change before the next drill?'],
+  },
+  {
+    id: 'child',
+    title: 'Lost child',
+    summary: 'The first minutes. Nobody hides, and nobody calls 911.',
+    tree: 'missing',
+    plan: { id: 'child', side: 'child' },
+    moments: [
+      { label: 'Start', text: 'A child who was playing outside is not answering.', ask: 'Tell any children here that this is only practice. Then say who does what first.', at: 'first' },
+      { label: '10 minutes', text: '911 has been called, and police are on the way.', ask: 'Say what you would tell police: when and where the child was last seen, and what they were wearing.', at: 'police' },
+      { label: '30 minutes', text: 'The child is found, cold but safe.', ask: 'Who needs to hear it, so that everyone stops looking?', at: 'found' },
+    ],
+    debrief: ['Would everyone have known who was calling and who was looking?', 'Do we have a recent photo of each child?', 'What will we change before the next drill?'],
   },
   {
     id: 'quake',
@@ -42,10 +73,11 @@ export const SCENARIOS: Scenario[] = [
     title: 'Three-day power and internet outage',
     summary: 'A winter storm, or a cyber attack, takes out power and internet.',
     tree: 'nonet',
+    plan: { id: 'cyber', side: 'down' },
     moments: [
-      { label: 'Day 1', text: 'Power and internet are out across the region. It is -10°C.', ask: 'Open Emergency, choose "Something else", then "Phones and internet are down".' },
-      { label: 'Day 2', text: 'Some people are running low on heat, water or medication.', ask: 'Check in. Use the shared pantry and skills list to match needs.' },
-      { label: 'Day 3', text: 'One household relies on powered medical equipment.', ask: 'Decide together how to keep them safe.' },
+      { label: 'Day 1', text: 'Power and internet are out across the region. It is -10°C.', ask: 'Open the Emergency guide and follow it. What still works at your place?', at: 'hour' },
+      { label: 'Day 2', text: 'Some people are running low on heat, water or medication.', ask: 'Check in. Use the shared pantry and skills list to match needs.', at: 'day' },
+      { label: 'Day 3', text: 'One household relies on powered medical equipment.', ask: 'Decide together how to keep them safe.', at: 'days' },
     ],
     debrief: ['Who would have struggled most?', 'Did the shared supplies last?', 'How did we pass news around with no internet?'],
   },

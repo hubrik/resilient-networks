@@ -52,7 +52,13 @@ const walk = (id: string) => {
 walk('start');
 for (const id of Object.keys(TREE)) if (!visited.has(id)) errors.push(`${id} is unreachable from start`);
 
-for (const sc of SCENARIOS) if (!TREE[sc.tree]) errors.push(`scenario ${sc.id} starts at missing node "${sc.tree}"`);
+for (const sc of SCENARIOS) {
+  if (!TREE[sc.tree]) errors.push(`scenario ${sc.id} starts at missing node "${sc.tree}"`);
+  const side = PLANS.find((p) => p.id === sc.plan?.id)?.sides.find((s) => s.id === sc.plan?.side);
+  if (sc.plan && !side) errors.push(`scenario ${sc.id} tries out a plan that does not exist`);
+  if (sc.plan && !sc.moments[0].at) errors.push(`scenario ${sc.id}: its first moment must say where the plan is`);
+  for (const m of sc.moments) if (m.at && !side?.moments.some((x) => x.id === m.at)) errors.push(`scenario ${sc.id}: the plan has no moment "${m.at}"`);
+}
 
 // Region packs: parents exist, overrides point at real steps and tasks, links are https.
 const packs = Object.fromEntries(BUNDLED.map((p) => [p.id, p]));
@@ -99,7 +105,6 @@ const jobs = new Map<string, Job>();
 const usedRoles = new Set<string>();
 const KEY = /^[a-z]{1,20}$/;
 for (const p of PLANS) {
-  if (p.practice && !SCENARIOS.some((s) => s.id === p.practice)) errors.push(`plan ${p.id}: no practice called "${p.practice}"`);
   for (const id of [p.id, ...p.sides.flatMap((s) => [s.id, ...s.moments.map((m) => m.id)])]) if (!KEY.test(id)) errors.push(`plan ${p.id}: "${id}" must be lowercase letters`);
   // Changes are saved by moment, whichever side it is on, next to "role" and "fit".
   const moments = p.sides.flatMap((s) => s.moments.map((m) => m.id));

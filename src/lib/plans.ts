@@ -1,8 +1,9 @@
 // Reads what the plans need from this phone.
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { roleOf, type Moment, type PlanScenario, type Side } from '../content/plans';
-import { getAnswers, getGroups, getPlaces, getWork, useQuery } from '../db';
+import { getAnswers, getGroups, getPlaces, getShared, getWork, useQuery } from '../db';
 import { ALL, basics, fits, fitWith, ourJobs, ourRoles, readChange, rolesAt, whose, type Basic, type Change, type Changes, type OurRole, type Whose } from './core/plans.ts';
+import { practisedAt } from './core/gaps.ts';
 
 export type Owner = Whose & {
   basics: Basic[]; fit: ReturnType<typeof fits>;
@@ -12,6 +13,8 @@ export type Owner = Whose & {
   changes: Record<string, Changes>;
   /** When each plan was last changed here. A plan that is not in it is still the starter plan. */
   changedAt: Record<string, number>;
+  /** When each side of a plan was last practised, by practiceKey(). */
+  practised: Record<string, number>;
   dangers: unknown;
   canEdit: boolean;
   /** Plans changed on this phone before there was a family group to share them with. */
@@ -22,6 +25,12 @@ type Saved = { group_id: string; plan: string; key: string; data: string; at: nu
 export async function getOwners(db: SQLiteDatabase): Promise<Owner[]> {
   const [groups, answers] = [await getGroups(db), await getAnswers(db)];
   const saved = (await db.getAllAsync<Saved>('SELECT * FROM plans')).map((r) => ({ ...r, change: readChange(JSON.parse(r.data)) })).filter((r) => Object.keys(r.change).length);
+  const drills = [
+    ...(await db.getAllAsync<{ group: string | null; scenario: string; at: number }>('SELECT group_id AS "group", scenario, ended_at AS at FROM drills WHERE ended_at IS NOT NULL')),
+    // Run by an organizer, on everyone's phones.
+    ...(await getShared(db, 'drill')).filter((i) => i.data.ended).map((i) => ({ group: i.group_id, scenario: i.data.scenario ?? '', at: i.data.started ?? NaN, moment: i.data.moment ?? 0 })),
+  ];
+  const now = Date.now();
   const out: Owner[] = [];
   for (const w of whose(groups)) {
     const rows = w.id ? (await getWork(db, w.id)).rows : {};
@@ -35,7 +44,7 @@ export async function getOwners(db: SQLiteDatabase): Promise<Owner[]> {
       changedAt[r.plan] = Math.max(changedAt[r.plan] ?? 0, r.at);
     }
     out.push({
-      ...w, basics: basics(w, { answers, places, rows }), said, fit: fitWith(said, changes[ALL] ?? {}), changes, changedAt,
+      ...w, basics: basics(w, { answers, places, rows }), said, fit: fitWith(said, changes[ALL] ?? {}), changes, changedAt, practised: practisedAt(w, drills, now),
       dangers: rows['risks.dangers']?.v ?? rows['dangers.main']?.v,
       canEdit: !g || w.side === 'home' || g.state === 'local' || g.role === 'organizer',
       waiting: w.mine && w.id ? [...new Set(saved.filter((x) => !x.group_id).map((x) => x.plan))] : [],

@@ -12,6 +12,7 @@ import { TaskLink } from '../../components/Task';
 import { Button, Card, Chip, H, P } from '../../components/ui';
 import { PLAN_SOURCES, planOf, type Moment, type PlanScenario, type Side } from '../../content/plans';
 import { TREE, type Go } from '../../content/tree';
+import { practiceKey, practicesOf } from '../../lib/core/gaps.ts';
 import { sidesFor, type OurJob } from '../../lib/core/plans.ts';
 import { ourSide, useOwners, type Owner } from '../../lib/plans';
 import { useEngine } from '../../lib/sync';
@@ -46,12 +47,12 @@ export default function PlanScreen() {
           {!!now.about && <P mute>{now.about}</P>}
         </View>
       )}
-      <Status plan={plan} owner={owner} />
+      <Status plan={plan} side={now} owner={owner} />
       <H>What happens when</H>
       {now.moments.map((m) => <MomentFold key={`${owner.id} ${now.id} ${m.id}`} m={m} plan={plan} side={now} owner={owner} start={m.id === moment} />)}
       <H>The basics</H>
       <Basics owner={owner} />
-      {!!plan.practice && <Links rows={[{ href: owner.id ? `/practice?group=${owner.id}` : '/practice', icon: 'flag-outline', title: 'Practise it', detail: 'Try a scenario, alone or together' }]} />}
+      {practicesOf(plan.id, now.id).length > 0 && <Links rows={[{ href: `/practice?plan=${plan.id}&side=${now.id}${owner.id ? `&group=${owner.id}` : ''}`, icon: 'flag-outline', title: 'Practise it', detail: 'With these jobs, and whoever is here' }]} />}
       <P mute size={13}>Based on: {[...new Set(plan.from.map((s) => PLAN_SOURCES[s].name))].join(', ')}. Not yet reviewed by emergency professionals. If officials tell you something different, follow them.</P>
     </Page>
   );
@@ -59,11 +60,13 @@ export default function PlanScreen() {
 
 const YEAR = 365 * 86400_000;
 /** Whether this is still the starter plan, and the way to change it. */
-function Status({ plan, owner }: { plan: PlanScenario; owner: Owner }) {
+function Status({ plan, side, owner }: { plan: PlanScenario; side: Side; owner: Owner }) {
   const engine = useEngine();
   const [now] = useState(() => Date.now());
   const at = owner.changedAt[plan.id];
   const home = owner.side === 'home';
+  const tried = owner.practised[practiceKey(plan.id, side.id)];
+  const day = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
   const change = () => router.push(`/change-plan?id=${plan.id}&group=${owner.id}`);
   return (
     <>
@@ -72,7 +75,8 @@ function Status({ plan, owner }: { plan: PlanScenario; owner: Owner }) {
         <P>{home
           ? `${at ? '' : 'Ready to use as it is. '}Nobody has a set job: whoever is home shares them out, most important first.`
           : `${at ? '' : 'Ready to use as it is. '}It names no one, because nobody knows who will be here. Roles are filled when it happens.`}</P>
-        {!!at && <P mute size={14}>{`Last changed ${new Date(at).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}.${now - at > YEAR ? ' That is over a year ago. Look through it again.' : ''}`}</P>}
+        {!!at && <P mute size={14}>{`Last changed ${day(at)}.${now - at > YEAR ? ' That is over a year ago. Look through it again.' : ''}`}</P>}
+        {practicesOf(plan.id, side.id).length > 0 && <P mute size={14}>{tried ? `Last practised ${day(tried)}.${at > tried ? ' It has changed since.' : now - tried > YEAR ? ' That is over a year ago. Try it again.' : ''}` : 'Not practised yet.'}</P>}
         {owner.canEdit ? <Button label={at ? 'Change it' : 'Make it ours'} onPress={change} /> : <P mute size={14}>Organizers can change this plan.</P>}
       </Card>
       {owner.waiting.length > 0 && (

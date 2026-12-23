@@ -48,7 +48,7 @@ export const jobsFor = (part: Part, fit: Partial<Record<Fit, boolean>>): Job[] =
 export const sidesFor = (sides: Side[], side: 'home' | 'hood') => sides.filter((s) => side === 'home' || !s.homeOnly);
 
 export type Place = { type?: string; what: string };
-export type Basic = { key: string; title: string; value: string; href: string };
+export type Basic = { key: string; title: string; value: string; href: string; /** How many are saved, where one may not be enough. */ count?: number };
 /** What every plan of a group uses, from what is already saved. An empty value is still to fill in. */
 export function basics(w: Whose, x: { answers: Record<string, Said>; places: Place[]; rows: Record<string, { v?: unknown }> }): Basic[] {
   const said = (step: string, key: string) => (w.mine ? String(x.answers[step]?.[key] ?? '').trim() : '');
@@ -58,7 +58,7 @@ export function basics(w: Whose, x: { answers: Record<string, Said>; places: Pla
   if (w.side === 'hood') {
     return [
       { key: 'meet', title: 'Where we meet', value: meets.join(', '), href: places },
-      { key: 'ways', title: 'Ways out', value: named('route').join(', '), href: places },
+      { key: 'ways', title: 'Ways out', value: named('route').join(', '), href: places, count: named('route').length },
       { key: 'area', title: 'Homes or streets included', value: String(x.rows['map.area']?.v ?? '').trim(), href: `/setup-step?group=${w.id}&step=map` },
     ];
   }
@@ -72,7 +72,7 @@ export function basics(w: Whose, x: { answers: Record<string, Said>; places: Pla
       { key: 'far', title: 'If we cannot stay near home', value: far, href: '/step/plan' },
       { key: 'contact', title: 'Who we all call or text', value: said('plan', 'contact'), href: '/step/plan' },
     ] : []),
-    { key: 'ways', title: 'Ways out', value: (ways.length ? ways : named('route')).join(', or '), href: w.mine ? '/step/routes' : places },
+    { key: 'ways', title: 'Ways out', value: (ways.length ? ways : named('route')).join(', or '), href: w.mine ? '/step/routes' : places, count: ways.length || named('route').length },
     ...(w.mine ? [{ key: 'pickup', title: 'Who picks up the kids or pets', value: said('plan', 'pickup'), href: '/step/plan' }] : []),
   ];
 }
