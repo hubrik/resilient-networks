@@ -11,6 +11,7 @@
 // Not reviewed by emergency professionals yet. docs/plans.md lists what to check.
 import { GROUP_ROLES, groupParts } from './plans-groups.ts';
 import { HAZARD_ROLES, hazardPlans } from './plans-hazards.ts';
+import { WEATHER_ROLES, weatherPlans } from './plans-weather.ts';
 import type { Go, IconName } from './tree.ts';
 
 export const PLAN_SOURCES = {
@@ -39,6 +40,14 @@ export const PLAN_SOURCES = {
   quakeAfter: { name: 'Government of Canada', title: 'After an earthquake', url: 'https://www.preparez-vous.gc.ca/cnt/hzd/rthqks-ftr-en.aspx' },
   quakeGas: { name: 'ShakeOut BC', title: 'Natural gas safety', url: 'https://www.shakeoutbc.ca/wp-content/uploads/2021/07/ShakeOutBC_FactSheet_Natural_Gas_Safety.pdf' },
   quakeHood: { name: 'City of Nanaimo', title: 'In it together: neighbourhood guide', url: 'https://www.nanaimo.ca/docs/services/emergency-services/in_it_together_neighbourhood_preparedness_guide_web_final_2015.pdf' },
+  winterStorm: { name: 'Government of Canada', title: 'Winter storms', url: 'https://www.canada.ca/en/services/policing/emergencies/preparedness/get-prepared/hazards-emergencies/winter-storms/how-prepare.html' },
+  winterBc: { name: 'Government of BC', title: 'Prepare for winter weather (2026)', url: 'https://news.gov.bc.ca/releases/2026PSSG0077-001158' },
+  winterPower: { name: 'PreparedBC', title: 'Get prepared for a power outage', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/know-your-hazards/power-outages' },
+  workWinter: { name: 'WorkSafeBC', title: 'Prepare for winter weather', url: 'https://www.worksafebc.com/en/about-us/news-events/news-releases/2025/January/worksafebc-advises-employers-to-be-prepared-for-winter-weather-as-temperatures-fall-in-bc' },
+  heatGuide: { name: 'PreparedBC', title: 'Extreme heat guide', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/preparedbc_extreme_heat_guide.pdf' },
+  heatChecks: { name: 'Vancouver Coastal Health', title: 'Heat check-in framework for organizations', url: 'https://www.fraserhealth.ca/-/media/Project/FraserHealth/FraserHealth/Health-Topics/Sun-and-heat-safety/Heat_Check_In_Framework_for_Organizations.pdf' },
+  heatSmoke: { name: 'Health Canada', title: 'Wildfire smoke with extreme heat', url: 'https://www.canada.ca/en/health-canada/services/publications/healthy-living/combine-wildfire-smoke-heat.html' },
+  workHeat: { name: 'WorkSafeBC', title: 'Heat stress', url: 'https://www.worksafebc.com/en/health-safety/hazards-exposures/heat-stress' },
 } as const;
 export type PlanSource = keyof typeof PLAN_SOURCES;
 
@@ -217,6 +226,7 @@ export const ROLES: Role[] = [
   },
   ...GROUP_ROLES,
   ...HAZARD_ROLES,
+  ...WEATHER_ROLES,
 ];
 export const roleOf = (key: string) => ROLES.find((r) => r.key === key);
 
@@ -458,6 +468,6 @@ const MORE = groupParts(J);
 const [FIRST, ...REST] = STARTERS.map((p) => ({
   ...p, sides: [...p.sides.map((s) => ({ ...s, moments: s.moments.map((m) => ({ ...m, ...MORE.parts[`${p.id}.${m.id}`] })) })), ...(MORE.sides[p.id] ?? [])],
 }));
-export const PLANS: PlanScenario[] = [FIRST, ...hazardPlans(J), ...REST];
+export const PLANS: PlanScenario[] = [FIRST, ...hazardPlans(J), ...weatherPlans(J), ...REST];
 export const planOf = (id: string) => PLANS.find((p) => p.id === id);
 export const sourcesOf = (p: PlanScenario, who: Who) => [...p.from, ...(p.more[who] ?? [])];

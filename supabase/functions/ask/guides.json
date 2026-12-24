@@ -195,7 +195,7 @@
  {
   "src": "Stay in and stay warm",
   "text": "Stay home until it passes, if you can. Bring pets inside. Keep outside vents and exhausts clear of snow and ice. Pipes might freeze? Let a tap trickle. Going out? Dress for the wind, take someone with you, and come in if your fingers or toes go numb. Shovel slowly and take breaks. Check on neighbours if it is safe to go.",
-  "words": "At home, with heat"
+  "words": "At home, with heat During the storm During the storm"
  },
  {
   "src": "Keep the warmth in",
@@ -210,7 +210,7 @@
  {
   "src": "Keep cool",
   "text": "Stay in the coolest room. Use air conditioning if you have it. A fan alone may not be enough. Keep windows and curtains closed in the day. Open up in the evening when it is cooler, if the air is not smoky. Drink water often. Take cool showers or baths, or wear a wet shirt. Over 31 °C inside is dangerous. Go somewhere cooler, such as a library or a friend with air conditioning. Check on people who are older, ill or alone, several times a day. Never leave a child or pet in a parked vehicle.",
-  "words": "Very hot"
+  "words": "Very hot Very hot now Very hot now"
  },
  {
   "src": "Shut off the water",

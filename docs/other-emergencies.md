@@ -181,6 +181,7 @@ Sources: [US National Weather Service, High wind safety](https://www.weather.gov
 - At home, with heat → Stay in and stay warm
 - At home, with no heat → Keep the warmth in
 - Stuck in a vehicle → Stay with your vehicle
+- At home, before the storm → A storm is coming
 
 ### Stay in and stay warm
 

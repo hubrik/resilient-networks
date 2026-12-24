@@ -139,8 +139,9 @@ test('with few people at home, the most important jobs come first for each of th
   assert.deepEqual(deal([1], 3), [[1], [], []]);
 });
 test('plans for the dangers a group named come first', () => {
-  assert.deepEqual(byDanger(PLANS, ['Long power outage']).map((p) => p.id), ['cyber', 'wildfire', 'house', 'flood', 'quake', 'child']);
+  assert.deepEqual(byDanger(PLANS, ['Long power outage']).map((p) => p.id), ['cyber', 'wildfire', 'house', 'flood', 'quake', 'winter', 'heat', 'child']);
   assert.deepEqual(byDanger(PLANS, ['Flood', 'Earthquake']).map((p) => p.id).slice(0, 2), ['flood', 'quake']);
+  assert.deepEqual(byDanger(PLANS, ['Extreme heat', 'Winter storm']).map((p) => p.id).slice(0, 2), ['winter', 'heat']);
   assert.deepEqual(byDanger(PLANS, undefined).map((p) => p.id), PLANS.map((p) => p.id));
 });
 

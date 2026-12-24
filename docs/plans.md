@@ -1,6 +1,6 @@
 # Starter plans, for review
 
-Made from `src/content/plans.ts` and the two files beside it by `npm run first-aid-review`. Do not edit it by hand.
+Made from `src/content/plans.ts` and the three files beside it by `npm run first-aid-review`. Do not edit it by hand.
 
 These are the plans every home and group starts with, before anyone changes them.
 In each moment, the emergency guide's own steps come first. They are only named here:
@@ -13,6 +13,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 
 - **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
 - **House fire:** a fire chief. **Flood and earthquake:** a local emergency program, and a gas fitter or utility for the lines about gas and power.
+- **Winter storm:** a local emergency program. **Extreme heat:** public health.
 - **Lost child:** police or search and rescue.
 - **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
 - **Organizations:** a workplace health and safety professional. **Cities and regions:** the emergency program itself.
@@ -24,6 +25,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas after an earthquake.** PreparedBC says to turn it off only if officials say so. ShakeOut BC says only if you smell or hear it. Neither says to turn it off otherwise, so the plans say to leave it on.
 - **Flood.** Going to the highest floor and calling 911 when you cannot get out is our own wording. So are the Sandbags role, apart from filling bags halfway and overlapping them, and all roles in a flood.
+- **Winter storm and extreme heat.** The Check-ins role follows Vancouver Coastal Health’s heat check-in framework in outline. One person for every five, using it in the cold as well, Snow clearing, and sharing heat or cool rooms are our own suggestions. PreparedBC names 26 °C as a risk for some people and 31 °C as dangerous. We name only 31.
 - **House fire.** What neighbours do, helping the family afterwards and collecting money are our own suggestions.
 - **Children at school.** The local school district says to wait for word that you may pick them up, and not to drive or call. The plans only say to follow the school’s own plan.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
@@ -682,6 +684,308 @@ Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot st
 
 Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Water and food.
 
+### Winter storm
+
+Sources: [Government of Canada, Winter storms](https://www.canada.ca/en/services/policing/emergencies/preparedness/get-prepared/hazards-emergencies/winter-storms/how-prepare.html); [Government of BC, Prepare for winter weather (2026)](https://news.gov.bc.ca/releases/2026PSSG0077-001158); [PreparedBC, Get prepared for a power outage](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/know-your-hazards/power-outages); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [WorkSafeBC, Prepare for winter weather](https://www.worksafebc.com/en/about-us/news-events/news-releases/2025/January/worksafebc-advises-employers-to-be-prepared-for-winter-weather-as-temperatures-fall-in-bc)
+
+#### A storm is coming
+
+**At home**
+
+1. Check that you have food, water, medicine and pet food for at least three days.
+2. Agree how you will stay warm if the power fails, and where you would go.
+3. Test the smoke and carbon monoxide alarms.
+4. Charge phones, lights and battery packs.
+5. Charge medical equipment and its backup battery. _(only if: power)_ _Power often fails in an emergency._
+6. Put off trips until it has passed.
+7. Bring in a shovel, salt and dry firewood.
+8. Give livestock shelter, feed and water that will not freeze. _(only if: livestock)_
+
+**In a neighbourhood**
+
+1. Get your own home ready first. Then say you can help.
+2. Agree who checks on whom, how often, and what to do if there is no answer.
+3. Find out who has heat without power, and room for others.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Scribe, Check-ins, News.
+
+**Relatives and friends**
+
+1. Ask whoever lives alone if they have heat, food and medicine for three days.
+2. Agree who checks on whom, how often, and what to do if there is no answer.
+
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Find out which warm places are open, day and night, and tell people.
+3. Decide if the gathering place opens, and tell everyone when.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins.
+
+**In an organization**
+
+1. Decide who can work from home, and tell everyone before they set out.
+2. Put off trips until it has passed.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Find out which warm places are open, day and night, and tell people.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Check-ins.
+
+#### During the storm
+
+Emergency guide first: Stay in and stay warm (`winterHome`), Keep the warmth in (`noheat`).
+
+**At home**
+
+1. Run a generator only outside, at least 6 metres from any building. _(cannot be changed)_ _The fumes have no smell, and can kill._
+2. Children at school or daycare? Follow its pickup plan. _(only if: children)_ _It may move the children somewhere safe, or keep the road clear._
+3. Fill clean containers with water while the taps run.
+4. Text someone once a day that you are all right.
+
+**In a neighbourhood**
+
+1. Go out to help only when it is safe, and go in twos. _(cannot be changed)_
+2. Have heat? Invite someone who has none.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Scribe, Check-ins, News, Warm or cool room, Water and food.
+
+**Relatives and friends**
+
+1. One person texts each home once a day, and tells the others.
+2. No word from someone who lives alone? Ask a neighbour of theirs to knock.
+3. No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.
+
+**In a community**
+
+1. Open the gathering place only if people can get there safely, and it has heat.
+2. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Roads bad? Keep people where they are warm, and do not send them out to drive.
+2. Outdoor work: go in twos, take breaks somewhere warm, and stop if it gets worse.
+3. Check what works: power, water, heat, phones, bank cards.
+4. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Find out which warm places are open, day and night, and tell people.
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Think of who will not see a post: no phone, no internet, another language, just visiting.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Check-ins, Water and food.
+
+#### After the storm
+
+**At home**
+
+1. Clear snow from vents, chimneys and exhaust pipes before you use heat or an engine. _(cannot be changed)_
+2. Watch for snow and ice falling from roofs and trees.
+3. Look for frozen or leaking pipes. Watch for flooding when it melts.
+4. Take photos of any damage before you clean up.
+
+**In a neighbourhood**
+
+1. Dig out people who cannot do it themselves first.
+2. Share what is running low, and what there is plenty of.
+3. Change who has each role, so people can rest.
+
+Roles, most important first: Lead, Scribe, Check-ins, Water and food, Snow clearing.
+
+**Relatives and friends**
+
+1. Ask each home if they have heat, water and a way out.
+2. Offer a bed, a ride or pet care. Say for how many, and for how long.
+
+**In a community**
+
+1. Find out which areas nobody has heard from, and tell the emergency program.
+2. Share what is running low, and what there is plenty of.
+3. Tell your local emergency program what people here need.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins, Water and food, Snow clearing.
+
+**In an organization**
+
+1. Clear and salt every way in and out before people come back.
+2. Check that everyone is safe and has somewhere to stay.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Ask each neighbourhood who still needs a bed, a ride or medicine.
+2. Tell your local emergency program what people here need.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go.
+
+### Extreme heat
+
+Sources: [PreparedBC, Extreme heat guide](https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/preparedbc_extreme_heat_guide.pdf); [Vancouver Coastal Health, Heat check-in framework for organizations](https://www.fraserhealth.ca/-/media/Project/FraserHealth/FraserHealth/Health-Topics/Sun-and-heat-safety/Heat_Check_In_Framework_for_Organizations.pdf); [Health Canada, Wildfire smoke with extreme heat](https://www.canada.ca/en/health-canada/services/publications/healthy-living/combine-wildfire-smoke-heat.html); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [WorkSafeBC, Heat stress](https://www.worksafebc.com/en/health-safety/hazards-exposures/heat-stress)
+
+#### Hot weather is coming
+
+**At home**
+
+1. Choose the coolest room, and set it up for sleeping.
+2. No air conditioning? Choose a cooler place to go, and how you will get there.
+3. Choose someone who checks on you, and someone you check on.
+4. Put a thermometer where you can read it, in the room you sleep in.
+5. Ask a pharmacist, or 8-1-1, if any medicine makes heat riskier for you. _(only if: medicine)_
+6. Make ice, and fill jugs of water for the fridge.
+7. Make sure animals have shade and plenty of water. _(only if: livestock)_
+
+**In a neighbourhood**
+
+1. Agree who checks on whom, how often, and what to do if there is no answer.
+2. Do you have a cool room? Offer it, for the day or the night.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Check-ins, Warm or cool room, Rides.
+
+**Relatives and friends**
+
+1. Ask whoever has no air conditioning where they will go. Offer your place.
+2. Agree who checks on whom, how often, and what to do if there is no answer.
+
+**In a community**
+
+1. Find out which cool places are open, and until when, and tell people.
+2. Decide if the gathering place opens, and tell everyone when.
+3. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins, Rides.
+
+**In an organization**
+
+1. Move heavy work to the early morning. Give everyone water, shade and more breaks.
+2. Agree who watches for heat illness, and what makes you stop work.
+
+Roles, most important first: Lead, First aid, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Find out which cool places are open, and until when, and tell people.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Check-ins, Rides.
+
+#### Very hot now
+
+Emergency guide first: Keep cool (`heatwave`).
+
+**At home**
+
+1. Confused, fainting, or very hot skin? Call 911, and start cooling them down. _(cannot be changed)_
+2. Hot at night? Sleep in the coolest room, under a wet sheet or in a wet shirt.
+3. Keep pets inside with you, and off hot pavement. _(only if: pets)_
+4. Too hot inside, and you have no way to leave? Ask for a ride now. _(only if: nocar)_
+5. Check again in the evening. Homes are often hottest then.
+
+**In a neighbourhood**
+
+1. Confused, fainting, or very hot skin? Call 911, and start cooling them down. _(cannot be changed)_
+2. Do you have a cool room? Offer it, for the day or the night.
+3. Check again in the evening. Homes are often hottest then.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Check-ins, Warm or cool room, Rides, Water and food.
+
+**Relatives and friends**
+
+1. Confused, fainting, or very hot skin? Call 911, and start cooling them down. _(cannot be changed)_
+2. Call or visit people at risk at least twice a day. Ask how hot it is inside.
+3. Check again in the evening. Homes are often hottest then.
+4. No word from someone who lives alone? Ask a neighbour of theirs to knock.
+
+**In a community**
+
+1. Confused, fainting, or very hot skin? Call 911, and start cooling them down. _(cannot be changed)_
+2. Find out which cool places are open, and until when, and tell people.
+3. Check again in the evening. Homes are often hottest then.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins, Rides, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Confused, fainting, or very hot skin? Call 911, and start cooling them down. _(cannot be changed)_
+2. Move heavy work to the early morning. Give everyone water, shade and more breaks.
+3. Nobody works alone in the heat. Watch each other for signs of illness.
+4. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, First aid, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Find out which cool places are open, and until when, and tell people.
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Think of who will not see a post: no phone, no internet, another language, just visiting.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Check-ins, Rides, Water and food.
+
+#### Day after day
+
+**At home**
+
+1. Still over 31 °C inside at night? Stay somewhere cooler until it passes.
+2. Check on people more often now. Heat gets harder on the body each day.
+3. Smoky too? Getting cool matters most for most people. Look for a place with cool, clean air.
+
+**In a neighbourhood**
+
+1. Keep checking until the nights are cool again, even after the warning ends.
+2. Change who has each role, so people can rest.
+3. Share what is running low, and what there is plenty of.
+
+Roles, most important first: Lead, Check-ins, Warm or cool room, Rides, Water and food.
+
+**Relatives and friends**
+
+1. Bring someone who cannot cool down to stay with you, or take them somewhere cool.
+2. Check again in the evening. Homes are often hottest then.
+
+**In a community**
+
+1. Find out which cool places are open, and until when, and tell people.
+2. Change who has each role, so people can rest.
+3. Tell your local emergency program what people here need.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Check-ins, Rides, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Move heavy work to the early morning. Give everyone water, shade and more breaks.
+2. Cannot keep people cool? Close, or shorten the day.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, First aid, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Find out which cool places are open, and until when, and tell people.
+2. Tell your local emergency program what people here need.
+3. Change who has each role, so people can rest.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Check-ins, Rides, Water and food.
+
 ### Lost child
 
 Sources: [MissingKids.ca, Lost child: immediate steps](https://missingkids.ca/en/how-can-we-help/lost-child/immediate-steps/); [US National Center for Missing & Exploited Children, Is your child missing?](https://www.missingkids.org/missingchild); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf)
@@ -1291,3 +1595,23 @@ Protects homes while there is still time. 4 or more people. Needs: gloves, boots
 3. Start with homes where people cannot do it themselves.
 4. Fill bags halfway. Overlap them like bricks.
 5. Stop and leave if water comes near, or there is an Order.
+
+### Check-ins
+
+Sees how people are, again and again. 1 person for every 5 to check on.
+
+1. Ask people if they want to be checked on, and how: a visit, a call or a text.
+2. Start with anyone who is alone, older, ill, pregnant or has a baby.
+3. Ask how they feel, how warm or cold it is inside, and what they need.
+4. Confused, fainting or very drowsy? Call 911, and stay with them.
+5. No answer? Try again, then go in twos. Still worried? Call the police and ask for a wellness check.
+
+### Snow clearing
+
+Opens the way for people and for help. 2 or more people. Needs: shovels, and salt or sand.
+
+1. Wait until the storm has passed.
+2. Clear the way out of homes where people cannot do it themselves.
+3. Clear outside vents, exhausts and hydrants.
+4. Go slowly, take breaks and stay in twos.
+5. Stay off roofs, and far from power lines that are down.

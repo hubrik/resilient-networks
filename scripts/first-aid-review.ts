@@ -92,7 +92,7 @@ write('other-emergencies.md', OTHER, ELSE);
 
 const STARTER = `# Starter plans, for review
 
-Made from \`src/content/plans.ts\` and the two files beside it by \`npm run first-aid-review\`. Do not edit it by hand.
+Made from \`src/content/plans.ts\` and the three files beside it by \`npm run first-aid-review\`. Do not edit it by hand.
 
 These are the plans every home and group starts with, before anyone changes them.
 In each moment, the emergency guide's own steps come first. They are only named here:
@@ -105,6 +105,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 
 - **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
 - **House fire:** a fire chief. **Flood and earthquake:** a local emergency program, and a gas fitter or utility for the lines about gas and power.
+- **Winter storm:** a local emergency program. **Extreme heat:** public health.
 - **Lost child:** police or search and rescue.
 - **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
 - **Organizations:** a workplace health and safety professional. **Cities and regions:** the emergency program itself.
@@ -116,6 +117,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
 - **Gas after an earthquake.** PreparedBC says to turn it off only if officials say so. ShakeOut BC says only if you smell or hear it. Neither says to turn it off otherwise, so the plans say to leave it on.
 - **Flood.** Going to the highest floor and calling 911 when you cannot get out is our own wording. So are the Sandbags role, apart from filling bags halfway and overlapping them, and all roles in a flood.
+- **Winter storm and extreme heat.** The Check-ins role follows Vancouver Coastal Health’s heat check-in framework in outline. One person for every five, using it in the cold as well, Snow clearing, and sharing heat or cool rooms are our own suggestions. PreparedBC names 26 °C as a risk for some people and 31 °C as dangerous. We name only 31.
 - **House fire.** What neighbours do, helping the family afterwards and collecting money are our own suggestions.
 - **Children at school.** The local school district says to wait for word that you may pick them up, and not to drive or call. The plans only say to follow the school’s own plan.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
