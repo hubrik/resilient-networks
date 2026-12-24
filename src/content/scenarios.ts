@@ -57,6 +57,32 @@ export const SCENARIOS: Scenario[] = [
     debrief: ['Did everyone know who asks and who waits?', 'Who has room, and for how many?', 'What will we change before the next time?'],
   },
   {
+    id: 'housefire',
+    title: 'House fire drill',
+    summary: 'Ten minutes. Get out, meet outside, count everyone. Try it once at night.',
+    tree: 'house',
+    plan: { id: 'house', side: 'ours' },
+    moments: [
+      { label: 'Start', text: 'The smoke alarm is ringing.', ask: 'Tell any children that this is only practice. Everyone stays low, goes out, and meets at your spot outside. Do not call 911.', at: 'now' },
+      { label: 'Outside', text: 'Your usual door was blocked by smoke.', ask: 'Does everyone know a second way out of the room they sleep in?' },
+      { label: 'An hour later', text: 'The fire is out, but you cannot go back in.', ask: 'Where would you sleep tonight, and who would you call first?', at: 'after' },
+    ],
+    debrief: ['Did everyone hear the alarm?', 'How long did it take until everyone was counted?', 'What will we change before the next drill?'],
+  },
+  {
+    id: 'flood',
+    title: 'Flood',
+    summary: 'A creek rises overnight. Get ready, leave, and come back safely.',
+    tree: 'flood',
+    plan: { id: 'flood', side: 'flood' },
+    moments: [
+      { label: 'Evening', text: 'It has rained for two days on deep snow. The creek is high and there is a flood warning.', ask: 'Say what you would do tonight. Stay away from the real creek.', at: 'watch' },
+      { label: 'Night', text: 'Water is over the road, and still rising.', ask: 'Every role stops. Which way would you leave if that road is under water?', at: 'go' },
+      { label: 'Two days later', text: 'The water is going down. Some basements are full.', ask: 'Who checks that it is safe to go back, and who needs help first?', at: 'back' },
+    ],
+    debrief: ['Which homes would be hit first?', 'Is there a way out that does not cross a creek?', 'What will we change before the spring?'],
+  },
+  {
     id: 'child',
     title: 'Lost child',
     summary: 'The first minutes. Nobody hides, and nobody calls 911.',
@@ -74,8 +100,9 @@ export const SCENARIOS: Scenario[] = [
     title: 'Earthquake',
     summary: 'Strong shaking, damaged homes, phones jammed.',
     tree: 'quake',
+    plan: { id: 'quake', side: 'quake' },
     moments: [
-      { label: 'Start', text: 'Strong shaking for 40 seconds.', ask: 'Drop, cover and hold on. Then open Emergency.' },
+      { label: 'Start', text: 'Strong shaking for 40 seconds.', ask: 'Drop, cover and hold on. Then open Emergency.', at: 'check' },
       { label: '5 minutes', text: 'Some homes smell of gas. Phone lines are jammed.', ask: 'Follow the guide. Check in by text or in person.' },
       { label: '20 minutes', text: 'Check on everyone who may need help.', ask: 'Buddies report back. Note anyone hurt or unaccounted for.' },
     ],

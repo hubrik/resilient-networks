@@ -1,6 +1,6 @@
 # Starter plans, for review
 
-Made from `src/content/plans.ts` by `npm run first-aid-review`. Do not edit it by hand.
+Made from `src/content/plans.ts` and the two files beside it by `npm run first-aid-review`. Do not edit it by hand.
 
 These are the plans every home and group starts with, before anyone changes them.
 In each moment, the emergency guide's own steps come first. They are only named here:
@@ -12,6 +12,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 ## Who should review what
 
 - **Wildfire:** a fire chief and a local emergency program. Above all "Fire here now", Sweepers and Traffic.
+- **House fire:** a fire chief. **Flood and earthquake:** a local emergency program, and a gas fitter or utility for the lines about gas and power.
 - **Lost child:** police or search and rescue.
 - **Cyber attack or long outage:** someone who handles cyber incidents, and a local emergency program.
 - **Organizations:** a workplace health and safety professional. **Cities and regions:** the emergency program itself.
@@ -21,6 +22,10 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **When to call about a lost child.** MissingKids.ca says to look close by first and call police if the child is not found right away. The US centre says to call immediately. The app says to call 911 straight away, and that one person calls while another looks.
 - **Roles.** The order, the number of people and the steps follow the general shape of neighbourhood emergency plans and are our own wording. No source gives one agreed list. How close Sweepers may go, and when they stop, needs a fire chief.
 - **Our own suggestions, with no source:** checking water and roads first for a lost child, leaving the child's room as it is, asking police before sharing a photo and deleting it afterwards, most of what to do when someone else’s child is missing, starting with the email password, who has the children, cash, and meeting at a set time each day.
+- **Gas after an earthquake.** PreparedBC says to turn it off only if officials say so. ShakeOut BC says only if you smell or hear it. Neither says to turn it off otherwise, so the plans say to leave it on.
+- **Flood.** Going to the highest floor and calling 911 when you cannot get out is our own wording. So are the Sandbags role, apart from filling bags halfway and overlapping them, and all roles in a flood.
+- **House fire.** What neighbours do, helping the family afterwards and collecting money are our own suggestions.
+- **Children at school.** The local school district says to wait for word that you may pick them up, and not to drive or call. The plans only say to follow the school’s own plan.
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
 - **Other groups.** What relatives, communities, organizations and cities do is mostly our own wording. The role cards come from Vancouver’s community hubs, and the workplace steps from WorkSafeBC and CCOHS, in outline only. No source says how relatives should share out checking in and offering beds.
 - **Privacy after a hack.** The page we used is about federal law. Many BC organizations fall under BC’s own law, so the app only says to ask the commissioner’s office.
@@ -259,6 +264,423 @@ Emergency guide first: Leave now (`order`).
 3. Take something off their hands: calls, forms, school runs or meals.
 4. Do not go back until officials say it is safe. _(cannot be changed)_
 5. Keep checking in for the next few weeks. It is often harder later.
+
+### House fire
+
+Sources: [Government of BC, Home fire escape planning](https://www2.gov.bc.ca/gov/content/safety/public-safety/fire-safety/fire-safety-education/fire-safety-toolkits/home-fire-escape-planning-toolkit); [Government of BC, What to do after a fire](https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/public-safety/fire-safety/fire-prevention-and-education/ofc_what_to_do_after_a_fire.pdf); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html)
+
+#### Our own building: Fire now
+
+Emergency guide first: Get out and stay out (`house`).
+
+**At home**
+
+1. Tell the fire crew at once who is missing, and where they may be. _(cannot be changed)_
+2. Pet still inside? Tell the fire crew where. Do not go back. _(cannot be changed)_
+3. Warn the neighbours, once everyone is out.
+4. Wait somewhere warm, such as with a neighbour. Tell the fire crew where you are.
+
+**In an organization**
+
+1. Raise the alarm. Everyone leaves by the nearest safe way out, visitors too. _(cannot be changed)_
+2. Go to the meeting point outside, away from the building and the road. If it is not safe there, keep going.
+3. Nobody goes back in until the fire crew says so. _(cannot be changed)_
+
+Roles, most important first: Lead, Roll call, Help getting out, First aid, Meet the fire crew.
+
+#### Our own building: After the fire
+
+**At home**
+
+1. Do not go in until the fire department says you can. _(cannot be changed)_
+2. Tell your people you are safe, and where you are going.
+3. Need a place to stay, food or clothing? Register with Emergency Support Services.
+4. Call your insurer before you clean up, and take photos first.
+5. Do not turn power or gas back on yourself. A licensed electrician or gas fitter checks it first. _(cannot be changed)_
+6. Throw out food and medicine that got hot or smoky. Ask a pharmacist to replace the medicine.
+7. Keep receipts for cleaning, clothes, meals and a place to stay.
+8. Tell school, work, your bank, and your landlord if you rent.
+
+**In an organization**
+
+1. Check that everyone is safe and has somewhere to stay.
+2. Tell everyone when they will next hear from you, and keep to it.
+3. Start with the work that cannot wait, from another place.
+4. Call your insurer before you clean up, and take photos first.
+5. Do not turn power or gas back on yourself. A licensed electrician or gas fitter checks it first. _(cannot be changed)_
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+#### Someone else’s home: A home nearby is on fire
+
+**At home**
+
+1. Make sure someone has called 911. _(cannot be changed)_
+2. Live close to it? Get your own people and pets out first.
+3. Do not go in. Tell the fire crew if someone may be inside. _(cannot be changed)_
+4. Keep the road and any hydrant clear for fire trucks.
+5. Offer the family a warm place, a phone, and shoes or a coat.
+
+**In a neighbourhood**
+
+1. Make sure someone has called 911. _(cannot be changed)_
+2. Live close to it? Get your own people and pets out first.
+3. Do not go in. Tell the fire crew if someone may be inside. _(cannot be changed)_
+4. Keep the road and any hydrant clear for fire trucks.
+5. Offer the family a warm place, a phone, and shoes or a coat.
+6. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Scribe, Traffic, First aid.
+
+#### Someone else’s home: The days after
+
+**At home**
+
+1. Ask the family what they need before you bring anything.
+2. Offer or ask for beds, rides and pet care.
+3. Offer something small and regular: meals, school runs, laundry.
+
+**In a neighbourhood**
+
+1. Ask the family what they need before you bring anything.
+2. Choose one person to collect offers, so the family is asked only once.
+3. Offer or ask for beds, rides and pet care.
+
+**Relatives and friends**
+
+1. Ask the family what they need before you bring anything.
+2. Talk about who could take someone in, and for how long.
+3. Take something off their hands: calls, forms, school runs or meals.
+4. Keep checking in for the next few weeks. It is often harder later.
+
+**In a community**
+
+1. Ask the family what they need before you bring anything.
+2. Choose one person to collect offers, so the family is asked only once.
+3. Offer or ask for beds, rides and pet care.
+4. Collecting money? Ask the family first, and have two people look after it.
+
+**In an organization**
+
+1. One of your own people? Ask what they need, and give them time off.
+2. Ask the family what they need before you bring anything.
+3. Choose one person to collect offers, so the family is asked only once.
+
+**In a city or region**
+
+1. Make sure the family knows about Emergency Support Services and the Red Cross.
+
+### Flood
+
+Sources: [PreparedBC, Flood preparedness guide](https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/preparedbc_flood_preparedness_guide_fillable.pdf); [PreparedBC, Recovering after a flood](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/know-your-hazards/floods/after-flood); [Government of BC, Support services during an emergency](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [Canadian Centre for Occupational Health and Safety, Floods](https://www.ccohs.ca/oshanswers/safety_haz/weather/weather-floods.html)
+
+#### Water may rise
+
+Emergency guide first: Get ready for a flood (`floodReady`).
+
+**At home**
+
+1. Make sure every phone gets the local alerts.
+2. Stay well back from creeks and rivers. Banks can give way. _(cannot be changed)_
+3. Park on higher ground, away from the water.
+4. Ask your local government where to get sandbags. Protecting your own home is up to you.
+5. Block floor drains and basement toilets with sandbags, to keep sewage out.
+6. Arrange where livestock will go, and move them early. _(only if: livestock)_ _Trailers take time, and roads fill up._
+7. Start early with anyone who needs more time or help to leave. _(only if: help)_
+8. Pack daily medication, and a list of what each person takes. _(only if: medicine)_
+9. No car? Agree now who will take you, and who you ask if they are away. _(only if: nocar)_
+10. Pack ID, insurance papers and the photos you cannot replace.
+11. Need more time, or uneasy? Leave now. You do not have to wait for an Order. _(cannot be changed)_
+
+**In a neighbourhood**
+
+1. Get your own home ready first. Then say you can help.
+2. Stay well back from creeks and rivers. Banks can give way. _(cannot be changed)_
+3. Say who is with you, and who is away. _It keeps people from searching a home that is empty._
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Scribe, Door knocking, Sandbags, News, Rides, Animals.
+
+**Relatives and friends**
+
+1. Is it near you? Follow your own home’s plan first. Tell us where you are going when you can. _(cannot be changed)_
+2. Not near you? One person asks how they are, by text, and tells everyone else. _Twenty calls use up their battery and their time._
+3. Offer a bed, a ride or pet care. Say for how many, and for how long.
+
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Stay well back from creeks and rivers. Banks can give way. _(cannot be changed)_
+3. Decide if the gathering place opens, and tell everyone when.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Sandbags, Rides, Animals.
+
+**In an organization**
+
+1. Move stock, records and computers up high.
+2. Send people home early, first those with children, animals or a long drive.
+3. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Ask the emergency program what would help most, before you start anything.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go.
+
+#### Water is rising: go
+
+Emergency guide first: Get to higher ground (`floodGo`).
+
+**At home**
+
+1. Say out loud who has the children, and tell anyone who is away. _(only if: children)_ _Each parent may think the other one has them._
+2. Children at school or daycare? Follow its pickup plan. _(only if: children)_ _It may move the children somewhere safe, or keep the road clear._
+3. Road under water? Turn around, even if it looks shallow. _(cannot be changed)_ _About 30 cm of moving water can carry a car away._
+4. Cannot get out? Go to the highest floor and call 911. _(cannot be changed)_
+
+**In a neighbourhood**
+
+1. Every role stops now. Leave with your own people. _(cannot be changed)_ _No job for the group is worth staying for._
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Say you are out and safe. _So nobody goes back to look for you._
+
+**Relatives and friends**
+
+1. Is it near you? Follow your own home’s plan first. Tell us where you are going when you can. _(cannot be changed)_
+2. Do not drive there while roads may be flooded. _(cannot be changed)_
+3. Not near you? One person asks how they are, by text, and tells everyone else. _Twenty calls use up their battery and their time._
+4. No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.
+
+**In a community**
+
+1. Every role stops now. Leave with your own people. _(cannot be changed)_ _No job for the group is worth staying for._
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Say you are out and safe. _So nobody goes back to look for you._
+
+**In an organization**
+
+1. Everyone leaves now. Nobody stays to protect the building or finish a job. _(cannot be changed)_
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Say you are out and safe. _So nobody goes back to look for you._
+
+**In a city or region**
+
+1. Are you in the area of the Order? Leave now. Only people outside it carry on. _(cannot be changed)_
+2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+3. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+
+#### After the water
+
+**At home**
+
+1. Say you are out and safe. _So nobody goes back to look for you._
+2. Do not go back until officials say it is safe. _(cannot be changed)_
+3. Water still in the building, or walls bent? Stay out. _(cannot be changed)_
+4. Do not turn power or gas back on yourself. A licensed electrician or gas fitter checks it first. _(cannot be changed)_
+5. Need a place to stay, food or clothing? Register with Emergency Support Services.
+6. Call your insurer before you clean up, and take photos first.
+7. Ask officials if the tap or well water is safe before you drink it.
+8. Wear boots, gloves and a mask to clean. Throw out what cannot dry in two days.
+9. Keep receipts for cleaning, clothes, meals and a place to stay.
+
+**In a neighbourhood**
+
+1. Say you are out and safe. _So nobody goes back to look for you._
+2. See who has not answered, and try to reach them.
+3. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+4. Offer or ask for beds, rides and pet care.
+5. Do not go back until officials say it is safe. _(cannot be changed)_
+6. Once officials say it is safe, clean up together. Start with people who cannot do it alone.
+
+**Relatives and friends**
+
+1. Tell everyone who is safe, and where they are staying.
+2. Need a place to stay, food or clothing? Register with Emergency Support Services.
+3. Take something off their hands: calls, forms, school runs or meals.
+4. Keep checking in for the next few weeks. It is often harder later.
+
+**In a community**
+
+1. Say you are out and safe. _So nobody goes back to look for you._
+2. Find out which areas nobody has heard from, and tell the emergency program.
+3. Offer or ask for beds, rides and pet care.
+4. Do not go back until officials say it is safe. _(cannot be changed)_
+
+**In an organization**
+
+1. Check that everyone is safe and has somewhere to stay.
+2. Do not go back until officials say it is safe. _(cannot be changed)_
+3. Do not turn power or gas back on yourself. A licensed electrician or gas fitter checks it first. _(cannot be changed)_
+4. Call your insurer before you clean up, and take photos first.
+5. Start with the work that cannot wait, from another place.
+6. Tell everyone when they will next hear from you, and keep to it.
+
+**In a city or region**
+
+1. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+2. Ask each neighbourhood who still needs a bed, a ride or medicine.
+3. Offer or ask for beds, rides and pet care.
+4. Need a place to stay, food or clothing? Register with Emergency Support Services.
+5. Do not go back until officials say it is safe. _(cannot be changed)_
+
+### Earthquake
+
+Sources: [PreparedBC, Earthquake and tsunami guide](https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/earthquake_and_tsunami_guide.pdf); [Government of Canada, After an earthquake](https://www.preparez-vous.gc.ca/cnt/hzd/rthqks-ftr-en.aspx); [ShakeOut BC, Natural gas safety](https://www.shakeoutbc.ca/wp-content/uploads/2021/07/ShakeOutBC_FactSheet_Natural_Gas_Safety.pdf); [City of Nanaimo, In it together: neighbourhood guide](https://www.nanaimo.ca/docs/services/emergency-services/in_it_together_neighbourhood_preparedness_guide_web_final_2015.pdf); [Canadian Telecommunications Association, Using your mobile phone in an emergency](https://canadatelecoms.ca/consumer_resource/using-your-mobile-phone-in-an-emergency/); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html)
+
+#### The shaking stopped
+
+Emergency guide first: Check and stay alert (`quakeStay`).
+
+**At home**
+
+1. By the ocean? Go to high ground now. Do not wait for a warning. _(cannot be changed)_
+2. Smell or hear gas? Get everyone out, and call 911 from outside. If not, leave the gas on unless officials say to turn it off. _(cannot be changed)_
+3. Say out loud who has the children, and tell anyone who is away. _(only if: children)_ _Each parent may think the other one has them._
+4. Children at school or daycare? Follow its pickup plan. _(only if: children)_ _It may move the children somewhere safe, or keep the road clear._
+5. Fill clean containers with water while the taps run.
+6. Need help and cannot call? Put a big HELP sign in a window.
+
+**In a neighbourhood**
+
+1. Get your own home ready first. Then say you can help.
+2. Go to the meeting place, if the way there is safe. Bring your people and pets. _So everyone can be counted._
+3. Say who is with you, and who is away. _It keeps people from searching a home that is empty._
+4. Do not go into a damaged building. If someone may be inside, tell 911 where. _(cannot be changed)_
+5. Turn off gas only where you smell or hear it. A licensed gas fitter turns it back on.
+6. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Scribe, Door knocking, First aid, Warm or cool room, Water and food, News.
+
+**Relatives and friends**
+
+1. Is it near you? Follow your own home’s plan first. Tell us where you are going when you can. _(cannot be changed)_
+2. Send one text to the person you all chose far away. They tell the others. _Texts may get through when calls do not._
+3. No word from someone who lives alone? Ask a neighbour of theirs to knock.
+
+**In a community**
+
+1. Get your own home ready first. Then say you can help.
+2. Do not go into a damaged building. If someone may be inside, tell 911 where. _(cannot be changed)_
+3. Decide if the gathering place opens, and tell everyone when.
+4. Choose who leads. If nobody has been chosen, the first person ready starts.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, First aid, Water and food.
+
+**In an organization**
+
+1. Count everyone, visitors too. Leave if the building is damaged or smells of gas.
+2. Nobody goes back into a damaged building until someone qualified has checked it. _(cannot be changed)_
+3. Let everyone text their family. Then decide who goes home, and how.
+
+Roles, most important first: Lead, Roll call, Help getting out, First aid, Tell everyone.
+
+**In a city or region**
+
+1. The official emergency program leads. This group helps, and never posts an Alert or Order of its own. _(cannot be changed)_
+2. Ask the emergency program what would help most, before you start anything.
+3. Pass on official news word for word, with a link and the time. _(cannot be changed)_
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go.
+
+#### Our building is not safe
+
+Emergency guide first: Get out safely (`quakeOut`).
+
+**At home**
+
+1. Say out loud who has the children, and tell anyone who is away. _(only if: children)_ _Each parent may think the other one has them._
+2. Do not go into a damaged building. If someone may be inside, tell 911 where. _(cannot be changed)_
+3. Leave a note where you can do it safely: who is out, and where you went.
+4. Tell your people you are safe, and where you are going.
+5. Need a place to stay, food or clothing? Register with Emergency Support Services.
+
+**In a neighbourhood**
+
+1. Do not go into a damaged building. If someone may be inside, tell 911 where. _(cannot be changed)_
+2. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+3. Offer or ask for beds, rides and pet care.
+
+**Relatives and friends**
+
+1. Offer a bed, a ride or pet care. Say for how many, and for how long.
+2. No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.
+
+**In a community**
+
+1. Do not go into a damaged building. If someone may be inside, tell 911 where. _(cannot be changed)_
+2. Decide if the gathering place opens, and tell everyone when.
+3. Offer or ask for beds, rides and pet care.
+
+**In an organization**
+
+1. Go to the meeting point outside, away from the building and the road. If it is not safe there, keep going.
+2. Nobody goes back into a damaged building until someone qualified has checked it. _(cannot be changed)_
+3. Start with the work that cannot wait, from another place.
+
+**In a city or region**
+
+1. Ask each neighbourhood who still needs a bed, a ride or medicine.
+2. Offer or ask for beds, rides and pet care.
+3. Need a place to stay, food or clothing? Register with Emergency Support Services.
+
+#### The days after
+
+**At home**
+
+1. It may shake again. Each time: drop, cover and hold on. _(cannot be changed)_
+2. Work out how long your water, food, fuel and medication will last.
+3. Do not turn power or gas back on yourself. A licensed electrician or gas fitter checks it first. _(cannot be changed)_
+4. Take photos of any damage before you clean up.
+
+**In a neighbourhood**
+
+1. Meet at the same time and place each day, to share news.
+2. Put up a paper notice where everyone passes.
+3. Share what is running low, and what there is plenty of.
+4. Change who has each role, so people can rest.
+5. Tell your local emergency program what people here need.
+
+Roles, most important first: Lead, Scribe, Door knocking, Warm or cool room, Water and food, News.
+
+**Relatives and friends**
+
+1. Tell everyone who is safe, and where they are staying.
+2. Offer a bed, a ride or pet care. Say for how many, and for how long.
+3. Keep checking in for the next few weeks. It is often harder later.
+
+**In a community**
+
+1. Meet at the same time and place each day, to share news.
+2. Put up a paper notice where everyone passes.
+3. Share what is running low, and what there is plenty of.
+4. Change who has each role, so people can rest.
+5. Tell your local emergency program what people here need.
+
+Roles, most important first: Lead, Link to officials, Gathering place, Neighbourhood contacts, News, Water and food, Warm or cool room.
+
+**In an organization**
+
+1. Check what works: power, water, heat, phones, bank cards.
+2. Nobody goes back into a damaged building until someone qualified has checked it. _(cannot be changed)_
+3. Start with the work that cannot wait, from another place.
+4. Call your insurer before you clean up, and take photos first.
+5. Tell everyone when they will next hear from you, and keep to it.
+
+Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot stop.
+
+**In a city or region**
+
+1. Tell your local emergency program what people here need.
+2. Put up a paper notice where everyone passes.
+3. Ask each neighbourhood who still needs a bed, a ride or medicine.
+4. Change who has each role, so people can rest.
+
+Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Water and food.
 
 ### Lost child
 
@@ -859,3 +1281,13 @@ Confirms what is open, before anyone is sent there. 1 or 2 people. Someone who i
 2. Ask about wheelchairs, pets and power for medical equipment.
 3. Pass it on with the time you checked.
 4. Check again every few hours, and take down what has closed.
+
+### Sandbags
+
+Protects homes while there is still time. 4 or more people. Needs: gloves, boots and shovels.
+
+1. Ask the local government where to get bags and sand.
+2. Work well back from moving water. One person only watches the water.
+3. Start with homes where people cannot do it themselves.
+4. Fill bags halfway. Overlap them like bricks.
+5. Stop and leave if water comes near, or there is an Order.
