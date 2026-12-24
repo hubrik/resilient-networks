@@ -11,7 +11,8 @@
       "bundleIdentifier": "network.resilient.app",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe, home inventory and pets.",
-        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone."
+        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -138,6 +139,11 @@
       ],
       "@maplibre/maplibre-react-native"
     ],
-    "scheme": "resilientnetworks"
+    "scheme": "resilientnetworks",
+    "extra": {
+      "eas": {
+        "projectId": "08b495ea-315d-4959-ad8a-9c34fab72859"
+      }
+    }
   }
 }
