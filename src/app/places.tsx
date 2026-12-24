@@ -38,7 +38,7 @@ function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
       {Lib && pack && (
         <View style={{ gap: 4 }}>
           <Pressable onPress={() => router.push('/map')} accessibilityRole="button" accessibilityLabel="Open the map" style={{ height: 220, borderRadius: 16, overflow: 'hidden' }}>
-            <View pointerEvents="none" style={{ flex: 1 }}><AreaMap key={near.length} Lib={Lib} pack={pack} still view={around(near.map((i) => i.data as Point))} /></View>
+            <View pointerEvents="none" style={{ flex: 1 }}><AreaMap key={near.map((i) => `${i.data.lat},${i.data.lon}`).sort().join()} Lib={Lib} pack={pack} still view={around(near.map((i) => i.data as Point))} /></View>
           </Pressable>
           <Credit pack={pack} />
         </View>

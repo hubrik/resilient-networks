@@ -553,9 +553,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // What is for the room must never be sent to the whole group by mistake.
     if (ROOM_KINDS.includes(kind) !== !!(groupId && (await group(groupId))?.room_of)) throw new Error('That does not belong here.');
     if (groupId && PRIVATE_KINDS.includes(kind) && !(await isPrivate(groupId))) throw new Error('That can only go to one person at a time.');
+    // Later than what it replaces, even if that came from a phone whose clock is ahead. Otherwise others would refuse it.
     await db.runAsync(
       `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET data = excluded.data, at = excluded.at, by = ''`, id, groupId, kind, JSON.stringify(data), now(),
+       ON CONFLICT (id) DO UPDATE SET data = excluded.data, at = max(excluded.at, items.at + 1), by = ''`, id, groupId, kind, JSON.stringify(data), now(),
     );
     changed();
     return id;

@@ -1,7 +1,7 @@
 // Distances and directions with no map (src/lib/core/geo.ts).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bearing, direction, distance, howFar, parsePoint } from '../src/lib/core/geo.ts';
+import { bearing, direction, distance, howFar, movedBy, parsePoint } from '../src/lib/core/geo.ts';
 
 const nelson = { lat: 49.4928, lon: -117.2948 };
 const castlegar = { lat: 49.3237, lon: -117.6593 };
@@ -21,6 +21,13 @@ test('distances read the way people say them', () => {
   assert.equal(howFar(31_600), '32 km');
   assert.equal(direction(359), 'north');
   assert.equal(direction(-90), 'west');
+});
+
+test('a moved place says how far it went, down to a metre', () => {
+  assert.equal(movedBy(nelson, nelson), null);
+  assert.equal(movedBy(nelson, { ...nelson, lat: nelson.lat + 0.000003 }), null);
+  assert.equal(movedBy(nelson, { ...nelson, lat: nelson.lat + 0.0001 }), '11 m north');
+  assert.equal(movedBy(nelson, castlegar), '32 km south-west');
 });
 
 test('coordinates are read from what people paste', () => {

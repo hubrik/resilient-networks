@@ -4,6 +4,7 @@
 
 - **Places** (`src/app/places.tsx`): meeting places, shelters, water, routes and hazards, with distance, direction and a compass arrow from GPS alone. Personal, or shared with a group by its organizers (item kind `place`).
 - **Adding a place** (`src/app/new-place.tsx`): move the downloaded map under a pin, or use where the phone is, or paste a map link.
+- **Moving a place** (`src/app/move-place.tsx`): "Edit location" on a place's page opens the same step (`src/components/WhereIsIt.tsx`), close in on where the place is now. It says how far the place moves before saving. In a group only organizers can do this, and nobody is alerted.
 - **Map** (`src/app/map.tsx`, `src/components/AreaMap.tsx`): MapLibre draws a downloaded map of the area with the places on top. The style is built on the phone (`src/lib/core/mapstyle.ts`, Protomaps basemap layers) and reads only files on the phone: one `.pmtiles` file for the area, and the letters for labels.
 
 ## Where map files live

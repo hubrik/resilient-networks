@@ -38,12 +38,15 @@ export function usePack(id?: string | null): MapPack | null {
   return packs.find((p) => p.id === id) ?? packs.find((p) => p.id === region.id) ?? packs[0] ?? null;
 }
 
-/** Close in on these points, with some room around them. */
-export function around(points: Point[]): [number, number, number, number] | null {
+/** Whether a downloaded map covers this point. */
+export const covers = (pack: MapPack, p: Point) => p.lon > pack.bbox[0] && p.lat > pack.bbox[1] && p.lon < pack.bbox[2] && p.lat < pack.bbox[3];
+
+/** Close in on these points, with some room around them: at least `room` degrees. */
+export function around(points: Point[], room = 0.008): [number, number, number, number] | null {
   if (!points.length) return null;
   const lat = points.map((p) => p.lat);
   const lon = points.map((p) => p.lon);
-  const pad = Math.max(0.008, (Math.max(...lat) - Math.min(...lat)) * 0.2, (Math.max(...lon) - Math.min(...lon)) * 0.2);
+  const pad = Math.max(room, (Math.max(...lat) - Math.min(...lat)) * 0.2, (Math.max(...lon) - Math.min(...lon)) * 0.2);
   return [Math.min(...lon) - pad, Math.min(...lat) - pad, Math.max(...lon) + pad, Math.max(...lat) + pad];
 }
 
