@@ -1,8 +1,9 @@
-// One place: how far, which way, and how to get there.
+// One place: how far, which way, how to get there, and who uses it for what.
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { close, Confirm, Page } from '../../components/Page';
 import { away, typeName } from '../../components/PlaceInfo';
+import { PlaceUses } from '../../components/PlaceUses';
 import { Button, Card, P } from '../../components/ui';
 import { getGroup, getItem, useQuery } from '../../db';
 import { bearing, valid } from '../../lib/core/geo.ts';
@@ -37,6 +38,7 @@ export default function PlaceScreen() {
       </Card>
       {!!i.data.detail && <P>{i.data.detail}</P>}
       <Button label="Open in maps" onPress={() => openMap(p.lat, p.lon, i.data.what)} />
+      <PlaceUses place={i} />
       {canRemove && <Confirm label="Remove" sure={i.group_id ? `Remove “${i.data.what}” for everyone in the group?` : `Remove “${i.data.what}”?`} onConfirm={() => { void engine.removeItem(i.id); close(); }} />}
     </Page>
   );
