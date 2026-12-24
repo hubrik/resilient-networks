@@ -1,4 +1,5 @@
 // One group: what needs you, how everyone is, one main thing to do, and a row for everything else.
+// Until setup is finished or put off, an organizer sees only setup, and anything that cannot wait.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -22,17 +23,18 @@ import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
 
 export default function GroupScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `all` opens the whole page, for a setup task that is done here.
+  const { id, all } = useLocalSearchParams<{ id: string; all?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
     <Page title={group.name} sub={group.kind} action={{ icon: 'settings-outline', label: 'Group settings', onPress: () => router.push(`/group-settings?group=${id}`) }}>
-      <LockGate><GroupBody id={id} /></LockGate>
+      <LockGate><GroupBody id={id} all={!!all} /></LockGate>
     </Page>
   );
 }
 
-function GroupBody({ id }: { id: string }) {
+function GroupBody({ id, all }: { id: string; all: boolean }) {
   const t = useTheme();
   const engine = useEngine();
   const { group, live, organizer, active, lines, late, pending, count, hidden } = useRoster(id);
@@ -55,22 +57,24 @@ function GroupBody({ id }: { id: string }) {
   const canInvite = (group.state === 'local' || organizer) && !!engine && syncConfigured();
   const inviteFirst = canInvite && alone;
   const { setup, next } = work;
-  // A group with no answers yet was here before setup was. It gets an offer it can turn down, and setup stays in the list.
-  const fresh = !Object.keys(work.work.rows).length;
-  const offered = setup && work.organizer && next && !(fresh && later.includes(id)) ? next : null;
+  // "Not now" opens the whole page, where setup is the first row.
+  const offered = setup && work.organizer && next && !all && !later.includes(id) ? next : null;
   const todo = work.todos.filter((x) => !x.done);
   const mine = todo.filter((x) => x.mine).length;
 
   const yearly = on && organizer ? yearlyFor(group, work.work.rows, work.now) : null;
   const needsYou: LinkRow[] = !on || !engine || hidden ? [] : [
-    ...(yearly?.due ? [{ href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'Ten minutes to see that the plan is still right' } as LinkRow] : []),
+    ...(offered && news.urgent ? [{ href: `/news?group=${id}`, icon: 'alert-circle-outline', title: 'Urgent news', detail: news.urgent } as LinkRow] : []),
+    ...(yearly?.due && !offered ? [{ href: `/yearly?group=${id}`, icon: 'refresh-outline', title: 'Yearly check', detail: 'Ten minutes to see that the plan is still right' } as LinkRow] : []),
     ...(organizer && pending.length ? [{ href: everyone, icon: 'person-add-outline', title: pending.length === 1 ? `${pending[0].name || 'Someone'} would like to join` : `${pending.length} people would like to join`, detail: 'Confirm that you know them' } as LinkRow] : []),
     ...(organizer ? links : []).filter((l) => l.totals && l.larger && l.mine === undefined).map((l): LinkRow => ({ href: `/linked?group=${id}`, icon: 'git-network-outline', title: `Send totals to ${l.larger!.name}?`, detail: 'Another organizer turned this on. Your phone asks you first' })),
     ...lines.filter((l) => late[l.id]).map((l): LinkRow => ({ href: everyone, icon: 'time-outline', title: `${l.name} has not checked in`, detail: `Planned to by ${when(late[l.id].due)}` })),
     ...active.filter((m) => m.keys_changed && !m.me && !m.blocked).map((m): LinkRow => ({ href: everyone, icon: 'phone-portrait-outline', title: `${m.name || 'Someone'} has a new phone`, detail: 'Check that it is really them' })),
   ];
 
+  const setupRow: LinkRow[] = setup && (on || work.organizer) ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' }] : [];
   const rows: LinkRow[] = [
+    ...(work.organizer && next ? setupRow : []),
     ...(on ? [
       { href: `/news?group=${id}`, icon: 'chatbox-ellipses-outline', title: 'News', detail: news.summary },
       ...(group.broadcast ? [] : [{ href: `/meetings?group=${id}`, icon: 'calendar-outline', title: 'Meetings', detail: news.meetings }]),
@@ -81,8 +85,7 @@ function GroupBody({ id }: { id: string }) {
     ...(on && !group.broadcast ? [{ href: `/board?group=${id}`, icon: 'hand-left-outline', title: 'Skills and supplies', detail: 'Who can help, and what we share' } as LinkRow] : []),
     ...(on && pets ? [{ href: `/pets?group=${id}`, icon: 'paw-outline', title: 'Pets', detail: pets === 1 ? '1 pet, with a photo and who to call' : `${pets} pets, with photos and who to call` } as LinkRow] : []),
     ...(group.state !== 'left' ? [{ href: `/practice?group=${id}`, icon: 'flag-outline', title: 'Practice', detail: 'Try a scenario together' } as LinkRow] : []),
-    // Organizers have the next step as a card. Everyone else, and a group that has finished, finds setup here.
-    ...(setup && (on || work.organizer) && !offered ? [{ href: `/setup?group=${id}`, icon: 'people-outline', title: setup.title, detail: next ? `${work.done} of ${work.steps.length} steps done` : 'All steps done' } as LinkRow] : []),
+    ...(work.organizer && next ? [] : setupRow),
     ...(on && sent.length && !hidden ? [{ href: `/linked?group=${id}`, icon: 'git-network-outline', title: 'Linked groups', detail: inWords(sum(sent)) } as LinkRow] : []),
     ...(on && organizer && engine ? [{ href: `/room?group=${id}`, icon: 'lock-closed-outline', title: 'Organizers’ room', detail: 'Private notes and drafts. Members cannot read it' } as LinkRow] : []),
     ...(canInvite && !inviteFirst ? [{ href: `/invite?group=${id}`, icon: 'person-add-outline', title: 'Invite people', detail: 'Show a code, or send a link' } as LinkRow] : []),
@@ -94,14 +97,14 @@ function GroupBody({ id }: { id: string }) {
       {group.state === 'joining' && !failed && <Card><P>You will finish joining as soon as you have a connection. Nothing else to do.</P></Card>}
       {group.state === 'pending' && <Card><P>An organizer needs to confirm you. You will see the group here once they do.</P></Card>}
       {group.state === 'left' && <Card><P>You are no longer in this group. If that is a surprise, ask an organizer to invite you again.</P></Card>}
-      {!!group.purpose && <P>{group.purpose}</P>}
+      {!offered && !!group.purpose && <P>{group.purpose}</P>}
       {needsYou.length > 0 && <><H size={17}>Needs you</H><Links rows={needsYou} /></>}
       {on && !work.organizer && group.created_at > work.now - 14 * 86400_000 && !welcomed.includes(id) && (
         <Welcome runBy={active.filter((m) => m.role === 'organizer' && !m.me).map((m) => m.name || 'An organizer')} group={group} meeting={news.next} onDone={() => void setSetting(db, 'welcomed', [...welcomed, id])} />
       )}
       {on && engine && !hidden && <DrillCards only={id} />}
 
-      {on && engine && !hidden && (
+      {on && engine && !hidden && (!offered || !!rollcall || count('help') > 0) && (
         <>
           <H size={17}>How everyone is</H>
           {lines.length > 0
@@ -117,7 +120,7 @@ function GroupBody({ id }: { id: string }) {
           {organizer && !rollcall && lines.length > 0 && <Button label="Check on everyone" onPress={() => engine.startRollcall(id)} />}
         </>
       )}
-      {on && hidden && <Card><P>In this group, only organizers see check-ins. Yours reach them if you leave sharing on.</P></Card>}
+      {on && hidden && !offered && <Card><P>In this group, only organizers see check-ins. Yours reach them if you leave sharing on.</P></Card>}
 
       {offered && (
         <Card style={{ gap: 10 }}>
@@ -131,7 +134,7 @@ function GroupBody({ id }: { id: string }) {
           </View>
           <Button label={offered.p.done ? 'Continue' : 'Start'} color={t.fire} onPress={() => router.push(`/setup-step?group=${id}&step=${offered.step.id}`)} />
           <Button label="See all steps" icon="list-outline" ghost onPress={() => router.push(`/setup?group=${id}`)} />
-          {fresh && <Button label="Not now" ghost onPress={() => void setSetting(db, 'setupLater', [...later, id])} />}
+          <Button label="Not now" ghost onPress={() => void setSetting(db, 'setupLater', [...later, id])} />
         </Card>
       )}
       {!offered && on && organizer && active.length >= 3 && active.filter((m) => m.role === 'organizer').length === 1 && !solo.includes(id) && (
@@ -142,9 +145,9 @@ function GroupBody({ id }: { id: string }) {
           <Button label="Not now" ghost onPress={() => void setSetting(db, 'soloOrganizer', [...solo, id])} />
         </Card>
       )}
-      {inviteFirst && <Button label="Invite people" icon="person-add-outline" ghost={!!offered} onPress={() => router.push(`/invite?group=${id}`)} />}
-      {organizer && !hidden && !lines.length && <Button label="Add someone without a smartphone" ghost onPress={() => router.push(`/paper?group=${id}`)} />}
-      {rows.length > 0 && <Links rows={rows} />}
+      {!offered && inviteFirst && <Button label="Invite people" icon="person-add-outline" onPress={() => router.push(`/invite?group=${id}`)} />}
+      {!offered && organizer && !hidden && !lines.length && <Button label="Add someone without a smartphone" ghost onPress={() => router.push(`/paper?group=${id}`)} />}
+      {!offered && rows.length > 0 && <Links rows={rows} />}
       {group.state === 'left' && <LeaveGroup group={group} />}
     </>
   );
