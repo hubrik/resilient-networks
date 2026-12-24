@@ -13,6 +13,7 @@ import { Toggle } from '../components/Page';
 import { Button, Card, Field, H, KEYBOARD, P } from '../components/ui';
 import { SCENARIOS, type Scenario } from '../content/scenarios';
 import { NO_LIVE, endDrill, getGroup, getGroups, getLive, getShared, startDrill, useQuery, type Status } from '../db';
+import { practicesFor, practicesOf } from '../lib/core/gaps.ts';
 import { drillAnswers, openDrill } from '../lib/core/together.ts';
 import { useOwners } from '../lib/plans';
 import { useEngine } from '../lib/sync';
@@ -60,7 +61,7 @@ export default function Practice() {
   const startedAt = () => items.find((i) => i.id === shared)?.data.started ?? now;
   const found = scenario && owner ? practiceGaps(scenario, owner, ticked) : { roles: [], jobs: [] };
   // Opened from a plan, only what tries out that plan.
-  const offered = SCENARIOS.filter((s) => !params.plan || (s.plan?.id === params.plan && (!params.side || s.plan.side === params.side)));
+  const offered = !owner ? SCENARIOS : params.plan ? practicesOf(params.plan, params.side, owner.side) : practicesFor(owner.side);
   const go = (n: number) => {
     setMoment(n);
     // The debrief is spoken, so the practice is over for everyone's phones when it starts.
@@ -117,6 +118,7 @@ export default function Practice() {
         {running && <Button label={`Continue: ${running.data.what}`} color={t.fire} onPress={resume} />}
         {canShare && <Toggle label="Everyone's phones follow along" hint="Each person sees the scenario, marked PRACTICE, and answers from their own phone. Answers given offline arrive when their phone reconnects." value={everyone} onChange={setEveryone} />}
         <H size={17}>Choose a scenario</H>
+        {offered.length === 0 && <P mute>There is no practice for this plan with them. Pick someone else above.</P>}
         {offered.map((s) => (
           <Pressable key={s.id} onPress={() => begin(s)} accessibilityRole="button">
             <Card>

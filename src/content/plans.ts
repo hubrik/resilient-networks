@@ -9,6 +9,7 @@
 // - a role has at most 5 steps, and no job or step sends anyone toward danger
 //
 // Not reviewed by emergency professionals yet. docs/plans.md lists what to check.
+import { GROUP_ROLES, groupParts } from './plans-groups.ts';
 import type { Go, IconName } from './tree.ts';
 
 export const PLAN_SOURCES = {
@@ -22,6 +23,12 @@ export const PLAN_SOURCES = {
   ransom: { name: 'Canadian Centre for Cyber Security', title: 'Ransomware: how to prevent and recover', url: 'https://cyber.gc.ca/en/guidance/ransomware-how-prevent-and-recover-itsap00099' },
   cybercrime: { name: 'Canadian Centre for Cyber Security', title: 'Have you been a victim of cybercrime?', url: 'https://cyber.gc.ca/en/guidance/have-you-been-victim-cybercrime' },
   outage: { name: 'Government of Canada', title: 'Power outages', url: 'https://www.canada.ca/en/services/policing/emergencies/preparedness/get-prepared/hazards-emergencies/power-outages/how-prepare.html' },
+  work: { name: 'WorkSafeBC', title: 'Review wildfire evacuation plans', url: 'https://www.worksafebc.com/en/about-us/news-events/news-releases/2026/August/worksafebc-urges-employers-to-review-wildfire-evacuation-plans' },
+  workplan: { name: 'Canadian Centre for Occupational Health and Safety', title: 'Emergency response planning', url: 'https://www.ccohs.ca/oshanswers/hsprograms/planning.html' },
+  hub: { name: 'City of Vancouver', title: 'Role cards for community hubs', url: 'https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf' },
+  privacy: { name: 'Privacy Commissioner of Canada', title: 'Reporting a privacy breach', url: 'https://priv.gc.ca/en/privacy-topics/business-privacy/safeguards-and-breaches/privacy-breaches/respond-to-a-privacy-breach-at-your-business/gd_pb_201810/' },
+  scamcall: { name: 'Canadian Anti-Fraud Centre', title: 'Emergency scams', url: 'https://antifraudcentre-centreantifraude.ca/scams-fraudes/emergency-urgence-eng.htm' },
+  texting: { name: 'Canadian Telecommunications Association', title: 'Using your mobile phone in an emergency', url: 'https://canadatelecoms.ca/consumer_resource/using-your-mobile-phone-in-an-emergency/' },
 } as const;
 export type PlanSource = keyof typeof PLAN_SOURCES;
 
@@ -56,13 +63,23 @@ export type Moment = {
   /** Gets a screen of its own there, with its guide one tap away, because the guide covers only part of it. */
   page?: boolean;
   home: Part; hood: Part;
+  /** The other kinds of group (plans-groups.ts). */
+  kin?: Part; area?: Part; work?: Part; civic?: Part;
 };
-export type Side = { id: string; title: string; about?: string; icon: IconName; moments: Moment[]; /** Not something neighbours plan for together. */ homeOnly?: boolean };
+export type Side = { id: string; title: string; about?: string; icon: IconName; moments: Moment[] };
+/** Who a plan is for: a home, neighbours, relatives and friends, a community, an organization, or a city or region. */
+export type Who = 'home' | 'hood' | 'kin' | 'area' | 'work' | 'civic';
+export const WHO: Who[] = ['home', 'hood', 'kin', 'area', 'work', 'civic'];
+const NOTHING: Part = { jobs: [] };
+/** What one kind of group does in a moment. Nothing, when the moment is not theirs. */
+export const partOf = (m: Moment, who: Who): Part => m[who] ?? NOTHING;
 export type PlanScenario = {
   id: string; title: string; summary: string; icon: IconName;
   /** More than one when the name means two different things, so the app asks which. */
   sides: Side[];
   from: PlanSource[];
+  /** Where the parts for other kinds of group come from. */
+  more: Partial<Record<Who, PlanSource[]>>;
 };
 
 const PEOPLE: Go = { label: 'See my people', href: '/people' };
@@ -97,9 +114,28 @@ const J = {
   allBack: { key: 'allback', text: 'Tell everyone the search is over, and check that everyone who searched is back.' },
   del: { key: 'delete', text: 'Delete the photo, and take down any posts.' },
   report: { key: 'report', fixed: true, text: 'Call 911 if people or buildings are in danger. For a wildfire in BC, call *5555 on a cell, or 1-800-663-5555.', go: { label: 'Report a wildfire', tel: '18006635555' } },
+  noshare: { key: 'noshare', text: 'Share a photo only if the family or police ask you to.' },
+  works: { key: 'works', text: 'Check what works: power, water, heat, phones, bank cards.' },
+  scam: { key: 'scam', text: 'Be careful with messages about the outage. Scams follow the news.' },
+  meetdaily: { key: 'meetdaily', text: 'Meet at the same time and place each day, to share news.', go: PLACES },
+  notes: { key: 'notes', text: 'Put up a paper notice where everyone passes.' },
+  share: { key: 'share', text: 'Share what is running low, and what there is plenty of.' },
+  rest: { key: 'rest', text: 'Change who has each role, so people can rest.' },
+  official: { key: 'official', text: 'Tell your local emergency program what people here need.' },
+  offline: { key: 'offline', text: 'Take the device off the internet: turn off Wi-Fi and unplug the cable. Leave it on.', why: 'It stops the attack from spreading, and keeps evidence.' },
+  police: { key: 'police', text: 'Report it to your local police, and keep the file number.' },
+  fraud: { key: 'fraud', text: 'Report it to the Canadian Anti-Fraud Centre: 1-888-495-8501.', go: { label: 'Call the Anti-Fraud Centre', tel: '18884958501' } },
+  twostep: { key: 'twostep', text: 'Turn on two-step sign-in, and give every account its own password.' },
+  update: { key: 'update', text: 'Install every update.' },
+  backup: { key: 'backup', text: 'Have the device cleaned before you bring files back from a backup.' },
+  handover: { key: 'handover', text: 'The lead tells police which places have been checked, and when.' },
+  ess: { key: 'ess', text: 'Need a place to stay, food or clothing? Register with Emergency Support Services.', go: { label: 'Register online', url: 'https://ess.gov.bc.ca/' } },
+  beds: { key: 'beds', text: 'Offer or ask for beds, rides and pet care.' },
+  homefirst: { key: 'homefirst', text: 'Get your own home ready first. Then say you can help.' },
+  stop: { key: 'stop', fixed: true, text: 'Every role stops now. Leave with your own people.', why: 'No job for the group is worth staying for.' },
 } satisfies Record<string, Job>;
 
-/** Roles for a neighbourhood. Everyone who takes one says yes first. */
+/** Everyone who takes a role says yes first. */
 export const ROLES: Role[] = [
   {
     key: 'lead', title: 'Lead', people: '1 person', about: 'Sees the whole picture and shares out the roles',
@@ -161,18 +197,17 @@ export const ROLES: Role[] = [
     key: 'supplies', title: 'Water and food', people: '1 or 2 people', about: 'Shares out what the street has',
     steps: ['Find out what people have, and what is running low.', 'Use food from the fridge first, while it is still safe.', 'Think of babies, special diets and pets.', 'Tell the lead what will run out first.'],
   },
+  ...GROUP_ROLES,
 ];
 export const roleOf = (key: string) => ROLES.find((r) => r.key === key);
 
 const FIRE_ROLES = ['lead', 'scribe', 'sweepers', 'firstaid', 'traffic', 'lookout'];
 const TIME_ROLES = ['lead', 'scribe', 'doors', 'news', 'rides', 'animals'];
 const OUT_ROLES = ['lead', 'scribe', 'doors', 'warm', 'supplies', 'news'];
-const HOME_FIRST: Job = { key: 'homefirst', text: 'Get your own home ready first. Then say you can help.' };
-const STOP: Job = { key: 'stop', fixed: true, text: 'Every role stops now. Leave with your own people.', why: 'No job for the group is worth staying for.' };
 
-export const PLANS: PlanScenario[] = [
+const STARTERS: PlanScenario[] = [
   {
-    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', from: ['bcReport', 'bcLeave', 'bcSmoke', 'ess'],
+    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', from: ['bcReport', 'bcLeave', 'bcSmoke', 'ess'], more: { work: ['work', 'workplan'], area: ['hub'], civic: ['hub'] },
     sides: [{
       id: 'wildfire', title: 'Wildfire', icon: 'flame',
       moments: [
@@ -198,7 +233,7 @@ export const PLANS: PlanScenario[] = [
             J.route, J.nocar, J.charge, J.livestock, J.help, J.power,
           ] },
           hood: { jobs: [
-            HOME_FIRST,
+            J.homefirst,
             { key: 'whohere', text: 'Find out who is here, who is away, and who has a spare key for them.' },
             { key: 'cleanair', text: 'Offer a room with clean air to people with asthma or heart trouble.' },
             J.lead,
@@ -212,25 +247,25 @@ export const PLANS: PlanScenario[] = [
             J.route,
             { key: 'early', fixed: true, text: 'Need more time, or uneasy? Leave now. You do not have to wait for an Order.' },
           ] },
-          hood: { jobs: [HOME_FIRST, J.checkin, J.lead], roles: TIME_ROLES },
+          hood: { jobs: [J.homefirst, J.checkin, J.lead], roles: TIME_ROLES },
         },
         {
           id: 'order', title: 'Order: go now', about: 'Officials have told you to leave', icon: 'exit', urgent: true, guide: ['order'], then: ['out', 'here'],
           home: { jobs: [J.kidsWith, J.pickup, { key: 'gates', text: 'Close and latch gates, but do not lock them.', only: 'livestock' }, J.tell] },
-          hood: { jobs: [STOP, J.noone, J.arrived] },
+          hood: { jobs: [J.stop, J.noone, J.arrived] },
         },
         {
           id: 'out', title: 'Once you are out', about: 'Away from the danger', icon: 'shield-checkmark',
           home: { jobs: [
             J.arrived,
-            { key: 'ess', text: 'Need a place to stay, food or clothing? Register with Emergency Support Services.', go: { label: 'Register online', url: 'https://ess.gov.bc.ca/' } },
+            J.ess,
             J.stayout, J.noone, J.photos,
           ] },
           hood: { jobs: [
             J.arrived,
             { key: 'count', text: 'See who has not answered, and try to reach them.', go: PEOPLE },
             J.noone,
-            { key: 'beds', text: 'Offer or ask for beds, rides and pet care.' },
+            J.beds,
             J.stayout,
           ] },
         },
@@ -238,7 +273,7 @@ export const PLANS: PlanScenario[] = [
     }],
   },
   {
-    id: 'child', title: 'Lost child', summary: 'The first minutes, and who does what', icon: 'search', from: ['lostChild', 'ncmec'],
+    id: 'child', title: 'Lost child', summary: 'The first minutes, and who does what', icon: 'search', from: ['lostChild', 'ncmec'], more: { area: ['hub'] },
     sides: [{
       id: 'child', title: 'Our child', icon: 'search',
       moments: [
@@ -266,7 +301,7 @@ export const PLANS: PlanScenario[] = [
           ] },
           hood: { jobs: [
             J.askPolice,
-            { key: 'handover', text: 'The lead tells police which places have been checked, and when.' },
+            J.handover,
           ], roles: ['lead', 'family', 'photo'] },
         },
         {
@@ -284,7 +319,7 @@ export const PLANS: PlanScenario[] = [
       ],
     }, {
       // A neighbourhood's own plan is already about this, so only a home has to choose.
-      id: 'other', title: 'Someone else’s child', about: 'A child nearby is missing, and you want to help', icon: 'people', homeOnly: true,
+      id: 'other', title: 'Someone else’s child', about: 'A child nearby is missing, and you want to help', icon: 'people',
       moments: [
         {
           id: 'hear', title: 'You hear about it', about: 'A child nearby is missing', icon: 'search', urgent: true, then: ['search', 'over'],
@@ -300,7 +335,7 @@ export const PLANS: PlanScenario[] = [
           home: { jobs: [
             J.askPolice,
             { key: 'intwos', text: 'Go in twos, and tell the lead which places you have checked.' },
-            { key: 'noshare', text: 'Share a photo only if the family or police ask you to.' },
+            J.noshare,
             { key: 'offer', text: 'Offer the family something small: food, a phone charger, care for their other children.' },
           ] },
           hood: { jobs: [] },
@@ -318,7 +353,7 @@ export const PLANS: PlanScenario[] = [
     }],
   },
   {
-    id: 'cyber', title: 'Cyber attack or long outage', summary: 'Services go down, or someone gets into your accounts', icon: 'cloud-offline', from: ['outage', 'hacked', 'ransom', 'cybercrime'],
+    id: 'cyber', title: 'Cyber attack or long outage', summary: 'Services go down, or someone gets into your accounts', icon: 'cloud-offline', from: ['outage', 'hacked', 'ransom', 'cybercrime'], more: { kin: ['texting', 'scamcall'], work: ['workplan', 'privacy'], area: ['hub'], civic: ['hub'] },
     sides: [
       {
         id: 'down', title: 'Services are down', about: 'Power, phones, internet or bank cards', icon: 'cloud-offline',
@@ -326,11 +361,11 @@ export const PLANS: PlanScenario[] = [
           {
             id: 'hour', title: 'First hour', about: 'Find out what still works', icon: 'time', guide: ['nonet', 'powerOk'], then: ['day'],
             home: { jobs: [
-              { key: 'works', text: 'Check what works: power, water, heat, phones, bank cards.' },
+              J.works,
               J.power, J.pickup,
               { key: 'cash', text: 'Find out how much cash you have. Cards may not work.' },
             ] },
-            hood: { jobs: [HOME_FIRST, J.checkin, J.lead], roles: OUT_ROLES },
+            hood: { jobs: [J.homefirst, J.checkin, J.lead], roles: OUT_ROLES },
           },
           {
             id: 'day', title: 'First day', about: 'Settle in, and look out for each other', icon: 'sunny', guide: ['food'], page: true, then: ['days'],
@@ -341,8 +376,8 @@ export const PLANS: PlanScenario[] = [
               { key: 'time', text: 'Agree when and where you will meet, in case you cannot call.', go: PLACES },
             ] },
             hood: { jobs: [
-              { key: 'meetdaily', text: 'Meet at the same time and place each day, to share news.', go: PLACES },
-              { key: 'notes', text: 'Put up a paper notice where everyone passes.' },
+              J.meetdaily,
+              J.notes,
             ], roles: OUT_ROLES },
           },
           {
@@ -350,24 +385,24 @@ export const PLANS: PlanScenario[] = [
             home: { jobs: [
               { key: 'last', text: 'Work out how long your water, food, fuel and medication will last.' },
               { key: 'goto', text: 'Decide what would make you leave, and where you would go.', go: PLACES },
-              { key: 'scam', text: 'Be careful with messages about the outage. Scams follow the news.' },
+              J.scam,
               { key: 'accounts', text: 'When services return, look over your bank account.' },
             ] },
             hood: { jobs: [
-              { key: 'share', text: 'Share what is running low, and what there is plenty of.' },
-              { key: 'rest', text: 'Change who has each role, so people can rest.' },
-              { key: 'official', text: 'Tell your local emergency program what people here need.' },
+              J.share,
+              J.rest,
+              J.official,
             ], roles: OUT_ROLES },
           },
         ],
       },
       {
-        id: 'hacked', title: 'Our accounts or devices', about: 'A hacked account, a scam or a locked computer', icon: 'lock-open', homeOnly: true,
+        id: 'hacked', title: 'Our accounts or devices', about: 'A hacked account, a scam or a locked computer', icon: 'lock-open',
         moments: [
           {
             id: 'stopit', title: 'Stop it', about: 'Limit the damage', icon: 'hand-left', urgent: true, guide: ['scam'], then: ['reportit'],
             home: { jobs: [
-              { key: 'offline', text: 'Take the device off the internet: turn off Wi-Fi and unplug the cable. Leave it on.', why: 'It stops the attack from spreading, and keeps evidence.' },
+              J.offline,
               { key: 'other', text: 'Use a different device to change passwords. Start with your email.', why: 'Your email can reset all the others.' },
               { key: 'nopay', text: 'Asked for a ransom? Talk to police before you decide. Paying may not get your files back.' },
             ] },
@@ -376,8 +411,8 @@ export const PLANS: PlanScenario[] = [
           {
             id: 'reportit', title: 'Report it', about: 'The same day, if you can', icon: 'megaphone', then: ['recover'],
             home: { jobs: [
-              { key: 'police', text: 'Report it to your local police, and keep the file number.' },
-              { key: 'fraud', text: 'Report it to the Canadian Anti-Fraud Centre: 1-888-495-8501.', go: { label: 'Call the Anti-Fraud Centre', tel: '18884958501' } },
+              J.police,
+              J.fraud,
               { key: 'credit', text: 'Ask Equifax and TransUnion to put a fraud alert on your credit file.' },
               { key: 'sin', text: 'Passport or Social Insurance Number exposed? Tell Service Canada.' },
               { key: 'friends', text: 'Warn people who may get messages from your account.' },
@@ -388,9 +423,9 @@ export const PLANS: PlanScenario[] = [
             id: 'recover', title: 'Recover', about: 'Get back in, safely', icon: 'refresh',
             home: { jobs: [
               { key: 'getback', text: 'Locked out? Use the account’s own recovery page, or contact the company.' },
-              { key: 'twostep', text: 'Turn on two-step sign-in, and give every account its own password.' },
-              { key: 'backup', text: 'Have the device cleaned before you bring files back from a backup.' },
-              { key: 'update', text: 'Install every update.' },
+              J.twostep,
+              J.backup,
+              J.update,
               { key: 'watch', text: 'Look over your bank and card statements for a few months.' },
             ] },
             hood: { jobs: [] },
@@ -400,4 +435,9 @@ export const PLANS: PlanScenario[] = [
     ],
   },
 ];
+const MORE = groupParts(J);
+export const PLANS: PlanScenario[] = STARTERS.map((p) => ({
+  ...p, sides: [...p.sides.map((s) => ({ ...s, moments: s.moments.map((m) => ({ ...m, ...MORE.parts[`${p.id}.${m.id}`] })) })), ...(MORE.sides[p.id] ?? [])],
+}));
 export const planOf = (id: string) => PLANS.find((p) => p.id === id);
+export const sourcesOf = (p: PlanScenario, who: Who) => [...p.from, ...(p.more[who] ?? [])];

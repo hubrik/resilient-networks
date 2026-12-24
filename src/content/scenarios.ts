@@ -44,6 +44,19 @@ export const SCENARIOS: Scenario[] = [
     debrief: ['Did everyone get to the meeting place, and know who was missing?', 'What was nobody free to do?', 'What will we change before the next drill?'],
   },
   {
+    id: 'away',
+    title: 'A fire near one of us',
+    summary: 'For relatives and friends in different places. Works well on a family call.',
+    tree: 'fire',
+    plan: { id: 'wildfire', side: 'away' },
+    moments: [
+      { label: 'Start', text: 'Pick one of you. There is a fire near their home, and an Evacuation Alert.', ask: 'That person says what they would do first. Then everyone else says what they would do.', at: 'near' },
+      { label: '2 hours', text: 'It is now an Order. Nobody has heard from them.', ask: 'Who tries to reach them, and how? How long do you wait before you do more?' },
+      { label: 'That evening', text: 'They are out and safe, with one bag and a pet.', ask: 'Where do they sleep tonight? Who can take what off their hands?', at: 'safe' },
+    ],
+    debrief: ['Did everyone know who asks and who waits?', 'Who has room, and for how many?', 'What will we change before the next time?'],
+  },
+  {
     id: 'child',
     title: 'Lost child',
     summary: 'The first minutes. Nobody hides, and nobody calls 911.',

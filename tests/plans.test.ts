@@ -1,13 +1,14 @@
 // Whose plans a person sees, what each one shows, and where its basics come from.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PLANS, ROLES, roleOf } from '../src/content/plans.ts';
+import { PLANS, partOf, ROLES, roleOf, WHO } from '../src/content/plans.ts';
+import { KINDS } from '../src/content/kinds.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { TREE } from '../src/content/tree.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { gaps, leftOver, oneName, practiceAt, practisedAt, type GapOwner } from '../src/lib/core/gaps.ts';
-import { asks, basics, byDanger, COMPANY, companyIn, deal, fits, fitWith, jobsFor, jobsNow, move, ourJobs, ourRoles, readChange, rolesAt, sidesFor, stepsFrom, upNext, whose, type Changes } from '../src/lib/core/plans.ts';
+import { gaps, leftOver, oneName, practiceAt, practicesFor, practisedAt, type GapOwner } from '../src/lib/core/gaps.ts';
+import { asks, basics, byDanger, COMPANY, companyIn, deal, fits, fitWith, jobsFor, jobsNow, move, ourJobs, ourRoles, readChange, rolesAt, sideOf, sidesFor, stepsFrom, upNext, whose, type Changes } from '../src/lib/core/plans.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
 const g = (id: string, kind: string, o: Partial<{ state: string; household: number }> = {}) => ({ id, name: id, kind, state: 'active', household: 0, ...o });
@@ -21,7 +22,9 @@ test('a family group takes the place of the plan for home, and comes first', () 
   assert.deepEqual(names(whose([g('street', 'Neighbourhood'), g('us', 'Family')])), ['us', 'street']);
 });
 test('groups that were left or have no starter plans are not shown', () => {
-  assert.deepEqual(names(whose([g('old', 'Neighbourhood', { state: 'left' }), g('later', 'Family', { state: 'pending' }), g('work', 'Organization'), g('friends', 'Friends')])), ['My home']);
+  assert.deepEqual(names(whose([g('old', 'Neighbourhood', { state: 'left' }), g('later', 'Family', { state: 'pending' }), g('newer', 'A kind from a later version')])), ['My home']);
+  // Whoever is closest by comes first.
+  assert.deepEqual(names(whose([g('town', 'City or region'), g('work', 'Organization'), g('cousins', 'Extended family'), g('street', 'Neighbourhood')])), ['My home', 'street', 'cousins', 'work', 'town']);
 });
 test('with two families, only the one that shares this household uses its plan', () => {
   const two = whose([g('a', 'Family'), g('b', 'Family', { household: 1 })]);
@@ -172,7 +175,7 @@ test('changes for a home stay on the phone until they are given to the family, a
 
 // ------------------------------------------------------------- in an emergency
 test('every moment of every plan has its place in the emergency screens', () => {
-  for (const p of PLANS) for (const s of p.sides) for (const m of s.moments) {
+  for (const p of PLANS) for (const s of sidesFor(p.sides, 'home')) for (const m of s.moments) {
     const at = Object.entries(TREE).filter(([, n]) => n.kind === 'action' && n.moment?.plan === p.id && n.moment.id === m.id);
     assert.ok(at.length > 0, `${p.id} ${m.id}`);
     for (const next of m.then ?? []) {
@@ -303,4 +306,45 @@ test('a practice follows the plan, and what nobody had is named only once the li
   const seen = [{ key: 'a' }, { key: 'b' }, { key: 'a' }];
   assert.deepEqual(leftOver(seen, () => false), []);
   assert.deepEqual(leftOver(seen, (k) => k === 'a'), [{ key: 'b' }]);
+});
+
+test('every kind of group someone can start has plans, and practices that fit', () => {
+  for (const k of KINDS.filter((x) => !x.hidden)) {
+    const who = sideOf(k.as?.kind ?? k.kind);
+    assert.ok(who, k.kind);
+    for (const p of PLANS) assert.ok(sidesFor(p.sides, who).length, `${k.kind} ${p.id}`);
+    assert.ok(practicesFor(who).some((s) => s.plan), k.kind);
+  }
+  assert.equal(sideOf('Something newer'), null);
+  assert.equal(sideOf('toString'), null);
+  assert.ok(practicesFor('kin').some((s) => s.id === 'away') && !practicesFor('home').some((s) => s.id === 'away'));
+  assert.ok(!practicesFor('kin').some((s) => s.id === 'fire'));
+});
+
+test('an Order leaves no group any roles, and every group has a job there that cannot be changed', () => {
+  const order = PLANS[0].sides[0].moments.find((m) => m.id === 'order')!;
+  for (const w of WHO.filter((x) => partOf(order, x).jobs.length)) {
+    assert.equal(partOf(order, w).roles, undefined, w);
+    if (w !== 'home') assert.ok(partOf(order, w).jobs[0].fixed, w);
+  }
+});
+
+test('each kind of group has its own roles, with the lead first, and can change them', () => {
+  for (const p of PLANS) for (const w of WHO) for (const s of sidesFor(p.sides, w)) {
+    const { shown } = ourRoles(s, roleOf, {}, {}, w);
+    for (const m of s.moments) assert.deepEqual(keysOf(rolesAt(m, shown, w)), partOf(m, w).roles ?? [], `${w} ${p.id} ${m.id}`);
+    if (shown.length) assert.equal(shown[0].key, 'lead', `${w} ${p.id}`);
+    if (w === 'home' || w === 'kin') assert.equal(shown.length, 0);
+  }
+  const hacked = sidesFor(PLANS.find((p) => p.id === 'cyber')!.sides, 'work').find((s) => s.id === 'hacked')!;
+  assert.ok(!keysOf(ourRoles(hacked, roleOf, { 'role.computers': { off: true } }, {}, 'work').shown).includes('computers'));
+});
+
+test('the basics of other groups come from their own setup and places', () => {
+  const of = (side: 'kin' | 'area' | 'work' | 'civic', rows = {}) => Object.fromEntries(basics({ id: 'g', name: 'G', side, mine: false }, { answers: { plan: { meet: 'Home' } }, places: [{ type: 'meet', what: 'Hall' }, { type: 'shelter', what: 'School' }], rows }).map((b) => [b.key, b.value]));
+  assert.deepEqual(of('kin', { 'checkin.wait': { v: 'Two hours' } }), { wait: 'Two hours', meet: 'Hall' });
+  assert.equal(of('kin', { 'agree.wait': { v: 'A day' } }).wait, 'A day');
+  assert.deepEqual(of('area', { 'news.board': { v: 'At the store' } }), { meet: 'Hall', board: 'At the store' });
+  assert.deepEqual(of('work', { 'elsewhere.place': { v: 'The library' } }), { meet: 'Hall', elsewhere: 'The library' });
+  assert.deepEqual(of('civic'), { centres: 'Hall, School' });
 });

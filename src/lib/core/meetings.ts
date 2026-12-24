@@ -3,7 +3,7 @@
 // `what`, `when`, `detail` and `agenda`, so those four always make sense by themselves.
 
 const MIN = 60_000;
-export type Part = { t: string; /** Minutes. */ m: number; how?: string; go?: 'practice' | 'join' };
+export type Part = { t: string; /** Minutes. */ m: number; how?: string; go?: 'practice' | 'join' | 'plans' };
 export type Repeat = 'month' | 'season' | 'year';
 export const REPEATS: { id: Repeat; label: string; months: number }[] = [
   { id: 'month', label: 'Every month', months: 1 }, { id: 'season', label: 'Every season', months: 3 }, { id: 'year', label: 'Every year', months: 12 },
@@ -32,7 +32,7 @@ export const safeLink = (v: unknown) => (/^https:\/\/[^\s]+$/i.test(text(v, 500)
 export function meetingOf(i: Raw): Meeting {
   const d = i.data;
   const parts = list(d.parts).filter((p): p is Part => !!p && typeof (p as Part).t === 'string')
-    .map((p) => ({ t: p.t, m: Math.min(600, Math.max(0, time(p.m) ?? 0)), how: text(p.how) || undefined, go: p.go === 'practice' || p.go === 'join' ? p.go : undefined }));
+    .map((p) => ({ t: p.t, m: Math.min(600, Math.max(0, time(p.m) ?? 0)), how: text(p.how) || undefined, go: p.go === 'practice' || p.go === 'join' || p.go === 'plans' ? p.go : undefined }));
   const dates = list(d.dates).map(time).filter((x): x is number => x !== undefined).slice(0, MAX_DATES);
   const when = time(d.when);
   return {

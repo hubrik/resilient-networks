@@ -1,11 +1,11 @@
 // "Check my plans" and what a practice shows. Pure, and only ever run on this phone: what it finds is never sent.
 import { SCENARIOS, type Scenario } from '../../content/scenarios.ts';
-import { PLANS, planOf, roleOf, type Fit, type Moment, type Side } from '../../content/plans.ts';
+import { PLANS, partOf, planOf, roleOf, type Fit, type Moment, type Side, type Who } from '../../content/plans.ts';
 import { ourRoles, sidesFor, type Basic, type Changes, type Whose } from './plans.ts';
 
 /** What a practice tries out: one side of one plan. */
 export const practiceKey = (plan: string, side: string) => `${plan}.${side}`;
-export const practicesOf = (plan: string, side?: string) => SCENARIOS.filter((s) => s.plan?.id === plan && (!side || s.plan.side === side));
+export const practicesOf = (plan: string, side: string | undefined, who: Who) => practicesFor(who).filter((s) => s.plan?.id === plan && (!side || s.plan.side === side));
 
 /** The part of the plan a practice is at. A step that names no moment stays in the last one. */
 export function practiceAt(s: Scenario, n: number): { side: Side; moment: Moment } | null {
@@ -14,6 +14,9 @@ export function practiceAt(s: Scenario, n: number): { side: Side; moment: Moment
   const moment = side?.moments.find((m) => m.id === at);
   return side && moment ? { side, moment } : null;
 }
+
+/** The practices that make sense for one kind of group: it has something to do at every moment. One with no plan fits everyone. */
+export const practicesFor = (who: Who) => SCENARIOS.filter((s) => s.moments.every((_m, i) => { const at = practiceAt(s, i); return !at || partOf(at.moment, who).jobs.length > 0; }));
 
 type Drill = { group: string | null; scenario: string; at: number; /** Missing when it was finished on this phone. */ moment?: number };
 /** When each side of each plan was last practised to the end, by one home or group. A practice with no group was at home. */
@@ -71,16 +74,20 @@ export function gaps(owners: GapOwner[], now: number): Gap[] {
       }
       if (o.fit.help) add('help', 'Someone needs more time to leave', 'Have two people said yes to helping, in case one is away?', '/people', true);
     } else {
-      missing('meet', 'No meeting place', 'Without one, nobody can count who is there.');
+      if (o.side === 'kin') missing('wait', 'No agreed time to wait', 'How long is it quiet before someone checks? Agree on it now.');
+      else missing('meet', { hood: 'No meeting place', area: 'No gathering place', work: 'No meeting point outside', civic: '' }[o.side], 'Without one, nobody can count who is there.');
+      missing('centres', 'No places saved', 'Where can people go to get warm, cool or fed? Save the ones you know.');
+      missing('elsewhere', 'Nowhere else to work', 'If the building is closed, where would the most important work go?');
+      missing('board', 'No notice board', 'With no internet, where do people read the news?');
       missing('area', 'No homes or streets listed', 'Door knockers need to know which homes to go to.');
       missing('ways', 'No way out written down', 'Save the main road, and a second way if there is one.');
       const ways = basic('ways');
       if (ways?.value && ways.count === 1) add('ways', 'Only one way out', 'Is there a second way, even on foot? If not, plan to leave early.', ways.href);
       const lost: string[] = [];
       const gear = new Map<string, string>();
-      for (const p of PLANS) for (const side of sidesFor(p.sides, 'hood')) {
-        const { shown, hidden } = ourRoles(side, roleOf, o.changes[p.id] ?? {}, o.fit);
-        if (hidden.some((r) => r.key === 'lead')) lost.push(p.id);
+      for (const p of PLANS) for (const side of sidesFor(p.sides, o.side)) {
+        const { shown, hidden } = ourRoles(side, roleOf, o.changes[p.id] ?? {}, o.fit, o.side);
+        if (hidden.some((r) => r.key === 'lead') && !lost.includes(p.id)) lost.push(p.id);
         for (const r of shown) if (r.gear) gear.set(r.title, p.id);
       }
       for (const id of lost) add(`lead.${id}`, `Nobody leads: ${planOf(id)!.title}`, 'The Lead role was left out. Put it back, or agree who shares out the roles.', `/change-plan?id=${id}&group=${o.id}`);

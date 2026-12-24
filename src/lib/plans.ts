@@ -1,6 +1,6 @@
 // Reads what the plans need from this phone.
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { roleOf, type Moment, type PlanScenario, type Side } from '../content/plans';
+import { partOf, roleOf, type Moment, type PlanScenario, type Side } from '../content/plans';
 import { getAnswers, getGroups, getPlaces, getShared, getWork, useQuery } from '../db';
 import { ALL, basics, fits, fitWith, ourJobs, ourRoles, readChange, rolesAt, whose, type Basic, type Change, type Changes, type OurRole, type Whose } from './core/plans.ts';
 import { practisedAt } from './core/gaps.ts';
@@ -58,11 +58,11 @@ export const useOwners = () => useQuery<Owner[] | null>(getOwners, null);
 /** One side of a plan as this home or group has it. */
 export function ourSide(plan: PlanScenario, side: Side, o: Owner) {
   const changes = o.changes[plan.id] ?? {};
-  const roles = o.side === 'hood' ? ourRoles(side, roleOf, changes, o.fit) : { shown: [], hidden: [] as OurRole[] };
+  const roles = side.moments.some((m) => partOf(m, o.side).roles) ? ourRoles(side, roleOf, changes, o.fit, o.side) : { shown: [], hidden: [] as OurRole[] };
   return {
     roles,
-    jobs: (m: Moment) => ourJobs(m.id, m[o.side], changes, o.fit),
-    rolesAt: (m: Moment) => rolesAt(m, roles.shown),
+    jobs: (m: Moment) => ourJobs(m.id, partOf(m, o.side), changes, o.fit),
+    rolesAt: (m: Moment) => rolesAt(m, roles.shown, o.side),
   };
 }
 export type { Change };

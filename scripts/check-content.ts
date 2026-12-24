@@ -8,7 +8,7 @@ import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
 import { KINDS } from '../src/content/kinds.ts';
 import { GO, SETUPS, setupOf } from '../src/content/setup.ts';
-import { PLANS, PLAN_SOURCES, ROLES, roleOf, type Job } from '../src/content/plans.ts';
+import { PLANS, PLAN_SOURCES, WHO, partOf, sourcesOf, ROLES, roleOf, type Job } from '../src/content/plans.ts';
 import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
@@ -114,8 +114,8 @@ for (const p of PLANS) {
     for (const m of s.moments) {
       const at = `plan ${p.id}, ${m.id}`;
       for (const g of m.guide ?? []) if (TREE[g]?.kind !== 'action') errors.push(`${at}: "${g}" is not a screen of steps in the emergency guide`);
-      if (!m.home.jobs.length || (!s.homeOnly && !m.hood.jobs.length)) errors.push(`${at}: nothing to do`);
-      for (const part of [m.home, m.hood]) {
+      if (!WHO.some((w) => partOf(m, w).jobs.length)) errors.push(`${at}: nothing to do`);
+      for (const part of WHO.map((w) => partOf(m, w))) {
         if (new Set(part.jobs.map((j) => j.key)).size !== part.jobs.length) errors.push(`${at}: a job is there twice`);
         for (const r of part.roles ?? []) { usedRoles.add(r); if (!roleOf(r)) errors.push(`${at}: no role "${r}"`); }
         for (const j of part.jobs) {
@@ -135,7 +135,7 @@ for (const r of ROLES) {
   if (!KEY.test(r.key) || !usedRoles.has(r.key)) errors.push(`role "${r.key}" is not used, or is not lowercase letters`);
   if (!r.steps.length || r.steps.length > 5) errors.push(`role ${r.key} has ${r.steps.length} steps (1 to 5)`);
 }
-for (const s of Object.keys(PLAN_SOURCES)) if (!PLANS.some((p) => p.from.some((f) => f === s))) errors.push(`plan source "${s}" is not used`);
+for (const s of Object.keys(PLAN_SOURCES)) if (!PLANS.some((p) => WHO.some((w) => sourcesOf(p, w).some((f) => f === s)))) errors.push(`plan source "${s}" is not used`);
 
 if (errors.length) {
   console.error(errors.join('\n'));
