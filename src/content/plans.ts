@@ -10,6 +10,7 @@
 //
 // Not reviewed by emergency professionals yet. docs/plans.md lists what to check.
 import { GROUP_ROLES, groupParts } from './plans-groups.ts';
+import { HAZARD_ROLES, hazardPlans } from './plans-hazards.ts';
 import type { Go, IconName } from './tree.ts';
 
 export const PLAN_SOURCES = {
@@ -29,6 +30,15 @@ export const PLAN_SOURCES = {
   privacy: { name: 'Privacy Commissioner of Canada', title: 'Reporting a privacy breach', url: 'https://priv.gc.ca/en/privacy-topics/business-privacy/safeguards-and-breaches/privacy-breaches/respond-to-a-privacy-breach-at-your-business/gd_pb_201810/' },
   scamcall: { name: 'Canadian Anti-Fraud Centre', title: 'Emergency scams', url: 'https://antifraudcentre-centreantifraude.ca/scams-fraudes/emergency-urgence-eng.htm' },
   texting: { name: 'Canadian Telecommunications Association', title: 'Using your mobile phone in an emergency', url: 'https://canadatelecoms.ca/consumer_resource/using-your-mobile-phone-in-an-emergency/' },
+  homeFire: { name: 'Government of BC', title: 'Home fire escape planning', url: 'https://www2.gov.bc.ca/gov/content/safety/public-safety/fire-safety/fire-safety-education/fire-safety-toolkits/home-fire-escape-planning-toolkit' },
+  fireAfter: { name: 'Government of BC', title: 'What to do after a fire', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/public-safety/fire-safety/fire-prevention-and-education/ofc_what_to_do_after_a_fire.pdf' },
+  flood: { name: 'PreparedBC', title: 'Flood preparedness guide', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/preparedbc_flood_preparedness_guide_fillable.pdf' },
+  floodAfter: { name: 'PreparedBC', title: 'Recovering after a flood', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/know-your-hazards/floods/after-flood' },
+  workFlood: { name: 'Canadian Centre for Occupational Health and Safety', title: 'Floods', url: 'https://www.ccohs.ca/oshanswers/safety_haz/weather/weather-floods.html' },
+  quake: { name: 'PreparedBC', title: 'Earthquake and tsunami guide', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/earthquake_and_tsunami_guide.pdf' },
+  quakeAfter: { name: 'Government of Canada', title: 'After an earthquake', url: 'https://www.preparez-vous.gc.ca/cnt/hzd/rthqks-ftr-en.aspx' },
+  quakeGas: { name: 'ShakeOut BC', title: 'Natural gas safety', url: 'https://www.shakeoutbc.ca/wp-content/uploads/2021/07/ShakeOutBC_FactSheet_Natural_Gas_Safety.pdf' },
+  quakeHood: { name: 'City of Nanaimo', title: 'In it together: neighbourhood guide', url: 'https://www.nanaimo.ca/docs/services/emergency-services/in_it_together_neighbourhood_preparedness_guide_web_final_2015.pdf' },
 } as const;
 export type PlanSource = keyof typeof PLAN_SOURCES;
 
@@ -133,6 +143,14 @@ const J = {
   beds: { key: 'beds', text: 'Offer or ask for beds, rides and pet care.' },
   homefirst: { key: 'homefirst', text: 'Get your own home ready first. Then say you can help.' },
   stop: { key: 'stop', fixed: true, text: 'Every role stops now. Leave with your own people.', why: 'No job for the group is worth staying for.' },
+  signup: { key: 'signup', text: 'Make sure every phone gets the local alerts.', go: { label: 'See alerts', href: '/alerts' } },
+  kitcheck: { key: 'kitcheck', text: 'Check your kit, and put it by the door.', go: KIT },
+  papers: { key: 'papers', text: 'Pack ID, insurance papers and the photos you cannot replace.', go: { label: 'Open my records', href: '/records' } },
+  early: { key: 'early', fixed: true, text: 'Need more time, or uneasy? Leave now. You do not have to wait for an Order.' },
+  whohere: { key: 'whohere', text: 'Find out who is here, who is away, and who has a spare key for them.' },
+  count: { key: 'count', text: 'See who has not answered, and try to reach them.', go: PEOPLE },
+  water: { key: 'water', text: 'Fill clean containers with water while the taps run.' },
+  last: { key: 'last', text: 'Work out how long your water, food, fuel and medication will last.' },
 } satisfies Record<string, Job>;
 
 /** Everyone who takes a role says yes first. */
@@ -198,6 +216,7 @@ export const ROLES: Role[] = [
     steps: ['Find out what people have, and what is running low.', 'Use food from the fridge first, while it is still safe.', 'Think of babies, special diets and pets.', 'Tell the lead what will run out first.'],
   },
   ...GROUP_ROLES,
+  ...HAZARD_ROLES,
 ];
 export const roleOf = (key: string) => ROLES.find((r) => r.key === key);
 
@@ -228,13 +247,13 @@ const STARTERS: PlanScenario[] = [
         {
           id: 'smoke', title: 'Smoke nearby', about: 'No alert yet', icon: 'cloud', guide: ['smoke'], then: ['alert', 'here'],
           home: { jobs: [
-            { key: 'signup', text: 'Make sure every phone gets the local alerts.', go: { label: 'See alerts', href: '/alerts' } },
-            { key: 'kitcheck', text: 'Check your kit, and put it by the door.', go: KIT },
+            J.signup,
+            J.kitcheck,
             J.route, J.nocar, J.charge, J.livestock, J.help, J.power,
           ] },
           hood: { jobs: [
             J.homefirst,
-            { key: 'whohere', text: 'Find out who is here, who is away, and who has a spare key for them.' },
+            J.whohere,
             { key: 'cleanair', text: 'Offer a room with clean air to people with asthma or heart trouble.' },
             J.lead,
           ], roles: TIME_ROLES },
@@ -243,9 +262,9 @@ const STARTERS: PlanScenario[] = [
           id: 'alert', title: 'Alert: be ready', about: 'You may have to leave on short notice', icon: 'notifications', guide: ['ready'], then: ['order', 'here'],
           home: { jobs: [
             J.kidsWith, J.pickup, J.medicine, J.pets, J.livestock, J.help, J.power, J.nocar,
-            { key: 'papers', text: 'Pack ID, insurance papers and the photos you cannot replace.', go: { label: 'Open my records', href: '/records' } },
+            J.papers,
             J.route,
-            { key: 'early', fixed: true, text: 'Need more time, or uneasy? Leave now. You do not have to wait for an Order.' },
+            J.early,
           ] },
           hood: { jobs: [J.homefirst, J.checkin, J.lead], roles: TIME_ROLES },
         },
@@ -263,7 +282,7 @@ const STARTERS: PlanScenario[] = [
           ] },
           hood: { jobs: [
             J.arrived,
-            { key: 'count', text: 'See who has not answered, and try to reach them.', go: PEOPLE },
+            J.count,
             J.noone,
             J.beds,
             J.stayout,
@@ -370,7 +389,7 @@ const STARTERS: PlanScenario[] = [
           {
             id: 'day', title: 'First day', about: 'Settle in, and look out for each other', icon: 'sunny', guide: ['food'], page: true, then: ['days'],
             home: { jobs: [
-              { key: 'water', text: 'Fill clean containers with water while the taps run.' },
+              J.water,
               { key: 'oneroom', text: 'Keep everyone in one room, to save heat and light.' },
               { key: 'daily', text: 'Count the days of medication you have left.', only: 'medicine' },
               { key: 'time', text: 'Agree when and where you will meet, in case you cannot call.', go: PLACES },
@@ -383,7 +402,7 @@ const STARTERS: PlanScenario[] = [
           {
             id: 'days', title: 'Days after', about: 'It is taking longer', icon: 'calendar',
             home: { jobs: [
-              { key: 'last', text: 'Work out how long your water, food, fuel and medication will last.' },
+              J.last,
               { key: 'goto', text: 'Decide what would make you leave, and where you would go.', go: PLACES },
               J.scam,
               { key: 'accounts', text: 'When services return, look over your bank account.' },
@@ -436,8 +455,9 @@ const STARTERS: PlanScenario[] = [
   },
 ];
 const MORE = groupParts(J);
-export const PLANS: PlanScenario[] = STARTERS.map((p) => ({
+const [FIRST, ...REST] = STARTERS.map((p) => ({
   ...p, sides: [...p.sides.map((s) => ({ ...s, moments: s.moments.map((m) => ({ ...m, ...MORE.parts[`${p.id}.${m.id}`] })) })), ...(MORE.sides[p.id] ?? [])],
 }));
+export const PLANS: PlanScenario[] = [FIRST, ...hazardPlans(J), ...REST];
 export const planOf = (id: string) => PLANS.find((p) => p.id === id);
 export const sourcesOf = (p: PlanScenario, who: Who) => [...p.from, ...(p.more[who] ?? [])];

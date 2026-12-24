@@ -599,7 +599,7 @@ export const AID: Record<string, Node> = {
     ['Meet outside, then call 911. Count everyone. Never go back in.', CALL],
     'Cannot get out? Close the door and put a wet towel under it. Call 911.',
     'Then open a window, and wave a bright cloth or a flashlight.',
-  ]),
+  ], { links: [{ label: 'It is not my building', icon: 'people', to: 'plan:house.close' }] }),
   gas: a('Go outside now', 'cloud', ['bcGas'], [
     'Stop. No flames, no light switches, and no phone inside.',
     'Get everyone out. Leave the doors open behind you.',

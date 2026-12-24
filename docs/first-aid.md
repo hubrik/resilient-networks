@@ -874,6 +874,8 @@ Sources: [Canadian Red Cross, First Aid & CPR learner guide, 2025](https://cdn.r
 5. Cannot get out? Close the door and put a wet towel under it. Call 911.
 6. Then open a window, and wave a bright cloth or a flashlight.
 
+Then: It is not my building → A home nearby is on fire
+
 Sources: [Canadian Red Cross, Home fires](https://redcross.ca/how-we-help/emergencies-and-disasters-in-canada/types-of-emergencies/home-fires); [Government of BC, Home fire escape planning](https://www2.gov.bc.ca/gov/content/safety/public-safety/fire-safety/fire-safety-education/fire-safety-toolkits/home-fire-escape-planning-toolkit)
 
 ### Go outside now

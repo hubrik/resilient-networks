@@ -225,7 +225,7 @@ export function stepsFrom(pasted: string): string[] {
 /** Plans for the dangers a group said it has come first. */
 export function byDanger<T extends { id: string }>(plans: T[], dangers: unknown): T[] {
   const said = Array.isArray(dangers) ? (dangers as string[]) : [];
-  const hit: Record<string, boolean> = { wildfire: said.some((d) => d === 'Wildfire' || d === 'Smoke'), cyber: said.some((d) => /outage|cyber/i.test(d)) };
+  const hit: Record<string, boolean> = { wildfire: said.some((d) => d === 'Wildfire' || d === 'Smoke'), cyber: said.some((d) => /outage|cyber/i.test(d)), flood: said.includes('Flood'), quake: said.includes('Earthquake') };
   return [...plans].sort((a, b) => Number(!!hit[b.id]) - Number(!!hit[a.id]));
 }
 

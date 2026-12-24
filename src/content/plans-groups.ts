@@ -61,79 +61,103 @@ export const GROUP_ROLES: Role[] = [
   },
 ];
 
+/** Jobs that come up in more than one plan, for the kinds of group in this file. */
+export const G = {
+  program: { key: 'program', fixed: true, text: 'The official emergency program leads. This group helps, and never posts an Alert or Order of its own.' },
+  wordfor: { key: 'wordfor', fixed: true, text: 'Pass on official news word for word, with a link and the time.' },
+  askprog: { key: 'askprog', text: 'Ask the emergency program what would help most, before you start anything.' },
+  freeline: { key: 'freeline', text: 'Do not call the parents. Ask one person who is with them for news.', why: 'Police, or the child, may be trying to get through.' },
+  ownplan: { key: 'ownplan', text: 'Follow your home’s and your neighbourhood’s plan first. The community’s work starts once people are safe.' },
+  openhall: { key: 'openhall', text: 'Decide if the gathering place opens, and tell everyone when.', go: PLACES },
+  gohome: { key: 'gohome', text: 'Send people home early, first those with children, animals or a long drive.' },
+  outdoor: { key: 'outdoor', text: 'Move, shorten or stop outdoor work while the air is smoky.' },
+  nextword: { key: 'nextword', text: 'Tell everyone when they will next hear from you, and keep to it.' },
+  alarm: { key: 'alarm', fixed: true, text: 'Raise the alarm. Everyone leaves by the nearest safe way out, visitors too.' },
+  outside: { key: 'outside', text: 'Go to the meeting point outside, away from the building and the road. If it is not safe there, keep going.', go: PLACES },
+  notback: { key: 'notback', fixed: true, text: 'Nobody goes back in until the fire crew says so.' },
+  staffsafe: { key: 'staffsafe', text: 'Check that everyone is safe and has somewhere to stay.', go: PEOPLE },
+  elsewhere: { key: 'elsewhere', text: 'Start with the work that cannot wait, from another place.' },
+  insurer: { key: 'insurer', text: 'Call your insurer before you clean up, and take photos first.' },
+  leavework: { key: 'leavework', fixed: true, text: 'Everyone leaves now. Nobody stays to protect the building or finish a job.' },
+  leavearea: { key: 'leavearea', fixed: true, text: 'Are you in the area of the Order? Leave now. Only people outside it carry on.' },
+  areas: { key: 'areas', text: 'Find out which areas nobody has heard from, and tell the emergency program.' },
+  stillout: { key: 'stillout', text: 'Ask each neighbourhood who still needs a bed, a ride or medicine.' },
+  onetext: { key: 'onetext', text: 'Send one text to the person you all chose far away. They tell the others.', why: 'Texts may get through when calls do not.' },
+  knock: { key: 'knock', text: 'No word from someone who lives alone? Ask a neighbour of theirs to knock.' },
+  nearyou: { key: 'nearyou', fixed: true, text: 'Is it near you? Follow your own home’s plan first. Tell us where you are going when you can.' },
+  oneasks: { key: 'oneasks', text: 'Not near you? One person asks how they are, by text, and tells everyone else.', why: 'Twenty calls use up their battery and their time.' },
+  offerbed: { key: 'offerbed', text: 'Offer a bed, a ride or pet care. Say for how many, and for how long.', go: BOARD },
+  noanswer: { key: 'noanswer', text: 'No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.' },
+  allsafe: { key: 'allsafe', text: 'Tell everyone who is safe, and where they are staying.', go: PEOPLE },
+  chores: { key: 'chores', text: 'Take something off their hands: calls, forms, school runs or meals.' },
+  weeks: { key: 'weeks', text: 'Keep checking in for the next few weeks. It is often harder later.' },
+  takein: { key: 'takein', text: 'Talk about who could take someone in, and for how long.', go: BOARD },
+} satisfies Record<string, Job>;
+export const HALL = ['lead', 'liaison', 'hall', 'contacts', 'news'];
+export const SITE = ['lead', 'rollcall', 'tellstaff', 'essential'];
+export const CITY = ['lead', 'liaison', 'news', 'contacts', 'centres'];
+
 export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 'lead' | 'homefirst' | 'called' | 'ownKids' | 'yards' | 'askPolice' | 'allBack' | 'del' | 'report' | 'stop' | 'noshare' | 'works' | 'scam' | 'meetdaily' | 'notes' | 'share' | 'rest' | 'official' | 'offline' | 'police' | 'fraud' | 'twostep' | 'update' | 'backup' | 'handover' | 'ess', Job>): { parts: Record<string, More>; sides: Record<string, Side[]>; } {
   const none: Part = { jobs: [] };
-  const program: Job = { key: 'program', fixed: true, text: 'The official emergency program leads. This group helps, and never posts an Alert or Order of its own.' };
-  const wordfor: Job = { key: 'wordfor', fixed: true, text: 'Pass on official news word for word, with a link and the time.' };
-  const askprog: Job = { key: 'askprog', text: 'Ask the emergency program what would help most, before you start anything.' };
-  const freeline: Job = { key: 'freeline', text: 'Do not call the parents. Ask one person who is with them for news.', why: 'Police, or the child, may be trying to get through.' };
-  const ownplan: Job = { key: 'ownplan', text: 'Follow your home’s and your neighbourhood’s plan first. The community’s work starts once people are safe.' };
-  const openhall: Job = { key: 'openhall', text: 'Decide if the gathering place opens, and tell everyone when.', go: PLACES };
-  const gohome: Job = { key: 'gohome', text: 'Send people home early, first those with children, animals or a long drive.' };
-  const outdoor: Job = { key: 'outdoor', text: 'Move, shorten or stop outdoor work while the air is smoky.' };
-  const nextword: Job = { key: 'nextword', text: 'Tell everyone when they will next hear from you, and keep to it.' };
-  const HALL = ['lead', 'liaison', 'hall', 'contacts', 'news'];
-  const SITE = ['lead', 'rollcall', 'tellstaff', 'essential'];
-  const CITY = ['lead', 'liaison', 'news', 'contacts', 'centres'];
 
   return {
     parts: {
       'wildfire.here': {
-        area: { jobs: [J.report, ownplan] },
+        area: { jobs: [J.report, G.ownplan] },
         work: { jobs: [
-          { key: 'alarm', fixed: true, text: 'Raise the alarm. Everyone leaves by the nearest safe way out, visitors too.' },
+          G.alarm,
           J.report,
-          { key: 'outside', text: 'Go to the meeting point outside, away from the building and the road. If it is not safe there, keep going.', go: PLACES },
-          { key: 'notback', fixed: true, text: 'Nobody goes back in until the fire crew says so.' },
+          G.outside,
+          G.notback,
         ], roles: ['lead', 'rollcall', 'assist', 'firstaid', 'greet'] },
       },
       'wildfire.smoke': {
-        area: { jobs: [J.homefirst, openhall, J.lead], roles: [...HALL, 'rides'] },
+        area: { jobs: [J.homefirst, G.openhall, J.lead], roles: [...HALL, 'rides'] },
         work: { jobs: [
-          outdoor,
+          G.outdoor,
           { key: 'notin', text: 'Decide who does not need to come in, and tell them today.' },
           { key: 'takewith', text: 'Agree what you would take or shut off if you had to leave, and who does it.' },
         ], roles: SITE },
-        civic: { jobs: [program, askprog, wordfor], roles: CITY },
+        civic: { jobs: [G.program, G.askprog, G.wordfor], roles: CITY },
       },
       'wildfire.alert': {
-        area: { jobs: [J.homefirst, openhall, J.lead], roles: [...HALL, 'rides', 'animals'] },
+        area: { jobs: [J.homefirst, G.openhall, J.lead], roles: [...HALL, 'rides', 'animals'] },
         work: { jobs: [
-          gohome,
+          G.gohome,
           { key: 'secure', text: 'Pack the contact list, the backup and what you cannot replace. Shut off only what is quick and safe.' },
-          nextword,
+          G.nextword,
         ], roles: SITE },
-        civic: { jobs: [program, wordfor, { key: 'reachall', text: 'Think of who will not see a post: no phone, no internet, another language, just visiting.' }], roles: [...CITY, 'rides'] },
+        civic: { jobs: [G.program, G.wordfor, { key: 'reachall', text: 'Think of who will not see a post: no phone, no internet, another language, just visiting.' }], roles: [...CITY, 'rides'] },
       },
       'wildfire.order': {
         area: { jobs: [J.stop, J.noone, J.arrived] },
         work: { jobs: [
-          { key: 'leavework', fixed: true, text: 'Everyone leaves now. Nobody stays to protect the building or finish a job.' },
+          G.leavework,
           J.noone, J.arrived,
         ] },
         civic: { jobs: [
-          { key: 'leavearea', fixed: true, text: 'Are you in the area of the Order? Leave now. Only people outside it carry on.' },
-          wordfor, J.noone,
+          G.leavearea,
+          G.wordfor, J.noone,
         ] },
       },
       'wildfire.out': {
-        area: { jobs: [J.arrived, { key: 'areas', text: 'Find out which areas nobody has heard from, and tell the emergency program.' }, J.beds, J.stayout] },
+        area: { jobs: [J.arrived, G.areas, J.beds, J.stayout] },
         work: { jobs: [
-          { key: 'staffsafe', text: 'Check that everyone is safe and has somewhere to stay.', go: PEOPLE },
-          { key: 'elsewhere', text: 'Start with the work that cannot wait, from another place.' },
-          nextword, J.stayout,
-          { key: 'insurer', text: 'Call your insurer before you clean up, and take photos first.' },
+          G.staffsafe,
+          G.elsewhere,
+          G.nextword, J.stayout,
+          G.insurer,
         ] },
         civic: { jobs: [
-          wordfor,
-          { key: 'stillout', text: 'Ask each neighbourhood who still needs a bed, a ride or medicine.' },
+          G.wordfor,
+          G.stillout,
           J.beds, J.ess, J.stayout,
         ] },
       },
       'child.first': {
         kin: { jobs: [
           { key: 'lookhome', text: 'Live close by? Look around your own place first. The child may be on the way to you.' },
-          freeline,
+          G.freeline,
           { key: 'tellsaw', text: 'Heard from the child today? Tell the parents or police at once, even if it seems small.' },
         ] },
         area: { jobs: [J.called, J.ownKids, J.yards, { key: 'offerhall', text: 'Offer the family and police a warm room with a toilet and a phone.' }], roles: ['lead', 'family', 'signin', 'hall'] },
@@ -146,13 +170,13 @@ export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 
       },
       'child.police': {
         kin: { jobs: [
-          freeline,
+          G.freeline,
           { key: 'goover', text: 'Ask if someone should come: to stay with the parents, or to look after their other children.' },
           J.noshare,
         ] },
         area: { jobs: [J.askPolice, J.handover], roles: ['lead', 'signin', 'hall'] },
         work: { jobs: [J.askPolice, J.handover], roles: ['lead', 'family'] },
-        civic: { jobs: [J.askPolice, wordfor, J.noshare] },
+        civic: { jobs: [J.askPolice, G.wordfor, J.noshare] },
       },
       'child.found': {
         kin: { jobs: [{ key: 'tellkin', text: 'Tell the relatives and friends who have been waiting for news.' }, J.del, { key: 'later', text: 'Give the family a quiet day. Offer a meal, and ask what they need later.' }] },
@@ -162,16 +186,16 @@ export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 
       },
       'cyber.hour': {
         kin: { jobs: [
-          { key: 'onetext', text: 'Send one text to the person you all chose far away. They tell the others.', why: 'Texts may get through when calls do not.' },
-          { key: 'knock', text: 'No word from someone who lives alone? Ask a neighbour of theirs to knock.' },
+          G.onetext,
+          G.knock,
         ] },
-        area: { jobs: [J.homefirst, openhall, J.lead], roles: [...HALL, 'supplies'] },
+        area: { jobs: [J.homefirst, G.openhall, J.lead], roles: [...HALL, 'supplies'] },
         work: { jobs: [
           J.works,
           { key: 'notsafe', text: 'Stop anything that is not safe without power, light or phones.' },
           { key: 'onpaper', text: 'Switch to paper: who is here, and what you must keep track of.' },
         ], roles: SITE },
-        civic: { jobs: [program, askprog, wordfor], roles: CITY },
+        civic: { jobs: [G.program, G.askprog, G.wordfor], roles: CITY },
       },
       'cyber.day': {
         kin: { jobs: [
@@ -182,12 +206,12 @@ export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 
         work: { jobs: [
           { key: 'tomorrow', text: 'Decide today if you open tomorrow, and tell everyone.' },
           { key: 'cold', text: 'Check food, medicine and anything else that has to stay cold.' },
-          nextword,
+          G.nextword,
         ], roles: SITE },
-        civic: { jobs: [wordfor, J.notes, { key: 'risk', text: 'Ask the agencies who know people at higher risk what they still need.' }], roles: [...CITY, 'supplies'] },
+        civic: { jobs: [G.wordfor, J.notes, { key: 'risk', text: 'Ask the agencies who know people at higher risk what they still need.' }], roles: [...CITY, 'supplies'] },
       },
       'cyber.days': {
-        kin: { jobs: [{ key: 'takein', text: 'Talk about who could take someone in, and for how long.', go: BOARD }, J.scam] },
+        kin: { jobs: [G.takein, J.scam] },
         area: { jobs: [J.share, J.rest, J.official], roles: [...HALL, 'supplies', 'warm'] },
         work: { jobs: [
           { key: 'paid', text: 'Work out how people will be paid, and tell them.' },
@@ -226,21 +250,21 @@ export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 
           {
             id: 'near', title: 'A fire is near one of us', about: 'Smoke, an Alert or an Order where they live', icon: 'flame', home: none, hood: none,
             kin: { jobs: [
-              { key: 'nearyou', fixed: true, text: 'Is it near you? Follow your own home’s plan first. Tell us where you are going when you can.' },
-              { key: 'oneasks', text: 'Not near you? One person asks how they are, by text, and tells everyone else.', why: 'Twenty calls use up their battery and their time.' },
-              { key: 'offerbed', text: 'Offer a bed, a ride or pet care. Say for how many, and for how long.', go: BOARD },
+              G.nearyou,
+              G.oneasks,
+              G.offerbed,
               { key: 'noroad', fixed: true, text: 'Do not drive toward the fire. People who are leaving, and crews, need the road.' },
-              { key: 'noanswer', text: 'No answer for longer than you agreed? Try a neighbour of theirs. If you think they are in danger, call 911 or the police where they live.' },
+              G.noanswer,
             ] },
           },
           {
             id: 'safe', title: 'They are out', about: 'Away from the fire', icon: 'shield-checkmark', home: none, hood: none,
             kin: { jobs: [
-              { key: 'allsafe', text: 'Tell everyone who is safe, and where they are staying.', go: PEOPLE },
+              G.allsafe,
               J.ess,
-              { key: 'chores', text: 'Take something off their hands: calls, forms, school runs or meals.' },
+              G.chores,
               J.stayout,
-              { key: 'weeks', text: 'Keep checking in for the next few weeks. It is often harder later.' },
+              G.weeks,
             ] },
           },
         ],

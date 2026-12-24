@@ -139,7 +139,8 @@ test('with few people at home, the most important jobs come first for each of th
   assert.deepEqual(deal([1], 3), [[1], [], []]);
 });
 test('plans for the dangers a group named come first', () => {
-  assert.deepEqual(byDanger(PLANS, ['Long power outage']).map((p) => p.id), ['cyber', 'wildfire', 'child']);
+  assert.deepEqual(byDanger(PLANS, ['Long power outage']).map((p) => p.id), ['cyber', 'wildfire', 'house', 'flood', 'quake', 'child']);
+  assert.deepEqual(byDanger(PLANS, ['Flood', 'Earthquake']).map((p) => p.id).slice(0, 2), ['flood', 'quake']);
   assert.deepEqual(byDanger(PLANS, undefined).map((p) => p.id), PLANS.map((p) => p.id));
 });
 
@@ -294,7 +295,7 @@ test('one name is told apart from two', () => {
 test('a plan counts as practised only by who did it, and only to the end', () => {
   const [home, hood] = [{ id: '', mine: true }, { id: 'h', mine: false }];
   const last = SCENARIOS.find((s) => s.id === 'fire')!.moments.length - 1;
-  const drills = [{ group: null, scenario: 'outage', at: 5 }, { group: 'h', scenario: 'fire', at: 7, moment: last }, { group: 'h', scenario: 'child', at: 8, moment: 0 }, { group: 'h', scenario: 'wildfire', at: 3 }, { group: 'h', scenario: 'outage', at: 9e15 }, { group: 'h', scenario: 'quake', at: 6 }, { group: 'h', scenario: 'wildfire', at: NaN }];
+  const drills = [{ group: null, scenario: 'outage', at: 5 }, { group: 'h', scenario: 'fire', at: 7, moment: last }, { group: 'h', scenario: 'child', at: 8, moment: 0 }, { group: 'h', scenario: 'wildfire', at: 3 }, { group: 'h', scenario: 'outage', at: 9e15 }, { group: 'h', scenario: 'one from later', at: 6 }, { group: 'h', scenario: 'wildfire', at: NaN }];
   assert.deepEqual(practisedAt(home, drills, 100), { 'cyber.down': 5 });
   assert.deepEqual(practisedAt(hood, drills, 100), { 'wildfire.wildfire': 7 });
 });
@@ -302,7 +303,7 @@ test('a plan counts as practised only by who did it, and only to the end', () =>
 test('a practice follows the plan, and what nobody had is named only once the list was used', () => {
   const fire = SCENARIOS.find((s) => s.id === 'fire')!;
   assert.deepEqual(fire.moments.map((_m, i) => practiceAt(fire, i)?.moment.id), ['here', 'here', 'order', 'out']);
-  assert.equal(practiceAt(SCENARIOS.find((s) => s.id === 'quake')!, 0), null);
+  assert.equal(practiceAt(SCENARIOS.find((s) => s.id === 'quake')!, 0)!.moment.id, 'check');
   const seen = [{ key: 'a' }, { key: 'b' }, { key: 'a' }];
   assert.deepEqual(leftOver(seen, () => false), []);
   assert.deepEqual(leftOver(seen, (k) => k === 'a'), [{ key: 'b' }]);
@@ -322,10 +323,12 @@ test('every kind of group someone can start has plans, and practices that fit', 
 });
 
 test('an Order leaves no group any roles, and every group has a job there that cannot be changed', () => {
-  const order = PLANS[0].sides[0].moments.find((m) => m.id === 'order')!;
-  for (const w of WHO.filter((x) => partOf(order, x).jobs.length)) {
-    assert.equal(partOf(order, w).roles, undefined, w);
-    if (w !== 'home') assert.ok(partOf(order, w).jobs[0].fixed, w);
+  for (const [plan, id] of [['wildfire', 'order'], ['flood', 'go']]) {
+    const order = PLANS.find((p) => p.id === plan)!.sides[0].moments.find((m) => m.id === id)!;
+    for (const w of WHO.filter((x) => partOf(order, x).jobs.length)) {
+      assert.equal(partOf(order, w).roles, undefined, `${plan} ${w}`);
+      if (w !== 'home') assert.ok(partOf(order, w).jobs[0].fixed, `${plan} ${w}`);
+    }
   }
 });
 
