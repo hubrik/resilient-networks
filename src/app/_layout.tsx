@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
+import { Loaded, Loading } from '../components/Loading';
 import { MenuFrame } from '../components/Menu';
 import { ReadyBridge } from '../components/Readiness';
 import { DatabaseProvider } from '../db/provider';
@@ -27,6 +29,10 @@ const PAGES = [
 export default function RootLayout() {
   // The main screens have a dark bar at the top. Pages are plain.
   const plain = { statusBarStyle: useColorScheme() === 'dark' ? 'light' : 'dark' } as const;
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const onReady = useCallback(() => setReady(true), []);
+  const onDone = useCallback(() => setLoading(false), []);
   return (
     <SafeAreaProvider>
       <DatabaseProvider>
@@ -39,7 +45,7 @@ export default function RootLayout() {
           <ReadyBridge />
           <BluetoothBridge />
           <MenuFrame>
-            <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light' }}>
+            <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light', ...(loading && plain) }}>
               {HOMES.map((name) => <Stack.Screen key={name} name={name} />)}
               <Stack.Screen name="welcome" options={plain} />
               {FULL_SCREEN.map((name) => <Stack.Screen key={name} name={name} options={full} />)}
@@ -47,8 +53,10 @@ export default function RootLayout() {
             </Stack>
           </MenuFrame>
           <BottomBar />
+          <Loaded onReady={onReady} />
         </SyncProvider>
       </DatabaseProvider>
+      {loading && <Loading ready={ready} onDone={onDone} />}
     </SafeAreaProvider>
   );
 }

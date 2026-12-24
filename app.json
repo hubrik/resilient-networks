@@ -41,6 +41,17 @@
       ],
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-blank.png",
+          "backgroundColor": "#eef3f6",
+          "dark": {
+            "image": "./assets/splash-blank.png",
+            "backgroundColor": "#061522"
+          }
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Shows local guidance, whether an official alert covers you, and where you are if you call 911. Shared only with groups you choose, and only during an emergency or a timed check-in.",
