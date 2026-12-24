@@ -41,8 +41,9 @@ export function usePosts(group: string) {
 export function useNews(group: string) {
   const { current, seen, now, items } = usePosts(group);
   const fresh = current.find((p) => isFresh(p, seen, now));
+  const urgent = current.find((p) => p.type === 'urgent' && isFresh(p, seen, now));
   const next = items.filter((i) => i.kind === 'meeting').map(meetingOf).filter((m) => (m.at ?? 0) > now).sort((a, b) => a.at! - b.at!)[0];
-  return { summary: fresh ? `New: ${short(fresh)}` : current[0] ? short(current[0]) : 'Nothing new', meetings: next ? `Next: ${when(next.at!)}` : 'None planned', next: !!next };
+  return { summary: fresh ? `New: ${short(fresh)}` : current[0] ? short(current[0]) : 'Nothing new', meetings: next ? `Next: ${when(next.at!)}` : 'None planned', next: !!next, urgent: urgent && short(urgent) };
 }
 
 /** Marks these as read. Read here is read on the home screen too. */

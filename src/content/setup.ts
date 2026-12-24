@@ -24,7 +24,7 @@ export const GO = {
   offers: { label: 'Add an offer', href: '/board?group=:g&tab=need' },
   buddies: { label: 'Open Buddies', href: '/board?group=:g&tab=buddy' },
   settings: { label: 'Open group settings', href: '/group-settings?group=:g' },
-  group: { label: 'Open the group', href: '/group/:g' },
+  group: { label: 'Open the group', href: '/group/:g?all=1' },
   news: { label: 'Write to everyone', href: '/write-post?group=:g' },
   room: { label: 'Open the organizers’ room', href: '/room?group=:g' },
   trip: { label: 'Set a check-in time', href: '/timer' },
