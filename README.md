@@ -83,13 +83,12 @@ Encryption, notifications and the app lock need an installed build. Expo Go stil
 
 ```bash
 npx eas-cli@latest init                                     # once: creates the project id that notifications need
-npx eas-cli@latest env:set                                  # EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY, for each environment
 npx eas-cli@latest build --profile development              # with the developer tools
 npx eas-cli@latest build --profile preview                  # for testers
 npx eas-cli@latest build --profile production --auto-submit # TestFlight and Play internal testing
 ```
 
-These need Apple and Google developer accounts. To let invitation links open from any text message, host a page with app links on your own domain and set `EXPO_PUBLIC_INVITE_URL`; until then invitations also include a short code to type.
+The server address and publishable key are in `eas.json`. They are not secrets: they ship inside the app. These need Apple and Google developer accounts. To let invitation links open from any text message, host a page with app links on your own domain and set `EXPO_PUBLIC_INVITE_URL`; until then invitations also include a short code to type.
 
 ## Run it
 
