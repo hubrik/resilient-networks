@@ -64,7 +64,7 @@ const ABOUT: [string, RegExp][] = [
   ['meet', /\b(meeting|gathering) (place|point|spot)\b|\bwhere you will meet\b|\bmeet at the same time and place\b/i],
   ['far', /\bwhere you (will meet|would go)\b/i],
   ['route', /\bwhich way you will go\b/i],
-  ['shelter', /\bwhere you would go\b/i],
+  ['shelter', /\b(where you would go|a cooler place to go|stay somewhere cooler)\b/i],
 ];
 export const about = (text: string) => ABOUT.flatMap(([type, words]) => (words.test(text) ? [type] : []));
 

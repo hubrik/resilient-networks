@@ -83,6 +83,32 @@ export const SCENARIOS: Scenario[] = [
     debrief: ['Which homes would be hit first?', 'Is there a way out that does not cross a creek?', 'What will we change before the spring?'],
   },
   {
+    id: 'winter',
+    title: 'Winter storm',
+    summary: 'Two days of snow and no power. Who has heat, and who needs it?',
+    tree: 'winter',
+    plan: { id: 'winter', side: 'winter' },
+    moments: [
+      { label: 'The day before', text: 'A storm warning: 40 cm of snow, then -20 °C.', ask: 'Say what you would do today, while the roads are still open.', at: 'coming' },
+      { label: 'That night', text: 'The power is out, and it is getting cold inside. The road is closed.', ask: 'Who has heat without power? Who would need to come over?', at: 'storm' },
+      { label: 'Two days later', text: 'The storm is over. One home has not answered since yesterday.', ask: 'Who goes to that door, and with whom? What gets dug out first?', at: 'clear' },
+    ],
+    debrief: ['How would each home stay warm safely?', 'Who would have been missed?', 'What will we change before next winter?'],
+  },
+  {
+    id: 'heat',
+    title: 'Extreme heat',
+    summary: 'Four hot days. Practise checking on each other.',
+    tree: 'heatwave',
+    plan: { id: 'heat', side: 'heat' },
+    moments: [
+      { label: 'Two days before', text: 'A heat warning: 40 °C by the weekend, and warm nights.', ask: 'Which is the coolest room each of you could use? Who has none?', at: 'ahead' },
+      { label: 'Day 2, evening', text: 'It is 32 °C inside some homes. One neighbour sounds confused on the phone.', ask: 'Say what you would do for that neighbour, and in what order. Do not call 911 for real.', at: 'hot' },
+      { label: 'Day 4', text: 'It has not cooled down at night. Everyone is tired.', ask: 'Who takes over the checking? Who should move somewhere cooler?', at: 'longer' },
+    ],
+    debrief: ['Who would nobody have checked on?', 'Do we know where it is cool, day and night?', 'What will we change before the summer?'],
+  },
+  {
     id: 'child',
     title: 'Lost child',
     summary: 'The first minutes. Nobody hides, and nobody calls 911.',

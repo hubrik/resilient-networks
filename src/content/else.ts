@@ -170,6 +170,7 @@ export const ELSE: Record<string, Node> = {
     { label: 'At home, with heat', icon: 'home', to: 'winterHome' },
     { label: 'At home, with no heat', icon: 'snow', to: 'noheat' },
     { label: 'Stuck in a vehicle', icon: 'car', to: 'winterCar' },
+    { label: 'At home, before the storm', icon: 'time', to: 'plan:winter.coming' },
   ]),
   winterHome: a('Stay in and stay warm', 'home', ['winter', 'cold', 'rcWinter'], [
     'Stay home until it passes, if you can. Bring pets inside.',

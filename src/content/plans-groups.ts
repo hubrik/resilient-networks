@@ -92,6 +92,7 @@ export const G = {
   chores: { key: 'chores', text: 'Take something off their hands: calls, forms, school runs or meals.' },
   weeks: { key: 'weeks', text: 'Keep checking in for the next few weeks. It is often harder later.' },
   takein: { key: 'takein', text: 'Talk about who could take someone in, and for how long.', go: BOARD },
+  reachall: { key: 'reachall', text: 'Think of who will not see a post: no phone, no internet, another language, just visiting.' },
 } satisfies Record<string, Job>;
 export const HALL = ['lead', 'liaison', 'hall', 'contacts', 'news'];
 export const SITE = ['lead', 'rollcall', 'tellstaff', 'essential'];
@@ -127,7 +128,7 @@ export function groupParts(J: Record<'beds' | 'stayout' | 'noone' | 'arrived' | 
           { key: 'secure', text: 'Pack the contact list, the backup and what you cannot replace. Shut off only what is quick and safe.' },
           G.nextword,
         ], roles: SITE },
-        civic: { jobs: [G.program, G.wordfor, { key: 'reachall', text: 'Think of who will not see a post: no phone, no internet, another language, just visiting.' }], roles: [...CITY, 'rides'] },
+        civic: { jobs: [G.program, G.wordfor, G.reachall], roles: [...CITY, 'rides'] },
       },
       'wildfire.order': {
         area: { jobs: [J.stop, J.noone, J.arrived] },
