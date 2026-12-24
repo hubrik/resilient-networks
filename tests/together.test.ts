@@ -238,6 +238,12 @@ test("organizers share the group's meeting places; nobody else can add or move o
   await all(a, b, a, c);
   const seen = await items(c, 'place');
   assert.deepEqual(seen.map((i) => [i.data.what, i.data.lat]), [['Community hall', 49.4928]]);
+  // An organizer can move it, even when the phone that saved it has a clock that is ahead.
+  await a.db.runAsync("UPDATE items SET at = at + 600000 WHERE id = ?", hall);
+  await all(a, c);
+  await a.engine.saveItem(g, 'place', { ...(await items(a, 'place'))[0].data, lat: 49.4931 }, hall);
+  await all(a, c);
+  assert.deepEqual((await items(c, 'place')).map((i) => [i.data.what, i.data.lat]), [['Community hall', 49.4931]]);
   // Places kept only on this phone go nowhere.
   await c.engine.saveItem('', 'place', { what: 'My sister', type: 'meet', lat: 49.3, lon: -117.6 });
   await all(c, a);

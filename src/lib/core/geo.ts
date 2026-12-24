@@ -33,6 +33,13 @@ export function howFar(m: number): string {
   return `${Math.round(m / 1000)} km`;
 }
 
+/** "12 m north-east": how far something was moved. Null when it is in the same spot. */
+export function movedBy(from: Point, to: Point): string | null {
+  const m = distance(from, to);
+  if (m < 1) return null;
+  return `${m < 50 ? `${Math.round(m)} m` : howFar(m)} ${direction(bearing(from, to))}`;
+}
+
 /** "49.49, -117.29", "49.49 N 117.29 W", or a map link with the coordinates in it. */
 export function parsePoint(text: string): Point | null {
   const s = text.trim();

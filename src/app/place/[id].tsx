@@ -1,5 +1,5 @@
 // One place: how far, which way, how to get there, and who uses it for what.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { close, Confirm, Page } from '../../components/Page';
 import { away, typeName } from '../../components/PlaceInfo';
@@ -23,7 +23,7 @@ export default function PlaceScreen() {
   const p = { lat: i.data.lat, lon: i.data.lon };
   const far = away(here, i);
   const turn = here && far !== 'you are here' ? bearing(here, p) : null;
-  const canRemove = !!engine && (!i.group_id || group?.role === 'organizer');
+  const canChange = !!engine && (!i.group_id || group?.role === 'organizer');
   return (
     <Page title={i.data.what} sub={i.group_id ? group?.name : 'Only on this phone'}>
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20 }}>
@@ -38,8 +38,9 @@ export default function PlaceScreen() {
       </Card>
       {!!i.data.detail && <P>{i.data.detail}</P>}
       <Button label="Open in maps" onPress={() => openMap(p.lat, p.lon, i.data.what)} />
+      {canChange && <Button label="Edit location" ghost onPress={() => router.push(`/move-place?id=${i.id}`)} />}
       <PlaceUses place={i} />
-      {canRemove && <Confirm label="Remove" sure={i.group_id ? `Remove “${i.data.what}” for everyone in the group?` : `Remove “${i.data.what}”?`} onConfirm={() => { void engine.removeItem(i.id); close(); }} />}
+      {canChange && <Confirm label="Remove" sure={i.group_id ? `Remove “${i.data.what}” for everyone in the group?` : `Remove “${i.data.what}”?`} onConfirm={() => { void engine.removeItem(i.id); close(); }} />}
     </Page>
   );
 }
