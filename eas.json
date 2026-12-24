@@ -4,7 +4,20 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "ios": {
+        "image": "latest"
+      },
+      "android": {
+        "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pikrboawcutdgprcktaq.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_7eBAzKNuR3X6Emx3iv3WxQ_FDDMx7Gt"
+      }
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
@@ -19,10 +32,12 @@
       }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
       "environment": "preview"
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
       "environment": "production"
     }
