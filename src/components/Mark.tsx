@@ -34,12 +34,13 @@ export function useMark(move: keyof typeof MOVES) {
   return { parts, play };
 }
 
-export function Mark({ size, color, parts }: { size: number; color: string; parts: Animated.Value[] }) {
+/** Without `parts` the logo stands still. */
+export function Mark({ size, color, parts }: { size: number; color: string; parts?: Animated.Value[] }) {
   return (
     <View style={{ width: size, height: size }}>
       {LETTERS.map((d, i) => (
         // The letters stand on a line 184 down in a drawing 200 high.
-        <Animated.View key={d} style={[StyleSheet.absoluteFill, { transformOrigin: '50% 92%', transform: [{ scaleY: parts[i] }] }]}>
+        <Animated.View key={d} style={[StyleSheet.absoluteFill, { transformOrigin: '50% 92%', transform: [{ scaleY: parts ? parts[i] : 1 }] }]}>
           <Svg width={size} height={size} viewBox="0 0 200 200"><Path d={d} fill={color} /></Svg>
         </Animated.View>
       ))}

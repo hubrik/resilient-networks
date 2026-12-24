@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { setMenu, useMenu } from '../lib/menu';
 import { HOMES, useGoHome, useWhere, type HomeHref } from '../lib/nav';
 import { useTheme } from '../lib/theme';
-import { Logo } from './Logo';
+import { Mark } from './Mark';
 
 /** `part` marks the item for a part of the bottom bar when it opens a page inside that part. */
 const ITEMS: { href: Href; part?: HomeHref; label: string; detail?: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -89,7 +89,7 @@ function Drawer({ open }: { open: boolean }) {
       <Animated.View {...swipe.panHandlers} style={[styles.panel, { backgroundColor: t.card, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-WIDTH, 0] }) }] }]}>
         <SafeAreaView edges={['top', 'left']} style={{ backgroundColor: t.lake }}>
           <View style={styles.brand}>
-            <Logo size={44} />
+            <Mark size={36} color="#fff" />
             <Text style={styles.brandText} maxFontSizeMultiplier={1.3}>Resilient Networks</Text>
           </View>
         </SafeAreaView>
