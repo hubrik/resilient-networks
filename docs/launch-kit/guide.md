@@ -8,7 +8,7 @@
 2. **Answer the welcome questions.** First name, region, household. You can skip any of them.
 3. **Join the group.** Open **People**, tap **+**, then **Join a group**. Scan the code on the poster or on a neighbour's phone, or type the short code.
 4. **Add three people.** Open **People**, tap **+**, then **Add a person**. Include someone who lives far away.
-5. **Turn on notifications** in Settings (the gear on Home, then Notifications and reminders), if you want to know when someone checks in.
+5. **Turn on notifications** in Settings (in the menu at the top left, then Notifications and reminders), if you want to know when someone checks in.
 
 ## In an emergency
 
@@ -26,7 +26,7 @@
 | "I'm safe", "I need help", and that you opened Emergency (you can turn this off) | Your emergency card |
 | Where you are, **only if you turn it on** for that group, and only during an emergency or a timed check-in | |
 
-Only the people in your groups can read your check-ins. We cannot. See **What I'm sharing** in Settings (the gear on Home) at any time.
+Only the people in your groups can read your check-ins. We cannot. See **What I'm sharing** in Settings (in the menu at the top left) at any time.
 
 ## No smartphone?
 

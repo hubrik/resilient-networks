@@ -56,7 +56,7 @@ export default function Home() {
 
   const timed = !!timer && !timer.done;
   return (
-    <Screen title="Home" logo action={{ icon: 'settings-outline', label: 'Settings', href: '/settings' }}>
+    <Screen title="Home" logo>
       <RollcallPrompt />
       <LateCard />
       {asking.length > 0 && <Links rows={asking.map((g) => how(g, 'How everyone is'))} />}
