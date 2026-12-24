@@ -2,7 +2,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWhere } from '../lib/nav';
 import { useTheme } from '../lib/theme';
@@ -13,8 +13,8 @@ export const close = () => (router.canGoBack() ? router.back() : router.replace(
 /** `closeLabel` puts a worded button on the right instead of the back arrow. Null leaves out both. */
 export function Page({ title, sub, closeLabel, onClose = close, action, fixed, children }: {
   title: string; sub?: string; closeLabel?: string | null; onClose?: () => void; children: ReactNode;
-  /** One icon on the right, such as a gear. `label` is read aloud. */
-  action?: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
+  /** One icon on the right, such as a gear. `label` is read aloud. `busy` shows a spinner in its place. */
+  action?: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; busy?: boolean; disabled?: boolean };
   /** The page does not scroll: its content fills the space, as a map does. */
   fixed?: boolean;
 }) {
@@ -35,8 +35,8 @@ export function Page({ title, sub, closeLabel, onClose = close, action, fixed, c
         </View>
         {closeLabel && <Button label={closeLabel} ghost onPress={onClose} max={1.5} />}
         {action && (
-          <Pressable onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Ionicons name={action.icon} size={24} color={t.lakeText} />
+          <Pressable onPress={action.onPress} disabled={action.busy || action.disabled} accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{ busy: !!action.busy, disabled: !!(action.busy || action.disabled) }} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: action.disabled ? 0.4 : pressed ? 0.6 : 1 })}>
+            {action.busy ? <ActivityIndicator color={t.lakeText} /> : <Ionicons name={action.icon} size={24} color={t.lakeText} />}
           </Pressable>
         )}
       </View>
