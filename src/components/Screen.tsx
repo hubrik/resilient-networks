@@ -19,7 +19,7 @@ function Header({ title, action, logo }: { title: string; action?: Action; logo?
   const online = useOnline();
   const { width, fontScale } = useWindowDimensions();
   // The logo sits in the exact middle. Where the word would run into it, a small icon or dot stands alone.
-  const word = !logo || width >= 350 + 90 * (Math.min(fontScale, 1.3) - 1);
+  const word = !logo || width >= 300 + 90 * (Math.min(fontScale, 1.3) - 1);
   return (
     <View style={[styles.header, { backgroundColor: t.lake }]}>
       {logo && <HeaderLogo title={title} />}

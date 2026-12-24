@@ -19,6 +19,7 @@ const ITEMS: { href: Href; part?: HomeHref; label: string; detail?: string; icon
   { href: '/records', label: 'My records', icon: 'document-text-outline' },
   { href: '/practice', label: 'Practice', icon: 'flag-outline' },
   { href: '/recover', label: 'Recovery', detail: 'After an emergency', icon: 'construct-outline' },
+  { href: '/settings', label: 'Settings', icon: 'settings-outline' },
 ];
 const isHome = (href: Href): href is HomeHref => (HOMES as readonly Href[]).includes(href);
 

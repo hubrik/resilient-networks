@@ -1,4 +1,4 @@
-// Settings: everything about how the app behaves, in one place, behind the gear on Home.
+// Settings: everything about how the app behaves, in one place, opened from the menu.
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
