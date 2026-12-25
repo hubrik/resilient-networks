@@ -31,13 +31,14 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
 - **Other groups.** What relatives, communities, organizations and cities do is mostly our own wording. The role cards come from Vancouver’s community hubs, and the workplace steps from WorkSafeBC and CCOHS, in outline only. No source says how relatives should share out checking in and offering beds.
 - **Privacy after a hack.** The page we used is about federal law. Many BC organizations fall under BC’s own law, so the app only says to ask the commissioner’s office.
+- **Not at home during a wildfire.** The BC pages we read do not cover it, so what to do close to home, away and on the road is our own wording, except for driving and being caught in a vehicle, which follow the Government of Alberta. A local emergency program should check it, above all going home during an Alert, and a fire chief the advice for a vehicle.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
 ## Plans
 
 ### Wildfire
 
-Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/gov/content/safety/wildfire-status/contact-channels); [Government of BC, Preparing for wildfire evacuation](https://news.gov.bc.ca/factsheets/preparing-for-wildfire-evacuation); [PreparedBC, Stay safe during a wildfire](https://www2.gov.bc.ca/gov/content/safety/emergency-preparedness-response-recovery/preparedbc/know-your-hazards/wildfires/during-wildfire); [Government of BC, Support services during an emergency](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [WorkSafeBC, Review wildfire evacuation plans](https://www.worksafebc.com/en/about-us/news-events/news-releases/2026/August/worksafebc-urges-employers-to-review-wildfire-evacuation-plans); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html)
+Sources: [BC Wildfire Service, How to report a wildfire](https://www2.gov.bc.ca/gov/content/safety/wildfire-status/contact-channels); [Government of BC, Preparing for wildfire evacuation](https://news.gov.bc.ca/factsheets/preparing-for-wildfire-evacuation); [PreparedBC, Stay safe during a wildfire](https://www2.gov.bc.ca/gov/content/safety/emergency-preparedness-response-recovery/preparedbc/know-your-hazards/wildfires/during-wildfire); [Government of Alberta, Wildfire preparedness](https://www.alberta.ca/wildfire-preparedness); [Government of BC, Support services during an emergency](https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how); [City of Vancouver, Role cards for community hubs](https://vancouver.ca/files/cov/resilient-vancouver-role-lanyards.pdf); [WorkSafeBC, Review wildfire evacuation plans](https://www.worksafebc.com/en/about-us/news-events/news-releases/2026/August/worksafebc-urges-employers-to-review-wildfire-evacuation-plans); [Canadian Centre for Occupational Health and Safety, Emergency response planning](https://www.ccohs.ca/oshanswers/hsprograms/planning.html)
 
 #### Wildfire: Fire here now
 
@@ -72,6 +73,31 @@ Roles, most important first: Lead, Scribe, Sweepers, First aid, Traffic, Lookout
 4. Nobody goes back in until the fire crew says so. _(cannot be changed)_
 
 Roles, most important first: Lead, Roll call, Help getting out, First aid, Meet the fire crew.
+
+**Close to home, in place of the guide's steps**
+
+1. Get away from where you are, with everyone who is with you. Do not go home for things.
+
+Then the jobs for home, without: “Get everyone out, with pets if you can reach them. Do not pack.”
+
+**Away from home, in place of the guide's steps**
+
+1. Is it close to you? Move away from it now, with everyone who is with you.
+2. Is it near your home? Do not go there.
+3. Someone may be at home? Call and tell them to leave now.
+4. Cannot reach them? Call 911 and say who may be there.
+5. Tell your groups you are away, so nobody searches for you.
+
+Then the jobs for home, without: “Get everyone out, with pets if you can reach them. Do not pack.” “Move away from the fire. If your neighbourhood has a meeting place and the way is safe, go there first.” “Tell your people you are safe, and where you are going.”
+
+**On the road, in place of the guide's steps**
+
+1. Turn away from the fire, if you can do it safely.
+2. Close windows and vents. Drive slowly, with low beams on.
+3. Cannot get out? Call 911. Stay in the vehicle, and do not try to escape on foot.
+4. If you must stop, stop off the road, away from trees and flames.
+
+Then the jobs for home, without: “Get everyone out, with pets if you can reach them. Do not pack.” “Move away from the fire. If your neighbourhood has a meeting place and the way is safe, go there first.”
 
 #### Wildfire: Smoke nearby
 
@@ -171,6 +197,35 @@ Roles, most important first: Lead, Roll call, Tell everyone, Work that cannot st
 
 Roles, most important first: Lead, Link to officials, News, Neighbourhood contacts, Places people can go, Rides.
 
+**Close to home, in place of the guide's steps**
+
+1. Go home and get ready only if there is no Order there, the road is open, and you see no flames.
+2. Put your kit, medication and pets in the car, facing out.
+3. Close all windows and doors.
+4. Check on the neighbours on your list.
+5. Keep listening for an Order. If it comes, do not go home first.
+
+Then the jobs for home.
+
+**Away from home, in place of the guide's steps** (titled “Evacuation Alert”)
+
+1. Is the Alert where you are? Get ready to leave from there.
+2. Find out if anyone is at your home, or any pet.
+3. Ask someone nearby to help them get ready, or to bring them to you.
+4. Thinking of going home? Only if there is no Order, someone there needs you, the road is open, and you can leave again quickly.
+5. Agree where you will all meet, outside the Alert area.
+6. Keep listening for an Order. If it comes, do not go there.
+
+Then the jobs for home, without: “Bring pets inside now, with a leash or carrier ready.” “Pack daily medication, and a list of what each person takes.” “Charge medical equipment and its backup battery.” “Pack ID, insurance papers and the photos you cannot replace.” “No car? Agree now who will take you, and who you ask if they are away.” “Agree which way you will go, and where you will meet.”
+
+**On the road, in place of the guide's steps**
+
+1. Stop somewhere safe, off the road.
+2. Check if there is an Order, or a closed road, ahead of you.
+3. Then tap Change above, and say if you are close to home or away from home.
+
+Then the jobs for home, without: “Bring pets inside now, with a leash or carrier ready.” “Arrange where livestock will go, and move them early.” “Start early with anyone who needs more time or help to leave.” “Pack daily medication, and a list of what each person takes.” “Charge medical equipment and its backup battery.” “Pack ID, insurance papers and the photos you cannot replace.” “No car? Agree now who will take you, and who you ask if they are away.” “Agree which way you will go, and where you will meet.”
+
 #### Wildfire: Order: go now
 
 Emergency guide first: Leave now (`order`).
@@ -205,6 +260,39 @@ Emergency guide first: Leave now (`order`).
 1. Are you in the area of the Order? Leave now. Only people outside it carry on. _(cannot be changed)_
 2. Pass on official news word for word, with a link and the time. _(cannot be changed)_
 3. Not sure someone got out? Tell 911 or a responder. Do not go back to look. _(cannot be changed)_
+
+**Close to home, in place of the guide's steps**
+
+1. Leave from where you are, by the route officials give. Do not go home first.
+2. Someone may be at home? Call and tell them to leave now.
+3. Cannot reach them? Call 911 and say who may be there.
+4. Pets or livestock left behind? Tell officials where they are.
+5. Tell your people where you are going.
+6. Register with Emergency Support Services when you arrive.
+
+Then the jobs for home, without: “Close and latch gates, but do not lock them.” “Tell your people you are safe, and where you are going.”
+
+**Away from home, in place of the guide's steps** (titled “Evacuation Order”)
+
+1. Is the Order where you are? Leave now, by the route officials give.
+2. Is it at your home? Do not go back, for anything.
+3. Someone may be at home? Call and tell them to leave now.
+4. Cannot reach them? Call 911 and say who may be there.
+5. Pets or livestock left behind? Tell officials where they are.
+6. Tell your people you are away, and agree where to meet.
+
+Then the jobs for home, without: “Close and latch gates, but do not lock them.” “Tell your people you are safe, and where you are going.”
+
+**On the road, in place of the guide's steps**
+
+1. Follow the official route out. Do not turn back.
+2. Close windows and vents. Drive slowly, with low beams on.
+3. Cannot get out? Call 911. Stay in the vehicle, and do not try to escape on foot.
+4. Someone may be at home? Call and tell them to leave now.
+5. Cannot reach them? Call 911 and say who may be there.
+6. Register with Emergency Support Services when you arrive.
+
+Then the jobs for home, without: “Close and latch gates, but do not lock them.”
 
 #### Wildfire: Once you are out
 

@@ -6,6 +6,7 @@ import { AID } from '../src/content/aid.ts';
 import { ELSE } from '../src/content/else.ts';
 import { PLANS, PLAN_SOURCES, ROLES, WHO, partOf, roleOf, sourcesOf, type Part, type Who } from '../src/content/plans.ts';
 import { SOURCES, TREE, type Node } from '../src/content/tree.ts';
+import { VERSIONS, type Elsewhere } from '../src/content/where.ts';
 
 const name = (id: string) => {
   const n = TREE[id];
@@ -123,6 +124,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 - **Gas.** The BC page says to leave natural gas on when you evacuate. The plans do not mention it.
 - **Other groups.** What relatives, communities, organizations and cities do is mostly our own wording. The role cards come from Vancouver’s community hubs, and the workplace steps from WorkSafeBC and CCOHS, in outline only. No source says how relatives should share out checking in and offering beds.
 - **Privacy after a hack.** The page we used is about federal law. Many BC organizations fall under BC’s own law, so the app only says to ask the commissioner’s office.
+- **Not at home during a wildfire.** The BC pages we read do not cover it, so what to do close to home, away and on the road is our own wording, except for driving and being caught in a vehicle, which follow the Government of Alberta. A local emergency program should check it, above all going home during an Alert, and a fire chief the advice for a vehicle.
 - **BC only.** The wildfire numbers and Emergency Support Services.
 
 ## Plans
@@ -130,6 +132,7 @@ that read the sources through a tool that summarizes pages. Check the wording ag
 {
   const out = [STARTER];
   const NAMES: Record<Who, string> = { home: 'At home', hood: 'In a neighbourhood', kin: 'Relatives and friends', area: 'In a community', work: 'In an organization', civic: 'In a city or region' };
+  const ELSEWHERE: Record<Elsewhere, string> = { close: 'Close to home', away: 'Away from home', road: 'On the road' };
   const part = (who: string, p: Part) => {
     if (!p.jobs.length) return;
     out.push(`**${who}**\n\n${p.jobs.map((j, i) => `${i + 1}. ${j.text}${j.only ? ` _(only if: ${j.only})_` : ''}${j.fixed ? ' _(cannot be changed)_' : ''}${j.why ? ` _${j.why}_` : ''}`).join('\n')}\n`);
@@ -141,6 +144,15 @@ that read the sources through a tool that summarizes pages. Check the wording ag
       out.push(`#### ${p.sides.length > 1 ? `${s.title}: ` : ''}${m.title}\n`);
       if (m.guide) out.push(`Emergency guide first: ${m.guide.map((g) => `${name(g)} (\`${g}\`)`).join(', ')}.\n`);
       for (const w of WHO) part(NAMES[w], partOf(m, w));
+      for (const [id, places] of Object.entries(VERSIONS)) {
+        const n = TREE[id];
+        if (n.kind !== 'action' || n.moment?.plan !== p.id || n.moment.side !== s.id || n.moment.id !== m.id) continue;
+        for (const [where, version] of Object.entries(places)) {
+          const without = version.drop.map((k) => m.home.jobs.find((j) => j.key === k)!.text);
+          out.push(`**${ELSEWHERE[where as Elsewhere]}, in place of the guide's steps**${version.title ? ` (titled “${version.title}”)` : ''}\n\n${version.steps.map((x, i) => `${i + 1}. ${x.text}`).join('\n')}\n`);
+          out.push(without.length ? `Then the jobs for home, without: ${without.map((x) => `“${x}”`).join(' ')}\n` : 'Then the jobs for home.\n');
+        }
+      }
     }
   }
   out.push('## Roles\n');

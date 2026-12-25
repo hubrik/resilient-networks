@@ -54,11 +54,11 @@ export type Node = Question | Action;
 const q = (text: string, icon: IconName, answers: Answer[], showAlert = false): Question => ({ kind: 'question', text, icon, answers, showAlert });
 const a = (title: string, icon: IconName, steps: (string | [text: string, go: Go])[], extra: Partial<Action> = {}): Action => ({ kind: 'action', title, icon, steps: steps.map((s) => (typeof s === 'string' ? { text: s } : { text: s[0], go: s[1] })), ...extra });
 
-const CALL: Go = { label: 'Call 911', tel: '911' };
-const ALERTS: Go = { label: 'See alerts', href: '/alerts' };
-const KIT: Go = { label: 'Open my kit list', href: '/step/kit?now=1' };
-const PEOPLE: Go = { label: 'See my people', href: '/people' };
-const PLACES: Go = { label: 'See my places', href: '/places' };
+export const CALL: Go = { label: 'Call 911', tel: '911' };
+export const ALERTS: Go = { label: 'See alerts', href: '/alerts' };
+export const KIT: Go = { label: 'Open my kit list', href: '/step/kit?now=1' };
+export const PEOPLE: Go = { label: 'See my people', href: '/people' };
+export const PLACES: Go = { label: 'See my places', href: '/places' };
 
 export const TREE: Record<string, Node> = {
   start: q('Is anyone hurt or in danger right now?', 'heart', [

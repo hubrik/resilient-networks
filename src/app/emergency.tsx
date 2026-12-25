@@ -11,10 +11,12 @@ import { close as leave } from '../components/Page';
 import { statusLine } from '../lib/people';
 import { inPlan, PlanJobs, PlanLinks } from '../components/PlanNow';
 import { Tell911 } from '../components/Tell911';
+import { OrderLine, WhereLine } from '../components/WhereLine';
 import { when } from '../lib/when';
 import { Button, P, useOnline } from '../components/ui';
 import { AID } from '../content/aid';
 import { PLAN_SOURCES, planOf } from '../content/plans';
+import { asksWhere, versionAt } from '../content/where';
 import { CALM, SOURCES, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
@@ -23,6 +25,7 @@ import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
 import { useTheme } from '../lib/theme';
 import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
+import { useWhere } from '../lib/where';
 import type { Company } from '../lib/core/plans.ts';
 import type { MedCard } from '../lib/core/card.ts';
 import { useOwners } from '../lib/plans';
@@ -71,10 +74,19 @@ export default function Emergency() {
   const id = path[path.length - 1];
   const node = TREE[id];
   const owners = useOwners();
-  const now = node.kind === 'action' && node.moment && owners ? inPlan(node.moment, owners) : null;
-  const official = alertNow(useAlerts(), useSecret());
+  const at = useWhere();
+  // The steps for someone who is not at home. Null at home, or when nobody knows.
+  const version = versionAt(id, at.where);
+  const steps = node.kind === 'action' ? version?.steps ?? node.steps : [];
+  const title = node.kind === 'action' ? version?.title ?? node.title : '';
+  const wildfire = node.kind === 'action' && (id === 'check' || (node.moment?.plan === 'wildfire' && ['smoke', 'alert', 'order'].includes(node.moment.id)));
+  // Going home to get ready is the one version where the way out from home still holds.
+  const fromHome = !version || (id === 'ready' && at.where === 'close');
+  const now = node.kind === 'action' && node.moment && owners ? inPlan(node.moment, owners, version && { drop: version.drop, near: at.where === 'close' }) : null;
+  const alerts = useAlerts();
+  const official = alertNow(alerts, useSecret());
   const shown = node.kind === 'question' && node.showAlert ? official : null;
-  const words = `${shown?.title ? `${practice ? 'This alert is real. ' : ''}${shown.title}. ` : ''}${spoken(node, now ? now.jobs.slice(0, 5).map((j) => j.text) : [])}`;
+  const words = `${shown?.title ? `${practice ? 'This alert is real. ' : ''}${shown.title}. ` : ''}${spoken(node.kind === 'action' ? { ...node, title, steps } : node, now ? now.jobs.slice(0, 5).map((j) => j.text) : [])}`;
   const plan = answers.plan ?? {};
   const routes = answers.routes ?? {};
 
@@ -97,10 +109,12 @@ export default function Emergency() {
 
   const go = (to: string) => {
     setNote('');
+    at.settle();
     setPath((p) => [...p, to]);
   };
   const back = () => {
     setNote('');
+    at.settle();
     setPath((p) => (p.length > 1 ? p.slice(0, -1) : p));
   };
   const close = () => {
@@ -136,14 +150,15 @@ export default function Emergency() {
     setSaid(kind);
   };
   const text = async (kind: 'checkin' | 'help', n?: number) => {
-    const meet = String(plan.meet ?? '');
+    // The meeting place is near home, so it is only named by someone who is there or has not said.
+    const meet = !at.where || at.where === 'home' ? String(plan.meet ?? '') : '';
     const body = kind === 'checkin' ? `I'm safe.${meet ? ` Heading to ${meet}.` : ''}` : 'I need help.';
     setNote(TEXTED[await textKeyContacts(db, body, n).catch(() => 'no-texting' as const)]);
   };
 
   // Where to send help: open on the two screens about calling, one tap away on every other screen
   // with a 911 call on it, so it never pushes first aid steps down.
-  const calls = node.kind === 'action' && (node.call911 || node.steps.some((s) => s.go && 'tel' in s.go && s.go.tel === '911'));
+  const calls = node.kind === 'action' && (node.call911 || steps.some((s) => s.go && 'tel' in s.go && s.go.tel === '911'));
   const where = id === 'danger' ? <Tell911 key={id} /> : id === 'nocall' ? <Tell911 key={id} text practice={practice} /> : calls && (
     <>
       <Button ghost icon="location" label={showWhere ? 'Hide where I am' : 'Where I am, to tell 911'} onPress={() => setShowWhere(!showWhere)} />
@@ -177,28 +192,30 @@ export default function Emergency() {
         </>
       ) : (
         <>
-          <Head icon={node.icon} calm={CALM.action} text={node.title} note={node.note} />
+          <Head icon={node.icon} calm={CALM.action} text={title} note={node.note} />
           {node.call911 && <Button big label="Call 911" icon="call" color={t.red} onPress={() => call('911')} style={{ minHeight: 72, borderRadius: 20 }} />}
           {node.call911 && where}
-          <Steps>
-            {node.steps.map((s, i) => (
-              <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${i}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${i}`]: !x[`${id}:${i}`] }))} />
+          {wildfire && <OrderLine now={at} alerts={alerts} practice={practice} onOrder={id === 'order' ? undefined : () => go('order')} />}
+          {asksWhere(id) && <WhereLine key={id} now={at} quick={id === 'plan:wildfire.here'} />}
+          {steps.length > 0 && <Steps>
+            {steps.map((s) => (
+              <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${s.text}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${s.text}`]: !x[`${id}:${s.text}`] }))} />
             ))}
-          </Steps>
+          </Steps>}
           {now && <PlanJobs key={`${now.plan}.${now.moment}`} now={now} here={here} onHere={setHere} ticked={ticked} onTick={(k) => setTicked((x) => ({ ...x, [k]: !x[k] }))} onGo={follow} />}
           {!node.call911 && where}
           {node.showPlan && (
             <Panel title="Where to go, and who to call">
-              <Fact first icon="location" label="Meet at" value={plan.meet} />
+              <Fact first icon="location" label="Meet at" value={fromHome ? plan.meet : plan.meetFar} />
               <Fact icon="call" label="Call" value={plan.contact} />
-              <Fact icon="navigate" label="Route" value={routes.main} />
-              <Fact icon="git-branch" label="Or" value={routes.second} />
+              {fromHome && <Fact icon="navigate" label="Route" value={routes.main} />}
+              {fromHome && <Fact icon="git-branch" label="Or" value={routes.second} />}
             </Panel>
           )}
           {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} urgent={l.urgent} onPress={() => go(l.to)} />)}
           {now && <PlanLinks now={now} />}
           {node.call911 && !online && id !== 'danger' && id !== 'nocall' && <Pick icon="cloud-offline" label="The call will not go through" onPress={() => go('nocall')} />}
-          {node.showPlan && !practice && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
+          {node.showPlan && !practice && fromHome && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
           {!practice && cards.map((c, i) => {
             const whose = c.mine ? 'my medical details' : `medical details for ${c.full}`;
             return (

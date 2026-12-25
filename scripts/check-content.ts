@@ -1,9 +1,10 @@
 // Checks the emergency tree: every link resolves, no question has more than
 // 4 answers, and every path from 'start' reaches an action screen.
 import { existsSync } from 'node:fs';
+import { VERSIONS } from '../src/content/where.ts';
 import { AID } from '../src/content/aid.ts';
 import { ELSE } from '../src/content/else.ts';
-import { SOURCES, TREE } from '../src/content/tree.ts';
+import { SOURCES, TREE, type Step } from '../src/content/tree.ts';
 import { SCENARIOS } from '../src/content/scenarios.ts';
 import { BUNDLED, applyRegion, chain } from '../src/content/regions.ts';
 import { KINDS } from '../src/content/kinds.ts';
@@ -12,19 +13,31 @@ import { PLANS, PLAN_SOURCES, WHO, partOf, sourcesOf, ROLES, roleOf, type Job } 
 import { STEPS } from '../src/content/steps.ts';
 
 const errors: string[] = [];
-for (const [id, n] of Object.entries(TREE)) {
-  const targets = n.kind === 'question' ? n.answers.map((a) => a.to) : [...(n.links ?? []).map((l) => l.to), ...n.steps.flatMap((s) => (s.go && 'to' in s.go ? [s.go.to] : []))];
-  for (const to of targets) if (!TREE[to]) errors.push(`${id} -> missing node "${to}"`);
-  if (n.kind === 'action') for (const { text, go } of n.steps) {
+const checkSteps = (id: string, steps: Step[]) => {
+  for (const { text, go } of steps) {
     if (!go) continue;
     const page = 'href' in go ? go.href.split('?')[0] : '';
+    if ('to' in go && !TREE[go.to]) errors.push(`${id} -> missing node "${go.to}"`);
     if ('tel' in go && !/^\d{3,11}$/.test(go.tel)) errors.push(`${id}: "${text}" calls "${go.tel}", which is not a number`);
     if ('url' in go && !go.url.startsWith('https://')) errors.push(`${id}: "${text}" must link to https`);
     if (page.startsWith('/step/') ? !STEPS.some((s) => s.id === page.slice(6)) : page && !existsSync(new URL(`../src/app${page}.tsx`, import.meta.url))) errors.push(`${id}: "${text}" opens a missing page "${page}"`);
   }
-  if (n.kind === 'action' && n.steps.length > 6) errors.push(`${id} has ${n.steps.length} steps (max 6)`);
+  if (steps.length > 6) errors.push(`${id} has ${steps.length} steps (max 6)`);
+};
+for (const [id, n] of Object.entries(TREE)) {
+  const targets = n.kind === 'question' ? n.answers.map((a) => a.to) : (n.links ?? []).map((l) => l.to);
+  for (const to of targets) if (!TREE[to]) errors.push(`${id} -> missing node "${to}"`);
+  if (n.kind === 'action') checkSteps(id, n.steps);
   if (n.kind === 'question' && n.answers.length > 4) errors.push(`${id} has ${n.answers.length} answers (max 4)`);
   if (n.kind === 'question' && n.answers.length < 2) errors.push(`${id} has fewer than 2 answers`);
+}
+// Versions for someone who is not at home belong to a real screen, and only leave out jobs its plan has.
+for (const [id, places] of Object.entries(VERSIONS)) for (const [where, { steps, drop }] of Object.entries(places)) {
+  const n = TREE[id];
+  if (n?.kind !== 'action' || !n.moment) { errors.push(`version of "${id}": no such screen of a plan`); continue; }
+  checkSteps(`${id}, ${where}`, steps);
+  const jobs = PLANS.find((p) => p.id === n.moment!.plan)!.sides.find((s) => s.id === n.moment!.side)!.moments.find((m) => m.id === n.moment!.id)!.home.jobs;
+  for (const key of drop) if (!jobs.some((j) => j.key === key)) errors.push(`${id}, ${where}: leaves out "${key}", which the plan does not have`);
 }
 // First aid and "Something else" say where every screen of steps comes from, and no source is left behind.
 const sourced = Object.entries({ ...AID, ...ELSE });
