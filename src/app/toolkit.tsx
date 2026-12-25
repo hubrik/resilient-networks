@@ -6,7 +6,7 @@ import { Links } from '../components/List';
 import { when } from '../lib/when';
 import { Screen } from '../components/Screen';
 import { Button, Field } from '../components/ui';
-import { getSetting, useQuery } from '../db';
+import { getRepairs, getSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
 import { getPets } from '../lib/pets';
 import { useTheme } from '../lib/theme';
@@ -14,12 +14,14 @@ import { useTheme } from '../lib/theme';
 export default function Toolkit() {
   const timer = useQuery((d) => getSetting<MyTimer | null>(d, 'timer', null), null);
   const pets = useQuery(getPets, []);
+  const broken = useQuery(getRepairs, { list: [], uid: '' }).list.length;
   return (
     <Screen title="Toolkit">
       <AskBox />
       <Links
         rows={[
           { href: '/records', title: 'My records', detail: 'Emergency cards, rescue sheet, documents, kit dates', icon: 'document-text-outline' },
+          { href: '/repairs', title: 'Repairs', detail: broken ? `${broken} ${broken === 1 ? 'thing needs' : 'things need'} repair` : 'Keep track of what needs fixing', icon: 'build-outline' },
           { href: '/pets', title: 'Pets', detail: pets.length ? pets.map((p) => p.what).join(', ') : 'Photos and details, ready to share', icon: 'paw-outline' },
           { href: '/timer', title: 'Timed check-in', detail: timer && !timer.done ? `Check in by ${when(timer.due)}` : 'For a drive, a hike or working alone', icon: 'timer-outline' },
           { href: '/practice', title: 'Practice', detail: 'Try a scenario, alone or together', icon: 'flag-outline' },

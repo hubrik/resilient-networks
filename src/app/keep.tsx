@@ -10,6 +10,7 @@ import { DateField } from '../components/DateField';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
 import { StoredPhoto } from '../components/Photo';
+import { RepairFlag, useRepairFilter } from '../components/Repair';
 import { Button, Card, Chip, Field, P } from '../components/ui';
 import { getItems, useQuery } from '../db';
 import { useStorage } from '../db/provider';
@@ -54,6 +55,7 @@ function Body({ kind }: { kind: Kind }) {
   const [note, setNote] = useState('');
   const [now] = useState(Date.now);
   const x = TEXT[kind];
+  const { shown, filter } = useRepairFilter(items);
   if (kind !== 'kit' && mode !== 'encrypted') return <P>This version of the app cannot lock what you save, so it does not keep documents. The installed version does.</P>;
   const add = async (d: New, photo: Photo | null) => {
     if (!engine) return;
@@ -63,7 +65,7 @@ function Body({ kind }: { kind: Kind }) {
     const reminded = !d.expires || (await enableReminders(db).catch(() => false));
     setNote(reminded ? 'Saved.' : "Saved, but this phone will not remind you: notifications are off for this app in the phone's settings.");
   };
-  const sorted = kind === 'kit' ? [...items].sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)) : items;
+  const sorted = kind === 'kit' ? [...shown].sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)) : shown;
   return (
     <>
       <P>{x.intro}</P>
@@ -71,6 +73,7 @@ function Body({ kind }: { kind: Kind }) {
         {(close) => <Form kind={kind} have={items.map((i) => i.data.what)} onSave={async (d, photo) => { await add(d, photo); close(); }} />}
       </Adder>
       {!!note && <P>{note}</P>}
+      {filter}
       {sorted.map((i) => {
         const e = i.data.expires;
         return (
@@ -79,6 +82,7 @@ function Body({ kind }: { kind: Kind }) {
             {!!i.data.detail && <P>{i.data.detail}</P>}
             {!!e && <Text style={{ fontWeight: '700', color: e < now ? t.redText : e < now + 30 * 86400_000 ? t.fireText : t.mute }}>{e < now ? 'Expired' : 'Expires'} {day(e)}</Text>}
             {i.data.photo && <StoredPhoto source={`db:${i.id}`} label={`Photo of ${i.data.what}. Tap to enlarge`} size={96} />}
+            {kind !== 'doc' && <RepairFlag i={i} />}
             <Confirm label="Delete" sure={`Delete ${i.data.what} from this phone?`} onConfirm={() => engine?.removeItem(i.id)} />
           </Card>
         );

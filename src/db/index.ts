@@ -4,6 +4,7 @@ import { meetingOf } from '../lib/core/meetings.ts';
 import { toPass, type TotalsAnswers } from '../lib/core/links.ts';
 import { answersTask } from '../lib/core/news.ts';
 import { everyday } from '../lib/core/places.ts';
+import { REPAIR_KINDS, repairs, type Repair } from '../lib/core/repairs.ts';
 import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -240,7 +241,7 @@ export async function getUnsent(db: SQLiteDatabase, groupId: string): Promise<st
 /** Something a group keeps together, or (with an empty group) kept only on this phone. An empty owner is this person. */
 export type Item = {
   id: string; group_id: string; kind: string; owner: string; at: number;
-  data: { what: string; detail?: string; type?: string; lat?: number; lon?: number; far?: boolean; unfit?: string[]; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string; done?: boolean; ack?: boolean; of?: number; say?: string } & SetupData & Partial<DrillData>;
+  data: { what: string; detail?: string; type?: string; lat?: number; lon?: number; far?: boolean; unfit?: string[]; expires?: number | null; when?: number; agenda?: string; photo?: boolean; to?: string; a?: string; b?: string; done?: boolean; ack?: boolean; of?: number; say?: string; repair?: Repair } & SetupData & Partial<DrillData>;
 };
 export async function getItems(db: SQLiteDatabase, groupId: string, kind?: string): Promise<Item[]> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string }>(
@@ -261,6 +262,19 @@ export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise
      WHERE g.state = 'active' AND i.removed = 0 AND i.kind IN (${kinds.map(() => '?').join(', ')}) ORDER BY i.at DESC`, ...kinds,
   );
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
+}
+
+/** With the group it is in, and who it belongs to when that is someone else. */
+export type RepairItem = Item & { group?: string; by?: string; repair: Repair };
+/** Everything flagged as needing repair, on this phone and in the groups this person is in now. */
+export async function getRepairs(db: SQLiteDatabase): Promise<{ list: RepairItem[]; uid: string }> {
+  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string | null; by_name: string | null }>(
+    `SELECT i.id, i.group_id, i.kind, i.owner, i.at, i.data, g.name AS "group", m.name AS by_name FROM items i
+     LEFT JOIN groups g ON g.id = i.group_id LEFT JOIN members m ON m.group_id = i.group_id AND m.user_id = i.owner
+     WHERE (i.group_id = '' OR g.state = 'active') AND i.removed = 0 AND i.kind IN (${REPAIR_KINDS.map(() => '?').join(', ')})`, ...REPAIR_KINDS,
+  );
+  const items = rows.map(({ by_name, group, ...r }) => ({ ...r, group: group ?? undefined, by: by_name ?? undefined, data: JSON.parse(r.data) as Item['data'] }));
+  return { list: repairs(items), uid: await getSetting(db, 'userId', '') };
 }
 
 /** Saved places: one group's, or all of them with this person's own. A group counts from the start, before anyone is invited. */
