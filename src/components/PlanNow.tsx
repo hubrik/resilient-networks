@@ -1,12 +1,12 @@
 // The plan inside the emergency screens: this home's jobs for what is happening now, after the guide's own steps.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { partOf, planOf } from '../content/plans';
 import type { Action, Go } from '../content/tree';
 import { companyIn, jobsNow, upNext, type Company, type OurJob } from '../lib/core/plans.ts';
 import { ourSide, type Owner } from '../lib/plans';
-import { Fact, Panel, Step, Steps } from './EmergencyKit';
+import { Step, Steps } from './EmergencyKit';
 import { whoWrote } from './PlanParts';
 import { Button, Chip, P } from './ui';
 
@@ -34,7 +34,7 @@ export function inPlan(at: NonNullable<Action['moment']>, owners: Owner[], elsew
 }
 
 /** Ticks are kept by job, so a job that comes back in the next moment is still ticked. */
-export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: { now: PlanNowAt; /** Who is here. Null until someone says. */ here: Company[] | null; onHere: (here: Company[] | null) => void; ticked: Record<string, boolean>; onTick: (key: string) => void; onGo: (go: Go) => void }) {
+export function PlanJobs({ now, meets, here, onHere: setHere, ticked, onTick, onGo }: { now: PlanNowAt; /** Where to gather, when that comes first. */ meets?: ReactNode; /** Who is here. Null until someone says. */ here: Company[] | null; onHere: (here: Company[] | null) => void; ticked: Record<string, boolean>; onTick: (key: string) => void; onGo: (go: Go) => void }) {
   const [all, setAll] = useState(false);
   const [others, setOthers] = useState(false);
   const { ask } = now;
@@ -45,10 +45,6 @@ export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: {
   const shown = all ? jobs : upNext(jobs, (k) => !!ticked[key(k)]);
   const gone = companyIn(now.jobs).filter((c) => c !== 'children' && here && !here.includes(c));
   const pick = (c: Company) => setHere(here?.includes(c) ? here.filter((x) => x !== c) : [...(here ?? []), c]);
-  const meets = now.gather ? [...now.groups.filter((o) => o.side === 'hood'), now.home].flatMap((o) => {
-    const at = o.basics.find((b) => b.key === 'meet')?.value;
-    return at ? [{ id: o.id, label: o.side === 'hood' ? `Meet ${o.name} at` : 'Meet your family at', at }] : [];
-  }) : [];
   const left = jobsNow(now.left, here);
   if (!now.jobs.length && !left.length) return null;
   const step = (j: OurJob) => (
@@ -75,7 +71,7 @@ export function PlanJobs({ now, here, onHere: setHere, ticked, onTick, onGo }: {
         {left.length > 0 && !others && <Button ghost label={left.length === 1 ? '1 job for someone at home is not shown' : `${left.length} jobs for someone at home are not shown`} onPress={() => setOthers(true)} />}
       </Steps>
       {others && left.length > 0 && <Steps title="For someone at home">{left.map(step)}</Steps>}
-      {meets.length > 0 && <Panel title="Where to gather, if the way is safe">{meets.map((m, i) => <Fact key={m.id} first={!i} icon="location" label={m.label} value={m.at} />)}</Panel>}
+      {meets}
     </>
   );
 }

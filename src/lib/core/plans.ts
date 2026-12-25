@@ -1,5 +1,6 @@
 // What a plan shows for one home or one group. Pure, so it can be tested, and the same on every phone.
 import { partOf, type Fit, type Job, type Part, type Role, type Side, type Who } from '../../content/plans.ts';
+import { meetsOf } from './goto.ts';
 
 const KIND: Record<string, Who> = { Family: 'home', Neighbourhood: 'hood', 'Extended family': 'kin', Friends: 'kin', Community: 'area', Organization: 'work', 'City or region': 'civic' };
 /** Which part of a plan a group uses. A kind this version does not know has none. */
@@ -50,7 +51,7 @@ export const jobsFor = (part: Part, fit: Partial<Record<Fit, boolean>>): Job[] =
 /** What a plan holds for one kind of group: only the moments it has something to do in. */
 export const sidesFor = (sides: Side[], who: Who): Side[] => sides.map((s) => ({ ...s, moments: s.moments.filter((m) => partOf(m, who).jobs.length) })).filter((s) => s.moments.length);
 
-export type Place = { type?: string; what: string };
+export type Place = { type?: string; what: string; far?: boolean };
 export type Basic = { key: string; title: string; value: string; href: string; /** How many are saved, where one may not be enough. */ count?: number };
 /** What every plan of a group uses, from what is already saved. An empty value is still to fill in. */
 export function basics(w: Whose, x: { answers: Record<string, Said>; places: Place[]; rows: Record<string, { v?: unknown }> }): Basic[] {
@@ -73,14 +74,13 @@ export function basics(w: Whose, x: { answers: Record<string, Said>; places: Pla
       { key: 'area', title: 'Homes or streets included', value: String(x.rows['map.area']?.v ?? '').trim(), href: `/setup-step?group=${w.id}&step=map` },
     ];
   }
-  const near = said('plan', 'meet');
-  const far = said('plan', 'meetFar');
+  const home = meetsOf({ meet: said('plan', 'meet'), meetFar: said('plan', 'meetFar') }, x.places);
   const ways = [said('routes', 'main'), said('routes', 'second')].filter(Boolean);
   const plan = w.mine ? '/step/plan' : places;
   return [
-    { key: 'meet', title: 'Where we meet', value: near || (far ? '' : meets.join(', ')), href: plan },
+    { key: 'meet', title: 'Where we meet', value: home.near.join(', '), href: plan },
     ...(w.mine ? [
-      { key: 'far', title: 'If we cannot stay near home', value: far, href: '/step/plan' },
+      { key: 'far', title: 'If we cannot stay near home', value: home.far.join(', '), href: '/step/plan' },
       { key: 'contact', title: 'Who we all call or text', value: said('plan', 'contact'), href: '/step/plan' },
     ] : []),
     { key: 'ways', title: 'Ways out', value: (ways.length ? ways : named('route')).join(', or '), href: w.mine ? '/step/routes' : places, count: ways.length || named('route').length },

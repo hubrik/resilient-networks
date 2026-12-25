@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { close, Page } from '../components/Page';
+import { hasFit, PlaceFit, type Fit } from '../components/PlaceFit';
 import { TYPES } from '../components/PlaceInfo';
 import { Button, Chip, Field, P } from '../components/ui';
 import { WhereIsIt } from '../components/WhereIsIt';
@@ -27,6 +28,7 @@ function What({ at, home, group, onBack }: { at: Point; home: boolean; group: st
   const mine = useQuery(getGroups, []).filter((g) => (g.state === 'active' || g.state === 'local') && g.role === 'organizer');
   const [name, setName] = useState(home ? 'Home' : '');
   const [type, setType] = useState(home ? 'home' : 'meet');
+  const [fit, setFit] = useState<Fit>({});
   const [detail, setDetail] = useState('');
   const [to, setTo] = useState(group);
   const [note, setNote] = useState('');
@@ -53,6 +55,7 @@ function What({ at, home, group, onBack }: { at: Point; home: boolean; group: st
           {chips(daily)}
         </>
       )}
+      <PlaceFit type={type} fit={fit} onChange={setFit} />
       {!home && <Field label="Notes (optional)" value={detail} onChangeText={setDetail} maxLength={300} placeholder="e.g. Side door, key with Sam" />}
       {groups.length > 0 && (
         <>
@@ -67,7 +70,7 @@ function What({ at, home, group, onBack }: { at: Point; home: boolean; group: st
       {!!note && <P>{note}</P>}
       <Button label={home ? 'Save home' : 'Save place'} color={t.fire} onPress={async () => {
         if (!name.trim()) return setNote('Give it a name first.');
-        await engine.saveItem(to, 'place', { what: name.trim(), type, lat: at.lat, lon: at.lon, detail: detail.trim() });
+        await engine.saveItem(to, 'place', { what: name.trim(), type, lat: at.lat, lon: at.lon, detail: detail.trim(), ...(hasFit(type) && { unfit: fit.unfit ?? [], far: type === 'meet' && !!fit.far }) });
         close();
       }} />
     </Page>

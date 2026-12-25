@@ -34,7 +34,7 @@ export async function getOwners(db: SQLiteDatabase): Promise<Owner[]> {
   const out: Owner[] = [];
   for (const w of whose(groups)) {
     const rows = w.id ? (await getWork(db, w.id)).rows : {};
-    const places = (await getPlaces(db, w.id)).map((p) => ({ type: p.data.type, what: p.data.what }));
+    const places = (await getPlaces(db, w.id)).map((p) => ({ type: p.data.type, what: p.data.what, far: p.data.far }));
     const said = fits(w.mine ? answers.household : undefined, rows['about.has']?.v);
     const g = groups.find((x) => x.id === w.id);
     const changes: Owner['changes'] = {};
