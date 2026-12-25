@@ -4,7 +4,7 @@
 
 ## Contact us
 
-Email CONTACT_EMAIL for help with the app, a privacy request, or to report a person or something they posted. Please do not send passwords or your 12 backup words.
+Email [hubrik@gmail.com](mailto:hubrik@gmail.com) for help with the app, a privacy request, or to report a person or something they posted. Please do not send passwords or your 12 backup words.
 
 If you found a bug and are comfortable with GitHub, you can also [open an issue](https://github.com/hubrik/resilient-networks/issues). Issues are public, so leave out personal details.
 

@@ -2,7 +2,7 @@
 
 Resilient Networks, the phone app. Last updated: 25 December 2026.
 
-The app is run by OWNER_NAME ("we"). Questions or requests: CONTACT_EMAIL.
+The app is run by Rik Logtenberg ("we"). Questions or requests: [hubrik@gmail.com](mailto:hubrik@gmail.com).
 
 ## The short version
 
