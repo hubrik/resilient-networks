@@ -1,12 +1,14 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import type { Point } from './core/geo.ts';
+import { RECENT } from './core/where.ts';
 import { allowLocation } from './whereabouts';
 
 /** Where the phone is and which way it faces. Starts only once location is allowed. */
 function useWatch(on: boolean, precise: boolean) {
   const [here, setHere] = useState<Point | null>(null);
   const [within, setWithin] = useState<number | null>(null);
+  const [recent, setRecent] = useState(false);
   const [heading, setHeading] = useState<number | null>(null);
   useEffect(() => {
     if (!on) return;
@@ -16,6 +18,7 @@ function useWatch(on: boolean, precise: boolean) {
       if (!live || !p) return;
       setHere({ lat: p.coords.latitude, lon: p.coords.longitude });
       setWithin(p.coords.accuracy);
+      setRecent(p.timestamp > Date.now() - RECENT);
     };
     // An old position is fine for "2 km north", but must not be saved as where a place is.
     void Location.getLastKnownPositionAsync(precise ? { maxAge: 10_000, requiredAccuracy: 30 } : {}).then(got).catch(() => {});
@@ -31,12 +34,13 @@ function useWatch(on: boolean, precise: boolean) {
       subs.forEach((s) => s.remove());
     };
   }, [on, precise]);
-  return { here, within, heading };
+  return { here, within, heading, recent };
 }
 
 /**
  * The same, with whether location is allowed (null until known) and a way to ask for it. `precise` is for
- * saving where something is: it uses more battery. `within` is how many metres off the phone may be.
+ * saving where something is: it uses more battery. `within` is how many metres off the phone may be. `recent`
+ * is false when all it has is an old position, which may be from somewhere else.
  */
 export function useHere(precise = false) {
   const [allowed, setAllowed] = useState<boolean | null>(null);

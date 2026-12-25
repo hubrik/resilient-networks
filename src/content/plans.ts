@@ -17,6 +17,7 @@ import type { Go, IconName } from './tree.ts';
 export const PLAN_SOURCES = {
   bcReport: { name: 'BC Wildfire Service', title: 'How to report a wildfire', url: 'https://www2.gov.bc.ca/gov/content/safety/wildfire-status/contact-channels' },
   bcLeave: { name: 'Government of BC', title: 'Preparing for wildfire evacuation', url: 'https://news.gov.bc.ca/factsheets/preparing-for-wildfire-evacuation' },
+  vehicle: { name: 'Government of Alberta', title: 'Wildfire preparedness', url: 'https://www.alberta.ca/wildfire-preparedness' },
   ess: { name: 'Government of BC', title: 'Support services during an emergency', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/evacuation-recovery/ess-how' },
   bcSmoke: { name: 'PreparedBC', title: 'Stay safe during a wildfire', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-preparedness-response-recovery/preparedbc/know-your-hazards/wildfires/during-wildfire' },
   lostChild: { name: 'MissingKids.ca', title: 'Lost child: immediate steps', url: 'https://missingkids.ca/en/how-can-we-help/lost-child/immediate-steps/' },
@@ -236,7 +237,7 @@ const OUT_ROLES = ['lead', 'scribe', 'doors', 'warm', 'supplies', 'news'];
 
 const STARTERS: PlanScenario[] = [
   {
-    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', from: ['bcReport', 'bcLeave', 'bcSmoke', 'ess'], more: { work: ['work', 'workplan'], area: ['hub'], civic: ['hub'] },
+    id: 'wildfire', title: 'Wildfire', summary: 'From smoke in the air to leaving home', icon: 'flame', from: ['bcReport', 'bcLeave', 'bcSmoke', 'vehicle', 'ess'], more: { work: ['work', 'workplan'], area: ['hub'], civic: ['hub'] },
     sides: [{
       id: 'wildfire', title: 'Wildfire', icon: 'flame',
       moments: [
