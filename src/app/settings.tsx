@@ -42,6 +42,7 @@ function Menu() {
           { href: '/region', title: 'Region', detail: region.name, icon: 'location-outline' },
           { href: '/account', title: 'Backup and new phone', detail: 'If you lose or change this phone', icon: 'phone-portrait-outline' },
           { href: '/privacy', title: 'How privacy works here', icon: 'lock-closed-outline' },
+          { href: '/help', title: 'Help and contact', detail: 'Email us, common questions, privacy policy', icon: 'help-circle-outline' },
         ]}
       />
       <Toggle label="App lock" hint="Face, fingerprint or passcode to open your people and records. Emergency never asks, and still shows your people's names and status." value={lock} onChange={async (v) => {

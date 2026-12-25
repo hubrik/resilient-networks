@@ -14,7 +14,7 @@ If you found a bug and are comfortable with GitHub, you can also [open an issue]
 
 **How do I join a group?** Open People, tap +, then Join a group. Scan the code, or type the short code.
 
-**Someone is bothering me.** Open the person and tap Block, or in a group open the member list and choose "Block for me". They are not told. An organizer can remove a post or a person from the group. You can also write to us.
+**Someone is bothering me.** In the group, open the list of everyone, tap their name, and choose "Block for me". They are not told. An organizer can remove a post or a person from the group. "Report", on a person, a post or a reply, writes an email to us.
 
 **I am changing phones.** Settings, "Backup and new phone", "Move to a new phone".
 

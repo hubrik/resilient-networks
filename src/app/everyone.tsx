@@ -107,6 +107,7 @@ function Body({ id }: { id: string }) {
                   </>
                 )}
                 {member && <Confirm label="Block for me" sure="You will not see anything they send, and any direct connection ends. They stay in the group and are not told." onConfirm={() => engine.setBlocked(l.id, true)} />}
+                {member && <Button label="Report" ghost onPress={() => router.push(`/report?group=${id}&user=${l.id}`)} />}
               </View>
             )}
           </Card>

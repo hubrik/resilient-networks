@@ -78,6 +78,7 @@ function Body({ group: gid, id }: { group: string; id: string }) {
           <P mute size={14}>{nameOf(r.owner)}, {when(r.at)}</P>
           <P>{r.say}</P>
           {(!r.owner || organizer) && <Confirm label={r.owner ? 'Take down' : 'Remove'} sure="Remove this reply for everyone?" onConfirm={() => engine.removeItem(r.id)} />}
+          {!!r.owner && <Button label="Report" ghost onPress={() => router.push(`/report?group=${gid}&user=${r.owner}&item=${r.id}`)} />}
         </Card>
       ))}
       {open ? (
@@ -90,6 +91,7 @@ function Body({ group: gid, id }: { group: string; id: string }) {
           }} />
         </>
       ) : says.length > 0 && <P mute size={14}>Replies are closed.</P>}
+      {!!p.owner && <Button label="Report this post" ghost onPress={() => router.push(`/report?group=${gid}&user=${p.owner}&item=${id}`)} />}
 
       {organizer && (
         <>

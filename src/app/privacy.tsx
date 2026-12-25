@@ -2,8 +2,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { close, Page } from '../components/Page';
-import { Button, H, P } from '../components/ui';
+import { Button, H, LinkButton, P } from '../components/ui';
 import { useStorage } from '../db/provider';
+import { POLICY } from '../lib/core/report.ts';
 
 const Points = ({ list }: { list: string[] }) => <>{list.map((x) => <P key={x}>{'\u2022'} {x}</P>)}</>;
 
@@ -40,6 +41,7 @@ export default function Privacy() {
         'The Ask screen answers on this phone. If this version has an online assistant and you turn it on there, your questions go to us and to Anthropic, an AI company, in readable form.',
         'You can leave a group, export your data, or delete everything at any time. People keep what you already sent them.',
       ]} />
+      <LinkButton link={POLICY} />
       <Button label="See what I'm sharing" onPress={() => router.replace('/sharing')} />
       <Button label="Copy or delete my data" ghost onPress={() => router.replace('/account?part=data')} />
       <Button label="Done" ghost onPress={close} />
