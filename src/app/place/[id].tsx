@@ -1,12 +1,16 @@
 // One place: how far, which way, how to get there, and who uses it for what.
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
+import { Links } from '../../components/List';
 import { close, Confirm, Page } from '../../components/Page';
 import { away, typeName } from '../../components/PlaceInfo';
 import { PlaceUses } from '../../components/PlaceUses';
 import { Button, Card, P } from '../../components/ui';
 import { getGroup, getItem, useQuery } from '../../db';
+import { useAlerts } from '../../lib/alerts';
+import { coversWhat } from '../../lib/core/alerts.ts';
 import { bearing, valid } from '../../lib/core/geo.ts';
+import { everyday } from '../../lib/core/places.ts';
 import { useHere } from '../../lib/here';
 import { useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
@@ -39,8 +43,22 @@ export default function PlaceScreen() {
       {!!i.data.detail && <P>{i.data.detail}</P>}
       <Button label="Open in maps" onPress={() => openMap(p.lat, p.lon, i.data.what)} />
       {canChange && <Button label="Edit location" ghost onPress={() => router.push(`/move-place?id=${i.id}`)} />}
-      <PlaceUses place={i} />
+      {everyday(i.data.type) ? <Covered id={i.id} /> : <PlaceUses place={i} />}
       {canChange && <Confirm label="Remove" sure={i.group_id ? `Remove “${i.data.what}” for everyone in the group?` : `Remove “${i.data.what}”?`} onConfirm={() => { void engine.removeItem(i.id); close(); }} />}
     </Page>
   );
+}
+
+/** What official alerts say about an everyday place. No alert is never put as good news: the list can miss things. */
+function Covered({ id }: { id: string }) {
+  const t = useTheme();
+  const { alerts, sources } = useAlerts();
+  const mine = alerts.flatMap((a) => {
+    const places = a.places.filter((p) => p.id === id);
+    return places.length ? [{ a, says: coversWhat({ ...a, here: null, places })! }] : [];
+  });
+  if (!sources.length) return null;
+  return mine.length > 0
+    ? <Links rows={mine.map(({ a, says }) => ({ key: a.id, href: '/alerts', icon: 'warning-outline', title: a.title, detail: says, tone: t.redText }))} />
+    : <P mute size={14}>Official alerts are checked against this spot while the app is open. The Home screen says so when one covers it.</P>;
 }

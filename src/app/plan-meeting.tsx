@@ -11,6 +11,7 @@ import { Who } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { typesFor, type MeetingType } from '../content/meetings';
 import { MAX_DATES, REPEATS, length, meetingData, nextDate, safeLink, tooLong, type Meeting, type Part, type Repeat } from '../lib/core/meetings.ts';
+import { everyday } from '../lib/core/places.ts';
 import { dayAt } from '../lib/core/plan.ts';
 import { useEngine } from '../lib/sync';
 
@@ -70,7 +71,7 @@ function Edit({ gid, x, start, old }: { gid: string; x: ReturnType<typeof useMee
   const set = (p: Partial<Form>) => { setF((v) => ({ ...v, ...p })); setNote(''); };
   const setWhen = (n: number, p: Partial<When>) => set({ whens: f.whens.map((w, i) => (i === n ? { ...w, ...p } : w)) });
   const setPart = (key: number, p: Partial<Part>) => set({ parts: f.parts.map((q) => (q.key === key ? { ...q, ...p } : q)) });
-  const places = x.items.filter((i) => i.kind === 'place' && i.data.type !== 'hazard').slice(0, 6);
+  const places = x.items.filter((i) => i.kind === 'place' && i.data.type !== 'hazard' && !everyday(i.data.type)).slice(0, 6);
   const step = x.w.next?.step;
 
   const save = async () => {

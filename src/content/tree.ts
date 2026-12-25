@@ -28,6 +28,7 @@ export type Question = {
   icon: IconName;
   /** How to tell, in a sentence or two. */
   note?: string;
+  /** Shows the evacuation order or alert that applies, above the answers. */
   showAlert?: boolean;
   answers: Answer[];
 };

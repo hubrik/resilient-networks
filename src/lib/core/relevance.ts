@@ -1,5 +1,6 @@
 // Who a place matters to, and what their plans do there. Pure, and only ever run on this phone.
 import { distance, valid, type Point } from './geo.ts';
+import { everyday } from './places.ts';
 import type { Basic, OurJob, OurRole, Whose } from './plans.ts';
 
 export type Spot = Partial<Point> & { id: string; group_id: string; /** The group's name. Missing for this person's own. */ group?: string; type?: string; what: string };
@@ -25,10 +26,11 @@ export function names(text: string, what: string): boolean {
 }
 /**
  * Two groups can each save the same building. They tap different corners of it, or drop the pin by hand.
+ * Someone's home beside the meeting place is not the meeting place either.
  * A danger beside a meeting place is not the meeting place, so there the names have to agree.
  */
 export function sameSpot(a: Spot, b: Spot): boolean {
-  if (!valid(a) || !valid(b)) return false;
+  if (!valid(a) || !valid(b) || everyday(a.type) || everyday(b.type)) return false;
   const far = distance(a, b);
   return far < 300 && plain(a.what) === plain(b.what) || (far < 50 && (a.type === 'hazard') === (b.type === 'hazard'));
 }

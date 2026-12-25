@@ -4,8 +4,10 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, Text, View } from 'react-native';
 import { getSetting, setSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
+import { coversWhat, isEvacuation, touches } from '../lib/core/alerts.ts';
 import { enqueue } from '../lib/outbox';
 import { useTheme } from '../lib/theme';
+import { LeaveHome } from './LeaveHome';
 import { Links } from './List';
 import { when } from '../lib/when';
 import { Button, Card, P } from './ui';
@@ -29,18 +31,19 @@ export function AlertsCard() {
     );
   }
   // Ask once per evacuation order or alert that covers where this phone is.
-  const ask = alerts.find((a) => a.here && a.id.startsWith('evac:') && !answered.includes(a.id));
+  const ask = alerts.find((a) => a.here && isEvacuation(a) && !answered.includes(a.id));
   const answer = (kind: 'checkin' | 'help') => {
     void enqueue(db, kind, kind === 'checkin' ? "I'm safe." : 'I need help.');
     void setSetting(db, 'alertAnswered', [...answered, ask!.id].slice(-50));
   };
-  const red = top.level === 'order' || (top.here && top.level === 'alert');
+  const red = top.level === 'order' || (touches(top) && top.level === 'alert');
   return (
     <Card style={{ borderWidth: 2, borderColor: red ? t.red : t.fire }}>
       <Pressable onPress={() => router.push('/alerts')} accessibilityRole="button" style={{ gap: 4 }}>
-        <Text style={{ color: red ? t.redText : t.fireText, fontWeight: '800' }}>{top.here ? 'Official alert where you are' : 'Official alert in your region'}</Text>
+        <Text style={{ color: red ? t.redText : t.fireText, fontWeight: '800' }}>{coversWhat(top) ?? 'Official alert in your region'}</Text>
         <Text style={{ color: t.ink, fontWeight: '800', fontSize: 18 }}>{top.title}</Text>
         <P mute size={14}>{top.agency}{alerts.length > 1 ? ` · ${alerts.length - 1} more` : ''} · Tap to read</P>
+        <LeaveHome a={top} />
       </Pressable>
       {ask && (
         <>

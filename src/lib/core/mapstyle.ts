@@ -24,7 +24,7 @@ export const locatePacks = (saved: SavedPack[], folder: (id: string) => string):
 
 export type MapPlace = Point & { id: string; name: string; type: string };
 
-const COLORS: Record<string, string> = { meet: '#1d6fb8', shelter: '#2e7d32', water: '#0288d1', route: '#6d4c41', hazard: '#c62828' };
+const COLORS: Record<string, string> = { meet: '#1d6fb8', shelter: '#2e7d32', water: '#0288d1', route: '#6d4c41', hazard: '#c62828', home: '#6a1b9a', work: '#6a1b9a', school: '#6a1b9a', care: '#6a1b9a' };
 
 export function readManifest(x: unknown): MapManifest | null {
   const m = x as MapManifest;

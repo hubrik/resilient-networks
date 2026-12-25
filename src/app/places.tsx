@@ -4,15 +4,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { AreaMap, Credit, around, loadMap, usePack } from '../components/AreaMap';
-import { Links } from '../components/List';
+import { Links, type LinkRow } from '../components/List';
 import { Page } from '../components/Page';
 import { away, typeIcon, typeName } from '../components/PlaceInfo';
 import { Screen } from '../components/Screen';
 import { Button, P } from '../components/ui';
 import { getGroups, getPlaces, getSetting, useQuery, type Item } from '../db';
 import { distance, valid, type Point } from '../lib/core/geo.ts';
+import { hasAlerts } from '../lib/alerts';
 import { useHere } from '../lib/here';
+import { getSpots } from '../lib/spots';
 import { useTheme } from '../lib/theme';
+
+const home: LinkRow = { href: '/new-place?type=home', icon: 'home-outline', title: 'Save your home', detail: 'So the app can say when an official alert covers it' };
 
 export default function Places() {
   const { group: only } = useLocalSearchParams<{ group?: string }>();
@@ -29,6 +33,7 @@ function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
   const { here, allowed, ask } = useHere();
   const items = useQuery((d): Promise<(Item & { group?: string })[] | null> => getPlaces(d, only), null, only);
   const pack = usePack(useQuery((d) => getSetting<string | null>(d, 'mapShown', null), null));
+  const noHome = useQuery(async (d) => (await hasAlerts(d)) && !(await getSpots(d)).some((s) => s.mine), false);
   const Lib = loadMap();
   if (!items) return null;
   const near = items.filter((i) => valid(i.data));
@@ -60,6 +65,7 @@ function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
           {canAdd && <Button label="Add a place" color={t.fire} onPress={() => router.push(only ? `/new-place?group=${only}` : '/new-place')} />}
         </>
       )}
+      {!only && near.length > 0 && noHome && <Links rows={[home]} />}
       {allowed === false && near.length > 0 && <Button label="Show how far each place is" ghost onPress={ask} />}
       {allowed && !here && near.length > 0 && <P mute size={14}>Finding where you are. Outside, this takes a few seconds.</P>}
       {Lib && !pack && <Links rows={[{ href: '/map', icon: 'map-outline', title: 'Get the map', detail: 'Download it now, so it works with no signal' }]} />}

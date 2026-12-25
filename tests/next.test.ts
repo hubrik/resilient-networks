@@ -16,7 +16,7 @@ const owners = (answers: Record<string, Record<string, unknown>>, practised: Rec
     ...w, basics: basics(w, { answers, places: [], rows: {} }), fit: {}, changes: {}, canEdit: true, dangers: undefined,
     practised: w.mine ? practised : groups.find((g) => g.id === w.id)?.practised ?? {},
   }));
-const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(7), fixes: [], kit: [], kitAt: NOW, groups: 1, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
+const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(7), fixes: [], kit: [], kitAt: NOW, noHome: false, groups: 1, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
 const keys = (o: Partial<NextInput>) => whatNext(input(o)).list.map((n) => n.key);
 const setup = (id: string, o: Partial<NextInput['setups'][number]> = {}): NextInput['setups'][number] => ({ id, name: id, done: 1, total: 8, next: { id: 'map', title: 'Map the homes', minutes: 30 }, putOff: false, yearly: false, ...o });
 
@@ -54,6 +54,10 @@ test('"Not now" moves on to the next thing, and it comes back by itself', () => 
   assert.equal(keys({ steps: steps(0), later, now: NOW + LATER + DAY, kitAt: NOW + LATER })[0], 'step:household');
   const all = whatNext(input({ steps: steps(6), later: { 'step:people': NOW + LATER } }));
   assert.deepEqual([all.list.length, all.putOff], [0, 1]);
+});
+test('saving home comes right after the step under way, and can be put off', () => {
+  assert.deepEqual(keys({ steps: steps(3), noHome: true, groups: 0 }), ['step:plan', 'home', 'group']);
+  assert.deepEqual(keys({ noHome: true, later: { home: NOW + DAY } }), []);
 });
 test('kit dates show two weeks ahead, and the whole kit once a year', () => {
   assert.deepEqual(keys({ kit: [{ what: 'Water', expires: NOW + 60 * DAY }] }), []);
