@@ -10,6 +10,7 @@ import { AlertNow, alertNow, useSecret } from '../components/AlertNow';
 import { close as leave } from '../components/Page';
 import { statusLine } from '../lib/people';
 import { inPlan, PlanJobs, PlanLinks } from '../components/PlanNow';
+import { GoTo } from '../components/GoTo';
 import { Tell911 } from '../components/Tell911';
 import { OrderLine, WhereLine } from '../components/WhereLine';
 import { when } from '../lib/when';
@@ -25,6 +26,7 @@ import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
 import { useTheme } from '../lib/theme';
 import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
+import { useWhereTo } from '../lib/goto';
 import { useWhere } from '../lib/where';
 import type { Company } from '../lib/core/plans.ts';
 import type { MedCard } from '../lib/core/card.ts';
@@ -88,6 +90,13 @@ export default function Emergency() {
   const shown = node.kind === 'question' && node.showAlert ? official : null;
   const words = `${shown?.title ? `${practice ? 'This alert is real. ' : ''}${shown.title}. ` : ''}${spoken(node.kind === 'action' ? { ...node, title, steps } : node, now ? now.jobs.slice(0, 5).map((j) => j.text) : [])}`;
   const plan = answers.plan ?? {};
+  // Where to go: the same on this screen, on the drive screen and in the text.
+  const goTo = useWhereTo(at.spot);
+  // In a wildfire or a tsunami people leave the area. In a flood or after an earthquake they first get out, to somewhere close.
+  const danger = node.kind === 'action' ? node.moment?.plan ?? '' : '';
+  const leaving = id === 'tsunami' || (danger === 'wildfire' && !now?.gather);
+  const dest = node.kind === 'action' && (node.showPlan || now?.gather) ? goTo.to(danger, leaving) : null;
+  const hoods = now?.gather ? now.groups.flatMap((o) => { const spots = o.side === 'hood' ? goTo.gather(o.id, danger) : ''; return spots ? [{ id: o.id, name: o.name, spots }] : []; }) : [];
   const routes = answers.routes ?? {};
 
   // Automatic check-in: tell my groups I opened Emergency, with no typing.
@@ -150,9 +159,9 @@ export default function Emergency() {
     setSaid(kind);
   };
   const text = async (kind: 'checkin' | 'help', n?: number) => {
-    // The meeting place is near home, so it is only named by someone who is there or has not said.
-    const meet = !at.where || at.where === 'home' ? String(plan.meet ?? '') : '';
-    const body = kind === 'checkin' ? `I'm safe.${meet ? ` Heading to ${meet}.` : ''}` : 'I need help.';
+    // Only on a screen that sends people there now. Someone getting ready, or away, may not be on the way.
+    const heading = dest?.name && (now?.gather || ['order', 'floodGo', 'quakeOut'].includes(id)) && at.where !== 'away' ? ` Heading to ${dest.name}.` : '';
+    const body = kind === 'checkin' ? `I'm safe.${heading}` : 'I need help.';
     setNote(TEXTED[await textKeyContacts(db, body, n).catch(() => 'no-texting' as const)]);
   };
 
@@ -202,11 +211,16 @@ export default function Emergency() {
               <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${s.text}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${s.text}`]: !x[`${id}:${s.text}`] }))} />
             ))}
           </Steps>}
-          {now && <PlanJobs key={`${now.plan}.${now.moment}`} now={now} here={here} onHere={setHere} ticked={ticked} onTick={(k) => setTicked((x) => ({ ...x, [k]: !x[k] }))} onGo={follow} />}
+          {now && <PlanJobs key={`${now.plan}.${now.moment}`} now={now} here={here} onHere={setHere} ticked={ticked} meets={now.gather && (hoods.length > 0 || dest?.name || !!dest?.not.length) && (
+            <Panel title="Where to gather, if the way is safe">
+              {hoods.map((h, i) => <Fact key={h.id} first={!i} icon="flag" label={`Meet ${h.name} at`} value={h.spots} />)}
+              {(dest?.name || !!dest?.not.length) && <GoTo first={!hoods.length} to={dest} leaving={leaving} here={at.spot} label="Meet your family at" />}
+            </Panel>
+          )} onTick={(k) => setTicked((x) => ({ ...x, [k]: !x[k] }))} onGo={follow} />}
           {!node.call911 && where}
           {node.showPlan && (
             <Panel title="Where to go, and who to call">
-              <Fact first icon="location" label="Meet at" value={fromHome ? plan.meet : plan.meetFar} />
+              <GoTo first to={dest} leaving={leaving} here={at.spot} label="Meet at" />
               <Fact icon="call" label="Call" value={plan.contact} />
               {fromHome && <Fact icon="navigate" label="Route" value={routes.main} />}
               {fromHome && <Fact icon="git-branch" label="Or" value={routes.second} />}
@@ -215,7 +229,7 @@ export default function Emergency() {
           {node.links?.map((l) => <Pick key={l.to} icon={l.icon} label={l.label} urgent={l.urgent} onPress={() => go(l.to)} />)}
           {now && <PlanLinks now={now} />}
           {node.call911 && !online && id !== 'danger' && id !== 'nocall' && <Pick icon="cloud-offline" label="The call will not go through" onPress={() => go('nocall')} />}
-          {node.showPlan && !practice && fromHome && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/evacuate')} />}
+          {node.showPlan && !practice && fromHome && <Button label="Leaving now: open the drive screen" icon="car" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push(`/evacuate?plan=${danger}&near=${leaving ? '' : 1}`)} />}
           {!practice && cards.map((c, i) => {
             const whose = c.mine ? 'my medical details' : `medical details for ${c.full}`;
             return (

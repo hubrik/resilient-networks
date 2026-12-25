@@ -160,14 +160,15 @@ export function Step({ label, by, checked, go, onToggle }: { label: string; /** 
 }
 
 /** One fact from the household plan. */
-export function Fact({ icon, label, value, first, big }: { icon: IconName; label: string; value: unknown; first?: boolean; big?: boolean }) {
+export function Fact({ icon, label, value, note, first, big }: { icon: IconName; label: string; value: unknown; note?: string; first?: boolean; big?: boolean }) {
   const t = useTheme();
   return (
-    <View accessible accessibilityLabel={`${label}: ${value ? String(value) : 'Not set yet'}`} style={[styles.row, { borderTopWidth: first ? 0 : 1, borderColor: t.line }]}>
+    <View accessible accessibilityLabel={`${label}: ${value ? String(value) : 'Not set yet'}${note ? `. ${note}` : ''}`} style={[styles.row, { borderTopWidth: first ? 0 : 1, borderColor: t.line }]}>
       <Badge icon={icon} size={big ? 44 : 36} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.mute, fontSize: 14 }}>{label}</Text>
         <Text style={{ color: value ? t.ink : t.mute, fontSize: big ? 22 : 17, fontWeight: '700' }}>{value ? String(value) : 'Not set yet'}</Text>
+        {!!note && <Text style={{ color: t.ink, fontSize: 15, lineHeight: 21 }}>{note}</Text>}
       </View>
     </View>
   );

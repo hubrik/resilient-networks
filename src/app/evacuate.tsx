@@ -1,15 +1,18 @@
 // One screen for the drive out: big, short and in order.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { EmergencyScreen, Fact, Head, Panel, Status, Step, Steps } from '../components/EmergencyKit';
+import { GoTo } from '../components/GoTo';
 import { close } from '../components/Page';
 import { useGoHome } from '../lib/nav';
 import { when } from '../lib/when';
 import { Button, LinkButton, P } from '../components/ui';
 import { getAnswers, getPeople, getSetting, setSetting, useQuery } from '../db';
 import type { MyTimer } from '../lib/core/engine.ts';
+import { useWhereTo } from '../lib/goto';
+import { useHere } from '../lib/here';
 import { enqueue } from '../lib/outbox';
 import { getHomePets } from '../lib/pets';
 import { useRegion } from '../lib/region';
@@ -19,6 +22,11 @@ import { useEmergencyOpen, useLocationSharing } from '../lib/whereabouts';
 
 export default function Evacuate() {
   const db = useSQLiteContext();
+  // The danger they are leaving, so that this screen names the same place as the one before it.
+  const { plan = 'wildfire', near } = useLocalSearchParams<{ plan?: string; near?: string }>();
+  const { here, recent } = useHere();
+  const spot = recent ? here : null;
+  const to = useWhereTo(spot).to(plan, !near);
   const lowPower = useQuery((d) => getSetting(d, 'lowPower', false), false);
   const t = useTheme(lowPower);
   const engine = useEngine();
@@ -52,7 +60,7 @@ export default function Evacuate() {
           <Panel title="Your way out">
             <Fact big first icon="navigate" label="Take this route" value={s('routes', 'main')} />
             <Fact big icon="git-branch" label="If it is blocked" value={s('routes', 'second')} />
-            <Fact big icon="flag" label="Go to" value={s('plan', 'meetFar') || s('plan', 'meet')} />
+            <GoTo big to={to} leaving={!near} here={spot} label="Go to" />
           </Panel>
           <Button label="Which way to my places" icon="compass" ghost onPress={() => router.push('/places')} />
           <Steps title="Before you go">
