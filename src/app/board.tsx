@@ -9,6 +9,7 @@ import { DateField } from '../components/DateField';
 import { Links } from '../components/List';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
+import { RepairFlag, useRepairFilter } from '../components/Repair';
 import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { getGroup, getItems, useQuery, type Item } from '../db';
@@ -50,13 +51,15 @@ function List({ id, tab, organizer }: { id: string; tab: Part; organizer: boolea
   const t = useTheme();
   const { engine, uid, of, nameOf, replies, people, reply, remove } = useBoard(id, organizer);
   const [now] = useState(Date.now);
+  const { shown, filter } = useRepairFilter(tab === 'skill' || tab === 'pantry' ? of(tab) : []);
   if (!engine) return null;
 
   if (tab === 'skill') return (
     <>
       <P>What your group can already do. Everyone in the group sees this.</P>
       <Add title="Add what I can do" main label="I can help with" detail="Details (optional)" ideas={['First aid', 'Generator', 'Chainsaw', 'Truck or trailer', 'Spare room', 'Radio licence']} onAdd={(d) => engine.saveItem(id, 'skill', d)} />
-      {of('skill').map((i) => <Entry key={i.id} i={i} by={nameOf(i.owner)}>{remove(i)}</Entry>)}
+      {filter}
+      {shown.map((i) => <Entry key={i.id} i={i} by={nameOf(i.owner)}><RepairFlag i={i} uid={uid} />{remove(i)}</Entry>)}
     </>
   );
   if (tab === 'need') return (
@@ -77,7 +80,8 @@ function List({ id, tab, organizer }: { id: string; tab: Part; organizer: boolea
     <>
       <P>Shared food and supplies. Anyone in the group can add to it or change it.</P>
       <Add title="Add to the pantry" main label="What is it?" detail="How much, and where it is" date="Use by (optional)" ideas={['Water', 'Rice', 'Canned food', 'Batteries', 'Fuel']} onAdd={(d) => engine.saveItem(id, 'pantry', d)} />
-      {of('pantry').sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)).map((i) => <PantryRow key={i.id} i={i} now={now} onSave={(detail) => engine.saveItem(id, 'pantry', { ...i.data, detail }, i.id)} onUsed={() => engine.removeItem(i.id)} />)}
+      {filter}
+      {[...shown].sort((a, b) => (a.data.expires ?? Infinity) - (b.data.expires ?? Infinity)).map((i) => <PantryRow key={i.id} i={i} now={now} onSave={(detail) => engine.saveItem(id, 'pantry', { ...i.data, detail }, i.id)} onUsed={() => engine.removeItem(i.id)} />)}
     </>
   );
   if (tab === 'lesson') return (
@@ -149,6 +153,7 @@ function PantryRow({ i, now, onSave, onUsed }: { i: Item; now: number; onSave: (
       <Text style={{ fontWeight: '700', fontSize: 17, color: t.ink }}>{i.data.what}</Text>
       {!!e && <Text style={{ fontWeight: '700', color: e < now ? t.redText : e < now + 30 * 86400_000 ? t.fireText : t.mute }}>{e < now ? 'Past its date' : 'Use by'} {new Date(e).toLocaleDateString()}</Text>}
       {edit === null ? !!i.data.detail && <P>{i.data.detail}</P> : <Field label="How much, and where it is" value={edit} onChangeText={setEdit} maxLength={300} />}
+      <RepairFlag i={i} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button ghost label={edit === null ? 'Change' : 'Save'} style={{ flex: 1 }} onPress={() => {
           if (edit === null) return setEdit(String(i.data.detail ?? ''));
