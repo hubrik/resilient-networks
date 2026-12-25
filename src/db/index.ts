@@ -3,6 +3,7 @@
 import { meetingOf } from '../lib/core/meetings.ts';
 import { toPass, type TotalsAnswers } from '../lib/core/links.ts';
 import { answersTask } from '../lib/core/news.ts';
+import { everyday } from '../lib/core/places.ts';
 import type { Facts, SetupData, SetupRows, TaskReply } from '../lib/core/setup.ts';
 import type { DrillData } from '../lib/core/together.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -298,7 +299,7 @@ export async function getWork(db: SQLiteDatabase, groupId: string): Promise<Grou
       members: members.length,
       organizers: members.filter((m) => m.role === 'organizer').length,
       meetings: meetings.length, met: meetings.filter((m) => (m.at ?? Infinity) < now).length,
-      places: of('place').filter((i) => i.data.type !== 'hazard').length,
+      places: of('place').filter((i) => i.data.type !== 'hazard' && !everyday(i.data.type)).length,
       meetingPlaces: of('place').filter((i) => i.data.type === 'meet').length,
       skills: of('skill').length, dated: of('pantry').filter((i) => !!i.data.expires).length,
       drills: of('drill').filter((i) => i.data.ended && (i.data.started ?? 0) > now - 365 * 86400_000).length + (own?.n ?? 0),

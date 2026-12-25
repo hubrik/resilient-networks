@@ -5,8 +5,10 @@ import { progress } from '../content/steps';
 import { getAnswers, getGroups, getItems, getSetting, getWork, setSetting } from '../db';
 import { LATER, whatNext, type NextInput, type Nexts } from './core/next.ts';
 import { stepProgress } from './core/setup.ts';
+import { hasAlerts } from './alerts';
 import { getOwners } from './plans';
 import { getRegion } from './region';
+import { getSpots } from './spots';
 import { yearlyFor } from './yearly';
 
 const KEY = 'nextLater';
@@ -31,6 +33,7 @@ export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: numb
     fixes: (await getItems(db, '', 'fix')).reverse().map((i) => ({ id: i.id, what: i.data.what })),
     kit: (await getItems(db, '', 'kit')).filter((i) => Number.isFinite(i.data.expires)).map((i) => ({ what: i.data.what, expires: i.data.expires! })),
     kitAt: Math.max(ticked?.at ?? 0, await getSetting(db, 'kitChecked', 0)),
+    noHome: (await hasAlerts(db)) && !(await getSpots(db)).some((s) => s.mine),
     groups: groups.filter((g) => g.state !== 'left').length,
     owners: await getOwners(db),
     later: await getSetting<Record<string, number>>(db, KEY, {}),

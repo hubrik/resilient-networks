@@ -13,6 +13,7 @@ import {
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
+import { mayShare } from './places.ts';
 import { PLAN_KEY, PLAN_MAX, anyonePlans, type Change } from './plans.ts';
 import type { SetupData } from './setup.ts';
 import { gotId } from './sheet.ts';
@@ -553,6 +554,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // What is for the room must never be sent to the whole group by mistake.
     if (ROOM_KINDS.includes(kind) !== !!(groupId && (await group(groupId))?.room_of)) throw new Error('That does not belong here.');
     if (groupId && PRIVATE_KINDS.includes(kind) && !(await isPrivate(groupId))) throw new Error('That can only go to one person at a time.');
+    if (groupId && kind === 'place' && !mayShare(data.type as string | undefined, (await group(groupId))?.kind ?? '')) throw new Error('That can only be shared with a family.');
     // Later than what it replaces, even if that came from a phone whose clock is ahead. Otherwise others would refuse it.
     await db.runAsync(
       `INSERT INTO items (id, group_id, kind, data, at) VALUES (?, ?, ?, ?, ?)

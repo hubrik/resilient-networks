@@ -5,10 +5,14 @@ import { bearing, direction, distance, howFar, type Point } from '../lib/core/ge
 
 export const TYPES: [string, string, keyof typeof Ionicons.glyphMap][] = [
   ['meet', 'Meeting place', 'flag-outline'],
-  ['shelter', 'Shelter or reception centre', 'home-outline'],
+  ['shelter', 'Shelter or reception centre', 'business-outline'],
   ['water', 'Water', 'water-outline'],
   ['route', 'Road or route', 'trail-sign-outline'],
   ['hazard', 'Danger: stay away', 'warning-outline'],
+  ['home', 'Home', 'home-outline'],
+  ['work', 'Work', 'briefcase-outline'],
+  ['school', 'School or daycare', 'school-outline'],
+  ['care', 'Home of someone you look after', 'heart-outline'],
 ];
 export const typeName = (k?: string) => TYPES.find(([t]) => t === k)?.[1] ?? 'Place';
 export const typeIcon = (k?: string) => TYPES.find(([t]) => t === k)?.[2] ?? 'location-outline';

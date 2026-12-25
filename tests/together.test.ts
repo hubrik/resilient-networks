@@ -248,4 +248,9 @@ test("organizers share the group's meeting places; nobody else can add or move o
   await c.engine.saveItem('', 'place', { what: 'My sister', type: 'meet', lat: 49.3, lon: -117.6 });
   await all(c, a);
   assert.equal((await items(a, 'place')).length, 1);
+  // Where someone lives goes to a family, never to a larger group.
+  await assert.rejects(a.engine.saveItem(g, 'place', { what: 'Home', type: 'home', lat: 49.3, lon: -117.6 }));
+  await a.engine.saveItem('', 'place', { what: 'Home', type: 'home', lat: 49.3, lon: -117.6 });
+  await all(a, c);
+  assert.deepEqual((await items(c, 'place')).map((i) => i.data.what).sort(), ['Community hall', 'My sister']);
 });

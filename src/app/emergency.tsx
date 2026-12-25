@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Ask, BarButton, EmergencyScreen, Fact, Head, Panel, Pick, Someone, Status, Step, Steps } from '../components/EmergencyKit';
+import { AlertNow, alertNow, useSecret } from '../components/AlertNow';
 import { close as leave } from '../components/Page';
 import { statusLine } from '../lib/people';
 import { inPlan, PlanJobs, PlanLinks } from '../components/PlanNow';
@@ -16,6 +17,7 @@ import { AID } from '../content/aid';
 import { PLAN_SOURCES, planOf } from '../content/plans';
 import { CALM, SOURCES, TREE, type Go, type Node } from '../content/tree';
 import { getAnswers, getPeople, getSetting, reachable, setSetting, useQuery } from '../db';
+import { useAlerts } from '../lib/alerts';
 import { useBluetoothWhileOpen } from '../lib/bluetooth';
 import { enqueue, pending } from '../lib/outbox';
 import { textKeyContacts, type TextResult } from '../lib/sms';
@@ -70,7 +72,9 @@ export default function Emergency() {
   const node = TREE[id];
   const owners = useOwners();
   const now = node.kind === 'action' && node.moment && owners ? inPlan(node.moment, owners) : null;
-  const words = spoken(node, now ? now.jobs.slice(0, 5).map((j) => j.text) : []);
+  const official = alertNow(useAlerts(), useSecret());
+  const shown = node.kind === 'question' && node.showAlert ? official : null;
+  const words = `${shown?.title ? `${practice ? 'This alert is real. ' : ''}${shown.title}. ` : ''}${spoken(node, now ? now.jobs.slice(0, 5).map((j) => j.text) : [])}`;
   const plan = answers.plan ?? {};
   const routes = answers.routes ?? {};
 
@@ -168,6 +172,7 @@ export default function Emergency() {
       {node.kind === 'question' ? (
         <>
           <Ask icon={node.icon} calm={path.length === 1 ? CALM.first : CALM.next} text={node.text} note={node.note} />
+          {shown && <AlertNow now={shown} practice={practice} />}
           {node.answers.map((a) => <Pick key={a.to + a.label} icon={a.icon} label={a.label} urgent={a.urgent} onPress={() => go(a.to)} />)}
         </>
       ) : (

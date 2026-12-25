@@ -13,7 +13,7 @@ export const PRACTISE_EVERY = 90 * DAY;
 export type Next = {
   /** What "Not now" is saved under. */
   key: string;
-  icon: 'bulb' | 'flag' | 'calendar' | 'people' | 'refresh' | 'search' | 'bag-check' | 'list';
+  icon: 'bulb' | 'flag' | 'calendar' | 'people' | 'refresh' | 'search' | 'bag-check' | 'list' | 'home';
   /** A few words on why this is here: above the title, or under it in the short list. */
   label: string; title: string; detail: string;
   /** Missing when there is no page for it, only something to say is done. */
@@ -33,6 +33,8 @@ export type NextInput = {
   kit: { what: string; expires: number }[];
   /** When the kit was last ticked off or looked through. 0 when not known. */
   kitAt: number;
+  /** The app can read alerts for this region, but does not know where home is. */
+  noHome: boolean;
   /** Every group, whatever its state. */
   groups: number;
   /** Groups this person organizes. `next` is missing once setup is finished. */
@@ -71,6 +73,8 @@ export function whatNext(x: NextInput): Nexts {
   const open = x.steps.filter((s) => !s.complete);
   const step = open.find((s) => !off(`step:${s.id}`)) ?? open[0];
   if (step) out.push({ key: `step:${step.id}`, icon: 'list', label: `Your next step, about ${step.minutes} min`, title: step.title, detail: step.summary, href: `/step/${step.id}`, go: step.done ? 'Continue' : 'Start', step: true });
+
+  if (x.noHome) out.push({ key: 'home', icon: 'home', label: 'Official alerts', title: 'Save your home on the map', detail: 'Then the app can say when an Evacuation Order or Alert covers it, even if you are away', href: '/new-place?type=home', go: 'Save my home' });
 
   const soon = x.kit.filter((k) => k.expires < x.now + 14 * DAY).sort((a, b) => a.expires - b.expires);
   if (soon.length) out.push({

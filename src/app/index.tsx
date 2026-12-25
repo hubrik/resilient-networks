@@ -16,6 +16,7 @@ import { Button, P } from '../components/ui';
 import { RECOVERY_STEPS } from '../content/recover';
 import { getAnswers, getSetting, getUnanswered, setAnswer, setSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
+import { isEvacuation, touches } from '../lib/core/alerts.ts';
 import type { MyTimer } from '../lib/core/engine.ts';
 import { useRegion } from '../lib/region';
 import { getGroupRows, type GroupRow } from '../lib/roster';
@@ -27,8 +28,8 @@ export default function Home() {
   const timer = useQuery((d) => getSetting<MyTimer | null>(d, 'timer', null), null);
   const recovering = useQuery((d) => getSetting(d, 'recovering', false), false);
   const asked = useQuery(getUnanswered, []).length > 0;
-  // Told to leave here, or to be ready to: getting ready for later can wait.
-  const danger = useAlerts().alerts.some((a) => a.here && a.id.startsWith('evac:'));
+  // Told to leave, or to be ready to, here or at a place that matters: getting ready for later can wait.
+  const danger = useAlerts().alerts.some((a) => touches(a) && isEvacuation(a));
   const groups = useQuery(getGroupRows, []);
   const asking = groups.filter((g) => g.asking);
 

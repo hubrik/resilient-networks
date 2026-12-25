@@ -1,6 +1,6 @@
 // Official alerts, straight from the agencies' public feeds to the phone and
 // kept for offline. The phone asks about the whole region, so the agencies
-// never learn where it is; whether an alert covers this spot is worked out here.
+// never learn where it is; whether an alert covers this spot, or a place saved on it, is worked out here.
 import * as Location from 'expo-location';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect } from 'react';
@@ -8,8 +8,9 @@ import { AppState } from 'react-native';
 import { chain, type RegionPack } from '../content/regions';
 import { getSetting, useQuery } from '../db';
 import { refreshed } from '../db/bus';
-import { byUrgency, covers, evacuations, weatherAlerts, type Alert } from './core/alerts.ts';
+import { byConcern, evacuations, together, touch, weatherAlerts, type Alert, type Touch } from './core/alerts.ts';
 import { getRegion } from './region';
+import { getSpots } from './spots';
 import { isOnline } from './sync';
 
 type Source = { key: string; name: string; applies: (ids: string[]) => boolean; url: (b: NonNullable<RegionPack['bbox']>) => string; read: (body: unknown) => Alert[] };
@@ -28,9 +29,9 @@ const SOURCES: Source[] = [
 type Saved = { region: string; at: number; failed: boolean; alerts: Alert[] };
 export type AlertState = {
   /** Sources that cover this region, with when each last answered. */
-  sources: { name: string; at: number; failed: boolean }[];
-  /** The same alert for several areas is shown once. */
-  alerts: (Alert & { here: boolean })[];
+  sources: { key: string; name: string; at: number; failed: boolean }[];
+  /** The same alert for several areas is shown once. What applies to this person comes first. */
+  alerts: (Alert & Touch)[];
   region: string; ready: boolean;
 };
 const NONE: AlertState = { sources: [], alerts: [], region: '', ready: false };
@@ -42,6 +43,9 @@ async function area(db: SQLiteDatabase) {
   const ids = layers.map((l) => l.id);
   return { id: r.id ?? '', name: r.name, box: [...layers].reverse().find((l) => l.bbox)?.bbox, sources: SOURCES.filter((s) => s.applies(ids)) };
 }
+
+/** Whether anyone publishes alerts for this region that the app can read. */
+export const hasAlerts = async (db: SQLiteDatabase) => (await area(db)).sources.length > 0;
 
 let running: Promise<void> | null = null;
 export const checkAlerts = (db: SQLiteDatabase) => (running ??= check(db).catch(() => {}).finally(() => {
@@ -77,21 +81,22 @@ async function check(db: SQLiteDatabase) {
 async function load(db: SQLiteDatabase): Promise<AlertState> {
   const a = await area(db);
   const place = await getSetting<{ lat: number; lon: number } | null>(db, 'lastPlace', null);
+  const spots = await getSpots(db);
   const sources: AlertState['sources'] = [];
-  const merged = new Map<string, Alert & { here: boolean }>();
+  const merged = new Map<string, Alert & Touch>();
   for (const s of a.sources) {
     const v = await getSetting<Saved | null>(db, `alerts:${s.key}`, null);
     const mine = v?.region === a.id ? v : null;
-    sources.push({ name: s.name, at: mine?.at ?? 0, failed: !!mine?.failed });
+    sources.push({ key: s.key, name: s.name, at: mine?.at ?? 0, failed: !!mine?.failed });
     for (const x of mine?.alerts ?? []) {
       if (x.expires && x.expires < Date.now()) continue;
-      const here = !!place && covers(x.area, place.lat, place.lon);
+      const mark = touch(x, place, spots);
       const same = `${x.source}|${x.title}|${x.text}`;
       const old = merged.get(same);
-      merged.set(same, old ? { ...old, here: old.here || here } : { ...x, here });
+      merged.set(same, old ? { ...old, ...together(old, mark) } : { ...x, ...mark });
     }
   }
-  return { sources, region: a.name, ready: true, alerts: [...merged.values()].sort((p, q) => Number(q.here) - Number(p.here) || byUrgency(p, q)) };
+  return { sources, region: a.name, ready: true, alerts: [...merged.values()].sort(byConcern) };
 }
 export const useAlerts = () => useQuery(load, NONE);
 
