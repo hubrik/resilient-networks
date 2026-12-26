@@ -2,9 +2,10 @@
 // is an email that the person sees in full, and sends themselves.
 
 export const CONTACT = 'hubrik@gmail.com';
-const DOCS = 'https://github.com/hubrik/resilient-networks/blob/main/docs';
-export const POLICY = { label: 'Read the privacy policy', url: `${DOCS}/privacy-policy.md` };
-export const SUPPORT = { label: 'Common questions', url: `${DOCS}/support.md` };
+/** The website builds these two pages from docs/privacy-policy.md and docs/support.md. */
+const SITE = 'https://resilientnetworks.org';
+export const POLICY = { label: 'Read the privacy policy', url: `${SITE}/privacy` };
+export const SUPPORT = { label: 'Common questions', url: `${SITE}/help` };
 
 export const REASONS = [
   'Threats, bullying or harassment',
