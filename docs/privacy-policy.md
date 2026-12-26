@@ -1,6 +1,6 @@
 # Privacy policy
 
-Resilient Networks, the phone app. Last updated: 25 December 2026.
+Resilient Networks, the phone app. Last updated: 26 December 2026.
 
 The app is run by Rik Logtenberg ("we"). Questions or requests: [hubrik@gmail.com](mailto:hubrik@gmail.com).
 
@@ -37,6 +37,7 @@ We use this only to run the app.
 ## Who else is involved
 
 - **Supabase** hosts our server and database, in Canada, on our behalf.
+- **Resend** sends the emails with your sign-in code, only if you add an email or use it to sign in. It handles your address and that email in the United States, and keeps them for 30 days.
 - **Expo, Apple and Google** pass on notifications. The text is always the same and never says who or what.
 - **Government alert services.** Your phone fetches official alerts from them directly, for your whole region. They see your internet address, not your precise location.
 - **Anthropic**, an AI company, only if your version has an online assistant and you turn it on. Your questions then go to our server and to Anthropic in readable form, without your account number. We keep only a daily count of questions. It is off until you turn it on.
@@ -50,7 +51,7 @@ These companies may use the information only to provide the service. We give inf
 - **Delete everything.** Settings, "Backup and new phone", "Your data", "Delete everything". This erases the app's data on your phone, and your account and messages on our server. If you are offline, the account is deleted when you next open the app with a connection.
 - **Take back a permission** for location, camera, photos, contacts, Bluetooth or notifications at any time in your phone's settings.
 
-People you shared something with may keep what they already received. If our hosting provider holds a backup, deleted information leaves it when the backup expires.
+People you shared something with may keep what they already received. Sign-in emails stay with Resend until their 30 days are over. If our hosting provider holds a backup, deleted information leaves it when the backup expires.
 
 You can also write to us to ask what we hold, to correct it or to delete it. If you are not satisfied with our answer, you can contact the privacy commissioner where you live.
 

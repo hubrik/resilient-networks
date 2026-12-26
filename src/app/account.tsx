@@ -56,6 +56,8 @@ function useTry() {
   };
   return { note, setNote, run, busy };
 }
+/** Shown before someone asks for a code, so they know where their address goes. */
+const CodeNote = () => <P mute size={14}>Resend, a company in the United States, sends the code. It keeps your address and the email for 30 days.</P>;
 const emailProps = { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email' } as const;
 const codeProps = { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode', maxLength: 10 } as const;
 
@@ -80,6 +82,7 @@ function Kit() {
       ) : (
         <Card style={{ gap: 10 }}>
           <Field label="Email" value={email} onChangeText={setEmail} {...emailProps} />
+          {!sent && <CodeNote />}
           {!sent ? (
             <Button label="Send me a code" onPress={run(async () => {
               await addEmail(engine, email.trim());
@@ -164,6 +167,7 @@ function Recover() {
     <Page title="Use my backup words" onClose={close}>
       <P>This brings back your groups and connections. If this phone is already in groups, they are replaced. Notes and photos that were only on the lost phone cannot be brought back.</P>
       <Field label="Your email" value={email} onChangeText={setEmail} {...emailProps} />
+      {!sent && <CodeNote />}
       {!sent ? (
         <Button label="Send me a code" color={t.fire} onPress={run(async () => {
           await requestSignIn(email.trim());

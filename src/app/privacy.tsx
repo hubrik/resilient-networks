@@ -34,7 +34,8 @@ export default function Privacy() {
       <Points list={[
         'What you share is locked on your phone and unlocked on theirs (end-to-end encryption). Our computers pass it on and cannot read it.',
         'Our computers can see which anonymous accounts are in which group, the kind and size of the group, and when messages are sent. They need this to deliver them. If you make a poster or short code, they also see the group\u2019s name.',
-        'It is kept in Canada. Check-ins are deleted after 30 days, and locations after three. If you add an email, it is stored only to get you back in.',
+        'It is kept in Canada. Check-ins are deleted after 30 days, and locations after three.',
+        'If you add an email, it is stored only to get you back in. The emails with your code are sent by Resend, a company in the United States, which keeps them for 30 days.',
         'A location goes only to groups where you turned it on, only while Emergency or a timed check-in is open, and as roughly or exactly as you chose.',
         'Official alerts are fetched from the agencies for your whole region, so they do not learn where you are.',
         'Notifications pass through Apple or Google and never say who or what.',
