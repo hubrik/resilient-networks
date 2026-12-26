@@ -31,7 +31,7 @@ Decisions about a Nation's data belong to that Nation. We would follow the OCAP 
 | No advertising or tracking code | True |
 | The server cannot read shared content | True by design and tested; not independently reviewed |
 | Export and delete in the app | True. Organizers can also export what the group shares |
-| Data stays in Canada | The database is in Canada. Notifications pass through Expo, Apple and Google, with no names or details. Online assistant questions, if someone turns that on, go to Anthropic |
+| Data stays in Canada | The database is in Canada. Sign-in code emails, only for people who add an email, go through Resend in the United States, which keeps the address and the email for 30 days. Notifications pass through Expo, Apple and Google, with no names or details. Online assistant questions, if someone turns that on, go to Anthropic |
 | A log of what organizers did, which every member can see | True, but a modified app could leave its own actions out |
 | Named stewards, and deleting a whole group for everyone | Not built |
 | Self-hosting | Possible with your own build of the app |
