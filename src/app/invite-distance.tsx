@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import * as SMS from 'expo-sms';
 import { useState } from 'react';
 import { Share, Text, View } from 'react-native';
-import { ConfirmFirst, InvitePage, useInviting } from '../components/Invite';
+import { InvitePage, ToInvitation, useInviting, useStillWorks } from '../components/Invite';
 import { Button, Card, Chip, H, P } from '../components/ui';
 import { getPeople, useQuery } from '../db';
 import { inviteText } from '../lib/core/invitetext.ts';
@@ -16,11 +16,11 @@ export default function InviteDistance() {
   const people = useQuery(getPeople, []).filter((p) => p.phone && !p.no_phone && p.circle !== 'resources');
   const [to, setTo] = useState<string[]>([]);
   const [aloud, setAloud] = useState<{ id: string; code: string } | null>(null);
-  const message = async () => inviteText([{ group: x.group!.name, ...(await x.make({ code: true })) }]);
+  const works = useStillWorks(aloud?.id);
+  const message = async (name = '') => inviteText([{ group: x.group!.name, ...(await x.make({ code: true, name })) }]);
 
   return (
-    <InvitePage x={x} way="distance" title="Invite from a distance" current={aloud?.id} onCancel={(i) => { if (i === aloud?.id) setAloud(null); }}>
-      <ConfirmFirst value={x.approval} onChange={(v) => { x.setApproval(v); setAloud(null); }} />
+    <InvitePage x={x} title="Invite from a distance">
       {people.length > 0 && (
         <>
           <H size={17}>Who would you like to text?</H>
@@ -31,7 +31,8 @@ export default function InviteDistance() {
             <>
               <Button label={`Text ${to.length} ${to.length === 1 ? 'person' : 'people'}`} icon="chatbubble-outline" color={t.fire} onPress={x.guard(async () => {
                 if (!(await SMS.isAvailableAsync())) return x.setNote('This device cannot send texts. Use the link instead.');
-                await SMS.sendSMSAsync(people.filter((p) => to.includes(p.id)).map((p) => p.phone!), await message());
+                const them = people.filter((p) => to.includes(p.id));
+                await SMS.sendSMSAsync(them.map((p) => p.phone!), await message(`Text to ${them.map((p) => p.name).join(', ')}`));
               })} />
               <P mute size={13}>You see the message before it is sent.{to.length > 1 ? ' It may open as a group text, where they see each other’s numbers.' : ''}</P>
             </>
@@ -39,14 +40,17 @@ export default function InviteDistance() {
         </>
       )}
       <Button label="Share a link" icon="share-outline" ghost onPress={x.guard(async () => void (await Share.share({ message: await message() })))} />
-      {aloud ? (
-        <Card style={{ alignItems: 'center' }}>
-          <Text accessibilityLabel={aloud.code.split('').join(' ')} style={{ color: t.ink, fontSize: 30, fontWeight: '800', letterSpacing: 2, textAlign: 'center' }}>{aloud.code}</Text>
-          <P mute size={14}>In the app, they open People, tap +, then Join a group, and type this code. They need internet. It works for 7 days.</P>
-        </Card>
+      {aloud && works ? (
+        <>
+          <Card style={{ alignItems: 'center' }}>
+            <Text accessibilityLabel={aloud.code.split('').join(' ')} style={{ color: t.ink, fontSize: 30, fontWeight: '800', letterSpacing: 2, textAlign: 'center' }}>{aloud.code}</Text>
+            <P mute size={14}>In the app, they open People, tap +, then Join a group, and type this code. They need internet. It works for 7 days.</P>
+          </Card>
+          <ToInvitation id={aloud.id} />
+        </>
       ) : (
         <Button label="Read out a code" icon="call-outline" ghost onPress={x.guard(async () => {
-          const made = await x.make({ code: true });
+          const made = await x.make({ code: true, name: 'Code read out' });
           setAloud({ id: made.id, code: made.code! });
         })} />
       )}

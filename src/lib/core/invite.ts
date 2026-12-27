@@ -49,8 +49,13 @@ const DAY = 86400_000;
 /** How long the codes on a poster last. A link or a code read aloud lasts a week. */
 export const POSTER_DAYS = 30;
 export type Way = 'person' | 'distance' | 'poster';
-/** Which of the three invite pages an invitation belongs to. Each one is listed, and can be cancelled, on one page only. */
+/** Which of the three ways to invite an invitation was made with. */
 export const wayOf = (i: { in_person: number; created_at: number; expires_at: number }): Way =>
   i.in_person ? 'person' : i.expires_at - i.created_at > 7 * DAY ? 'poster' : 'distance';
 /** A code made for today is shown again while it has half its day left. After that a new one is made. */
 export const stillGood = (i: { expires_at: number }, now: number) => i.expires_at - now > DAY / 2;
+/** What to call an invitation in a list. */
+export const titleOf = (i: { name: string; code: string | null; in_person: number; created_at: number; expires_at: number }) =>
+  i.name || (i.in_person ? 'Code shown in person' : `${wayOf(i) === 'poster' ? 'Poster' : 'Link'}${i.code ? ` ${i.code}` : ''}`);
+/** Whole days until it expires, for the words that go with it. */
+export const daysLeft = (i: { expires_at: number }, now = Date.now()) => Math.max(1, Math.floor((i.expires_at - now) / DAY));

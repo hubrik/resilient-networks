@@ -1,67 +1,69 @@
 // What the three ways to invite share. Each has its own page: in person, from a distance, and on a poster.
+import type { Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState, type ReactNode } from 'react';
 import { kindOf } from '../content/kinds';
-import { getGroup, getInvites, useQuery, type Invite } from '../db';
-import { wayOf, type Way } from '../lib/core/invite.ts';
+import { getGroup, getInvite, getSetting, useQuery } from '../db';
 import { named } from '../lib/core/kind.ts';
 import { linkFor } from '../lib/invites';
 import { useEngine } from '../lib/sync';
+import { Links } from './List';
 import { MyName, useMyName } from './MyName';
-import { Page, Row, Toggle } from './Page';
-import { Button, Card, H, P } from './ui';
+import { Page } from './Page';
+import { Card, P } from './ui';
+
+/** Whether an organizer confirms each person who joins with a new invitation: what was chosen on the invite page, or what suits this kind of group. Null while loading. */
+export const confirmKey = (group: string) => `confirmFirst:${group}`;
+export function useConfirmFirst(group: string, kind: string | undefined) {
+  const chosen = useQuery<{ v: boolean | null } | null>(async (d) => ({ v: await getSetting<boolean | null>(d, confirmKey(group), null) }), null, group);
+  return chosen && kind !== undefined ? chosen.v ?? !!kindOf(kind)?.confirm : null;
+}
+
+export type Made = { id: string; link: string; code: string | null };
 
 export function useInviting(id: string) {
   const db = useSQLiteContext();
   const engine = useEngine();
   const name = useMyName();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  const [asks, setApproval] = useState<boolean | null>(null);
   const [note, setNote] = useState('');
-  const approval = asks ?? !!kindOf(group?.kind ?? '')?.confirm;
+  const approval = useConfirmFirst(id, group?.kind);
 
-  const read = async (inv: string) => {
+  const read = async (inv: string): Promise<Made> => {
     const payload = await engine!.invitePayload(inv);
     if (!payload) throw new Error('This invitation is not on this phone.');
-    const row = await db.getFirstAsync<{ code: string | null }>('SELECT code FROM invites WHERE id = ?', inv);
-    return { id: inv, link: linkFor(payload), code: row?.code ?? null };
+    return { id: inv, link: linkFor(payload), code: (await getInvite(db, inv))?.code ?? null };
   };
   return {
-    id, db, engine, group, approval, setApproval, note, setNote, read,
+    db, engine, group, approval, note, setNote, read,
     /** The group is loaded and this person has a name to put on the invitation. */
-    ready: !!group && !!engine && !!name,
-    make: async (o: { inPerson?: boolean; code?: boolean; days?: number; approval?: boolean }) => read(await engine!.invite(id, { approval, ...o })),
+    ready: !!group && !!engine && !!name && approval !== null,
+    make: async (o: { inPerson?: boolean; code?: boolean; days?: number; name?: string }) => read(await engine!.invite(id, { ...o, approval: approval! })),
     guard: (fn: () => Promise<void>) => () => {
       setNote('');
       fn().catch(() => setNote('That did not work. Try again.'));
     },
   };
 }
-export type Inviting = ReturnType<typeof useInviting>;
 
-/** `current` is the invitation already on the screen, which the list says instead of naming it again. */
-export function InvitePage({ x, way, title, current, onCancel, children }: { x: Inviting; way: Way; title: string; current?: string; onCancel?: (id: string) => void; children: ReactNode }) {
-  const invites = useQuery((d) => getInvites(d, x.id), [] as Invite[], x.id).filter((i) => wayOf(i) === way);
+export function InvitePage({ x, title, children }: { x: ReturnType<typeof useInviting>; title: string; children: ReactNode }) {
   if (!x.group || !x.engine) return null;
-  const { engine } = x;
   return (
     <Page title={title} sub={named(x.group)}>
       <MyName />
       {x.ready && children}
       {!!x.note && <Card><P>{x.note}</P></Card>}
-      {invites.length > 0 && <H size={17}>Invitations that still work</H>}
-      {invites.map((i) => (
-        <Row
-          key={i.id}
-          title={i.id === current ? 'The code above' : i.code ?? (i.in_person ? 'Code shown in person' : 'Link')}
-          detail={`Until ${new Date(i.expires_at).toLocaleDateString()}`}
-          right={<Button label="Cancel" ghost onPress={() => void engine.cancelInvite(i.id).then(() => onCancel?.(i.id))} />}
-        />
-      ))}
     </Page>
   );
 }
 
-export function ConfirmFirst({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return <Toggle label="I confirm each person first" hint={value ? 'People who join wait until an organizer says yes.' : 'Anyone with the invitation joins right away.'} value={value} onChange={onChange} />;
+/** False once the invitation on the screen has been cancelled, which happens on its own page. */
+export function useStillWorks(id: string | undefined) {
+  const row = useQuery((d) => (id ? getInvite(d, id) : Promise.resolve(null)), null, id);
+  return !(row && row.id === id && row.cancelled);
+}
+
+export const invitation = (id: string) => `/invitation?id=${id}` as Href;
+export function ToInvitation({ id }: { id: string }) {
+  return <Links rows={[{ href: invitation(id), icon: 'create-outline', title: 'Name this code', detail: 'Also shows who joined, and lets you cancel it' }]} />;
 }
