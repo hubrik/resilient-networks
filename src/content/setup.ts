@@ -28,7 +28,12 @@ export const GO = {
   news: { label: 'Write to everyone', href: '/write-post?group=:g' },
   room: { label: 'Open the organizers’ room', href: '/room?group=:g' },
   trip: { label: 'Set a check-in time', href: '/timer' },
+  plan: { label: 'Open your household plan', href: '/step/plan' },
+  kit: { label: 'Open the household kit list', href: '/step/kit' },
+  firesmart: { label: 'See what to do', href: '/step/firesmart' },
 } as const;
+/** The household's own pages. Only the family that lives here uses them, not a second one. */
+export const AT_HOME: (keyof typeof GO)[] = ['plan', 'kit', 'firesmart'];
 /** Where members do not see each other, these pages are not there. */
 const SHARED_ONLY: (keyof typeof GO)[] = ['meeting', 'skills', 'pantry', 'offers', 'buddies', 'lessons'];
 export const canGo = (go: keyof typeof GO, g: { broadcast: number }) => !g.broadcast || !SHARED_ONLY.includes(go);

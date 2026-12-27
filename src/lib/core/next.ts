@@ -84,7 +84,8 @@ export function whatNext(x: NextInput): Nexts {
     detail: soon[0].expires < x.now ? 'Past its date' : 'Runs out within two weeks', href: '/keep?kind=kit', go: 'See the dates',
   });
 
-  if (!x.groups) out.push({ key: 'group', icon: 'people', label: 'People to check on each other', title: 'Join or start a group', detail: 'Start with your family or your closest neighbours', href: '/add', go: 'Choose a group' });
+  // Getting ready ends with groups, so until then that step is the one that asks.
+  if (!x.groups && !open.some((s) => s.id === 'groups')) out.push({ key: 'group', icon: 'people', label: 'People to check on each other', title: 'Join or start a group', detail: 'Start with your family or your closest neighbours', href: '/add', go: 'Choose a group' });
 
   const setup = (s: NextInput['setups'][number]): Next => ({
     key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name} · ${s.type}`, title: s.next!.title, detail: `${s.next!.summary}. ${minutes(s.next!.minutes)}`,
@@ -99,7 +100,8 @@ export function whatNext(x: NextInput): Nexts {
   const busy = new Set(unfinished.filter((s) => !s.putOff).map((s) => s.id));
   const owners = x.owners.filter((o) => o.canEdit);
   const found = gaps(x.owners, x.now).filter((g) => !g.talk && g.key !== 'practice' && !open.some((s) => g.href === `/step/${s.id}`));
-  for (const o of owners.filter((y) => !busy.has(y.id))) {
+  // Someone with no family group finishes their own list before the household plan comes up.
+  for (const o of owners.filter((y) => !busy.has(y.id) && (y.id || !open.length))) {
     // One at a time for each plan, so that a new group's list does not fill the page.
     const mine = found.filter((g) => g.owner === o.id).map((g): Next => ({ key: `gap:${o.id}:${g.key}`, icon: 'search', label: `Missing from your plan: ${o.name}`, title: g.title, detail: g.detail, href: g.href, go: 'Fix this' }));
     const one = mine.find((g) => !off(g.key)) ?? mine[0];
@@ -110,6 +112,8 @@ export function whatNext(x: NextInput): Nexts {
   const last = (o: GapOwner) => Math.max(0, ...Object.values(o.practised));
   for (const o of owners.filter((y) => y.mine || (y.side !== 'home' && !busy.has(y.id)))) {
     const s = practiceFor(o);
+    // Setting up the app already asks someone new to practise once.
+    if (!o.id && open.some((x) => x.id === 'app')) continue;
     if (!s?.plan || last(o) > x.now - (o.mine ? PRACTISE_EVERY : YEAR)) continue;
     out.push({
       key: `practice:${o.id}`, icon: 'flag', label: o.mine ? 'Practise at home' : `Practise with ${o.name}`, title: `Practise: ${s.title}`,
@@ -117,8 +121,8 @@ export function whatNext(x: NextInput): Nexts {
       href: `/practice?plan=${s.plan.id}&side=${s.plan.side}${o.id ? `&group=${o.id}` : ''}`, go: 'Practise',
     });
   }
-  const kitDone = x.steps.some((s) => s.id === 'kit' && s.complete);
-  if (kitDone && x.kitAt && x.kitAt < x.now - YEAR) out.push({ key: 'kit', icon: 'bag-check', label: 'Once a year', title: 'Look through your kit', detail: 'Do the clothes still fit? Is the food still good?', href: '/step/kit', go: 'See the list', done: 'kit' });
+  const kitDone = x.steps.some((s) => s.id === 'bag' && s.complete);
+  if (kitDone && x.kitAt && x.kitAt < x.now - YEAR) out.push({ key: 'kit', icon: 'bag-check', label: 'Once a year', title: 'Look through your bag', detail: 'Do the clothes still fit? Is the food still good?', href: '/step/bag', go: 'See the list', done: 'kit' });
   out.push(...unfinished.filter((s) => s.putOff).map(setup));
 
   const list = out.filter((n) => !off(n.key));

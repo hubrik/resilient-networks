@@ -15,6 +15,7 @@ import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
 import { mayShare } from './places.ts';
 import { PLAN_KEY, PLAN_MAX, anyonePlans, type Change } from './plans.ts';
+import { PERSONAL } from './ready.ts';
 import type { SetupData } from './setup.ts';
 import { gotId } from './sheet.ts';
 import { tripOf, type Trip } from './trip.ts';
@@ -1378,7 +1379,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (envelopes.length) server().functions.invoke('notify', { body: { envelopes } }).then(() => {}, () => {});
   }
 
-  const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery';
+  const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery' && !PERSONAL.includes(step);
   const ORGANIZERS = "SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'";
   /** The one organizer whose phone looks after what belongs to nobody. */
   const isFirst = async (g: LocalGroup, uid: string) =>
