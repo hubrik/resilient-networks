@@ -22,6 +22,11 @@ export const YEAR = 365 * 86400_000;
 export const setupRef = (step: string, task: string) => `setup:${step}.${task}`;
 export const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '' && v !== false);
 
+/** The answer to "What is this group for?" in a city's setup. */
+export const PURPOSE_KEY = 'lead.purpose';
+/** What the group is for, in its own words. Until someone writes that in setup, it is what the group started with. */
+export const purposeOf = (g: { purpose: string }, rows: SetupRows): string => String(rows[PURPOSE_KEY]?.v ?? '').trim() || g.purpose;
+
 export type TaskState = {
   done: boolean; skipped: boolean;
   /** Done because the app can see it, so there is nothing to untick. */ auto: boolean;

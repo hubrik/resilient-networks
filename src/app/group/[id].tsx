@@ -14,6 +14,7 @@ import { getGroup, getSetting, setSetting, useQuery, type Group } from '../../db
 import { joinError } from '../../lib/invites';
 import { useGroupParts } from '../../lib/groupparts';
 import { useTheme } from '../../lib/theme';
+import { purposeOf } from '../../lib/core/setup.ts';
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +38,7 @@ function GroupBody({ id }: { id: string }) {
   const { roster: { group, organizer, active, lines, hidden }, work, news, on, urgent, inviteFirst } = parts;
   if (!group) return null;
 
+  const purpose = purposeOf(group, work.work.rows);
   // "Not now" opens the whole page, where setup is under Work together.
   const offered = work.setup && work.organizer && work.next && !later.includes(id) ? work.next : null;
   // The yearly check waits until setup is done or put off.
@@ -50,7 +52,7 @@ function GroupBody({ id }: { id: string }) {
       {group.state === 'joining' && !failed && <Card><P>You will finish joining as soon as you have a connection. Nothing else to do.</P></Card>}
       {group.state === 'pending' && <Card><P>An organizer needs to confirm you. You will see the group here once they do.</P></Card>}
       {group.state === 'left' && <Card><P>You are no longer in this group. If that is a surprise, ask an organizer to invite you again.</P></Card>}
-      {!offered && !!group.purpose && <P>{group.purpose}</P>}
+      {!offered && !!purpose && <P>{purpose}</P>}
       {needsYou.length > 0 && <Links rows={needsYou} />}
       {on && !work.organizer && group.created_at > work.now - 14 * 86400_000 && !welcomed.includes(id) && (
         <Welcome runBy={active.filter((m) => m.role === 'organizer' && !m.me).map((m) => m.name || 'An organizer')} group={group} meeting={news.next} onDone={() => void setSetting(db, 'welcomed', [...welcomed, id])} />

@@ -68,7 +68,7 @@ function Form({ pet, call }: { pet?: Pet; call?: string }) {
   };
   const field = (f: PetField) => (
     <View key={f.key} style={{ gap: 4 }}>
-      <Field label={f.label} value={d[f.key] ?? ''} onChangeText={(v) => setD((x) => ({ ...x, [f.key]: v }))} placeholder={f.hint} maxLength={f.max} multiline={f.tall} />
+      <Field label={f.label} value={d[f.key] ?? ''} onChangeText={(v) => setD((x) => ({ ...x, [f.key]: v }))} placeholder={f.hint} maxLength={f.max} multiline={f.tall} wrap={!f.tall && f.max >= 100} />
       {f.own && <P mute size={13}>Only you see this.</P>}
       {f.key === 'chip' && <P mute size={13}>Groups never see this. It helps to prove that a pet is yours.</P>}
     </View>

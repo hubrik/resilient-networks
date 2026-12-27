@@ -48,12 +48,12 @@ export const printPack = (x: Pack) => {
   const lines = (n: number) => '<div class="line"></div>'.repeat(n);
   const part = (title: string, rows: string[], empty = 2) => `<h2>${title}</h2>${rows.map((r) => `<p>${r}</p>`).join('') || lines(empty)}`;
   const two = (a: string, b: string) => `<b>${esc(a)}</b>${b ? `${a.endsWith('?') ? '' : ':'} ${esc(b)}` : ''}`;
-  return print(page(`<h1>${esc(x.group)}</h1>${x.purpose ? `<p>${esc(x.purpose)}</p>` : ''}
+  return print(page(`<h1>${esc(x.group)}</h1>${x.purpose ? `<p>${br(x.purpose)}</p>` : ''}
 <p><b>In danger? Call 911.</b> Listen to local radio for official instructions.</p>
 ${part('Where we meet, and other places', x.places.map((p) => `${two(p.what, p.type)}${p.detail ? `. ${esc(p.detail)}` : ''}`))}
 ${part('Who checks on whom', x.checks.map(esc))}${x.buddies.length ? part('Buddies', x.buddies.map(esc)) : ''}
 ${part('Who does what', x.jobs.map((j) => two(j.what, j.who)))}
-${x.notes.length ? part('Our plan', x.notes.map((n) => two(n.label, n.text))) : ''}
+${x.notes.length ? part('Our plan', x.notes.map((n) => two(n.label, n.text).replace(/\n/g, '<br>'))) : ''}
 ${x.next ? part('Next meeting', [esc(x.next)]) : ''}
 ${part('People', x.contacts.map((c) => `${two(c.name, c.phone || '________________')}${c.note ? `. ${esc(c.note)}` : ''}`), 6)}
 <small>Printed ${esc(x.day)}. This page has names and phone numbers, so keep it inside your home and recycle old copies safely.</small>`));

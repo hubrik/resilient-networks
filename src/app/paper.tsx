@@ -36,7 +36,7 @@ export default function PaperScreen() {
       <P>Ask them first. Members of {group.name} will see their name, phone number, buddy and whether they are safe.</P>
       <Field label="Name" value={f.name} onChangeText={(name) => setF({ ...f, name })} />
       <Field label="Home phone (optional)" value={f.phone} onChangeText={(phone) => setF({ ...f, phone })} keyboardType="phone-pad" />
-      <Field label="Buddy who checks on them in person" value={f.buddy} onChangeText={(buddy) => setF({ ...f, buddy })} placeholder="e.g. Jordan, next door" />
+      <Field wrap label="Buddy who checks on them in person" value={f.buddy} onChangeText={(buddy) => setF({ ...f, buddy })} placeholder="e.g. Jordan, next door" />
       <Field label="Private note, only on this phone" value={f.note} onChangeText={(note) => setF({ ...f, note })} multiline placeholder="e.g. Hard of hearing, knock loudly" />
       <Button label="Save" color={t.fire} onPress={save} />
       <Button label="Print a plan card" ghost onPress={() => {

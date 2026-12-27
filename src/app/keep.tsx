@@ -120,7 +120,7 @@ function Form({ kind, have, onSave }: { kind: Kind; have: string[]; onSave: (d: 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {x.ideas.filter((i) => !have.includes(i)).map((i) => <Chip key={i} label={i} on={what === i} onPress={() => setWhat(i)} />)}
       </View>
-      <Field label={x.detail} value={detail} onChangeText={setDetail} maxLength={300} />
+      <Field wrap label={x.detail} value={detail} onChangeText={setDetail} maxLength={300} />
       {kind === 'kit' && <DateField label="Expires" value={expires} onChange={setExpires} start={now} optional />}
       {x.photo && (
         <>

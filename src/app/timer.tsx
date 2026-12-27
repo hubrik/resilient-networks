@@ -78,7 +78,7 @@ export default function Timer() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {HOURS.map((h) => <Chip key={h} label={h === 1 ? '1 hour' : `${h} hours`} on={hours === h} onPress={() => setHours(h)} />)}
           </View>
-          <Field label="Where to and how (they will see this)" value={note} onChangeText={setNote} maxLength={200} placeholder="e.g. Driving to Castlegar on Highway 3A, blue Subaru" />
+          <Field wrap label="Where to and how (they will see this)" value={note} onChangeText={setNote} maxLength={200} placeholder="e.g. Driving to Castlegar on Highway 3A, blue Subaru" />
           {trip ? (
             <>
               <H size={17}>Trip details</H>

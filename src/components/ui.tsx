@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNetworkState } from 'expo-network';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import type { Help, Link } from '../content/steps';
 import { useTheme } from '../lib/theme';
@@ -139,30 +139,59 @@ export function WithHelp({ help, label, children }: { help: Help; label: string;
  * It is set again only when the value changes from outside: a picked contact,
  * or a cleared form.
  */
-export function Field({ value, defaultValue, onChangeText, ...props }: TextInputProps & { label: string }) {
+export function Field({ value, defaultValue, onChangeText, onFocus, onBlur, wrap, bare, ...props }: TextInputProps & {
+  label: string;
+  /** For a sentence: long text runs on to the next line, so all of it can be read. Return still finishes. `multiline` is for more than that. */
+  wrap?: boolean;
+  /** The label is already on the screen, so it is only read aloud. */
+  bare?: boolean;
+}) {
   const t = useTheme();
+  const tall = !!props.multiline;
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const typed = useRef(value);
+  const [writing, setWriting] = useState(false);
+  const [length, setLength] = useState((value ?? defaultValue ?? '').length);
   const [set, setSet] = useState({ text: value ?? defaultValue, n: 0 });
   useEffect(() => {
     if (value === undefined || value === typed.current) return;
     typed.current = value;
     setSet((s) => ({ text: value, n: s.n + 1 }));
+    setLength(value.length);
   }, [value]);
+  const left = (props.maxLength ?? Infinity) - length;
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ fontWeight: '700', color: t.ink }}>{props.label}</Text>
+      {!bare && <Text style={{ fontWeight: '700', color: t.ink }}>{props.label}</Text>}
       <TextInput
+        ref={input}
         placeholderTextColor={t.mute}
         accessibilityLabel={props.label}
         key={set.n}
         defaultValue={set.text}
         onChangeText={(x) => {
           typed.current = x;
+          if (tall) setLength(x.length);
           onChangeText?.(x);
         }}
+        onFocus={(e) => { setWriting(true); onFocus?.(e); }}
+        onBlur={(e) => { setWriting(false); onBlur?.(e); }}
         {...props}
-        style={[{ fontSize: 16, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg, color: t.ink }, props.style]}
+        {...(wrap && { multiline: true, submitBehavior: 'blurAndSubmit', returnKeyType: 'done' })}
+        style={[
+          { fontSize: 16, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: writing ? t.lakeText : t.line, backgroundColor: t.bg, color: t.ink },
+          (tall || wrap) && { lineHeight: 23, textAlignVertical: 'top' }, tall && { minHeight: 96 }, props.style,
+        ]}
       />
+      {/* Here the return key starts a new line, so putting the keyboard away needs a button. */}
+      {tall && writing && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}>{left <= 60 && <P mute size={14}>{left === 1 ? '1 letter left' : `${left} letters left`}</P>}</View>
+          <Pressable onPress={() => input.current?.blur()} accessibilityRole="button" accessibilityLabel="Done writing" style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: t.lakeText, fontWeight: '700', fontSize: 16 }}>Done writing</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }

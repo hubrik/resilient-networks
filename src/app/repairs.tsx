@@ -81,7 +81,7 @@ function NewRepair({ onAdd }: { onAdd: (what: string, why: string) => void }) {
   return (
     <>
       <Field label="What needs repair?" value={what} onChangeText={setWhat} maxLength={80} placeholder="e.g. Smoke alarm in the hall" />
-      <Field label="What is wrong? (optional)" value={why} onChangeText={setWhy} maxLength={200} />
+      <Field wrap label="What is wrong? (optional)" value={why} onChangeText={setWhy} maxLength={200} />
       <P mute size={14}>This stays on your phone.</P>
       <Button label="Add" onPress={() => (what.trim() ? onAdd(what.trim(), why) : setNote('Write what it is first.'))} />
       {!!note && <P>{note}</P>}

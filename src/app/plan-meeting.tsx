@@ -107,7 +107,7 @@ function Edit({ gid, x, start, old }: { gid: string; x: ReturnType<typeof useMee
       ))}
       {f.whens.length > 1 && <P mute size={14}>People say which of these work. Then you pick one.</P>}
       {f.whens.length < MAX_DATES && <Button label={f.whens.length > 1 ? 'Add another date' : 'Let people choose between dates'} ghost onPress={() => set({ whens: [...f.whens, { day: null, time: f.whens[0].time }] })} />}
-      <Field label="Where" value={f.where} onChangeText={(where) => set({ where })} maxLength={200} />
+      <Field wrap label="Where" value={f.where} onChangeText={(where) => set({ where })} maxLength={200} />
       {places.length > 0 && !f.where && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {places.map((p) => <Chip key={p.id} label={p.data.what} on={false} onPress={() => set({ where: p.data.what })} />)}
@@ -142,8 +142,8 @@ function Edit({ gid, x, start, old }: { gid: string; x: ReturnType<typeof useMee
         <>
           <Who w={x.w} label="Who leads it?" value={f.host ?? undefined} onChange={(host) => set({ host })} />
           <Who w={x.w} label="Who takes notes?" value={f.notes ?? undefined} onChange={(notes) => set({ notes })} />
-          <Field label="Food (optional)" value={f.food} onChangeText={(food) => set({ food })} maxLength={120} placeholder="e.g. Potluck, or soup from Ana" />
-          <Field label="Things to bring, with commas between (optional)" value={f.bring} onChangeText={(bring) => set({ bring })} maxLength={300} placeholder="e.g. Chairs, Extension cord" />
+          <Field wrap label="Food (optional)" value={f.food} onChangeText={(food) => set({ food })} maxLength={120} placeholder="e.g. Potluck, or soup from Ana" />
+          <Field wrap label="Things to bring, with commas between (optional)" value={f.bring} onChangeText={(bring) => set({ bring })} maxLength={300} placeholder="e.g. Chairs, Extension cord" />
           <P>Does it happen again?</P>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label="Just once" on={!f.repeat} onPress={() => set({ repeat: null })} />
