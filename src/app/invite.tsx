@@ -46,7 +46,7 @@ export default function Invite() {
   };
 
   return (
-    <Page title={`Invite to ${group.name}`}>
+    <Page title={`Invite to ${group.name}`} sub={group.type}>
       <MyName />
       {!!name && (
         <>

@@ -14,11 +14,12 @@ import { useRoster } from '../lib/roster';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { openMap } from '../lib/whereabouts';
+import { named } from '../lib/core/kind.ts';
 
 export default function Everyone() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  return <Page title="How everyone is" sub={group?.name}><LockGate><Body id={id} /></LockGate></Page>;
+  return <Page title="How everyone is" sub={named(group)}><LockGate><Body id={id} /></LockGate></Page>;
 }
 
 function Body({ id }: { id: string }) {

@@ -15,6 +15,7 @@ import { getSetting, setSetting, useQuery } from '../db';
 import { meetingData, short, type MeetingData } from '../lib/core/meetings.ts';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 /** Where this phone is in the plan, so closing the app loses nothing. */
 type Run = { i: number; since: number };
@@ -23,7 +24,7 @@ export default function RunMeeting() {
   const { group = '', id = '' } = useLocalSearchParams<{ group?: string; id?: string }>();
   const x = useMeeting(group, id);
   return (
-    <Page title={x.m?.title ?? 'Meeting'} sub={x.group?.name}>
+    <Page title={x.m?.title ?? 'Meeting'} sub={named(x.group)}>
       <LockGate>{x.m && x.raw && x.organizer ? <Body gid={group} x={x} /> : <P>Organizers run meetings for this group.</P>}</LockGate>
     </Page>
   );

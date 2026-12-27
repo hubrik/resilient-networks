@@ -14,6 +14,7 @@ import { ALL, asks, deal, move, sidesFor, stepsFrom, type Change, type OurJob, t
 import { ourSide, useOwners, type Owner } from '../lib/plans';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 const FITS: Record<Fit, [home: string, hood: string]> = {
   children: ['Children', 'Children'], pets: ['Pets', 'Pets'], livestock: ['Horses or livestock', 'Horses or livestock'],
@@ -37,7 +38,7 @@ export default function ChangePlan() {
   const side = sides.find((s) => s.id === sideId) ?? sides[0];
   if (!plan) return <Page title="Plans"><P>This plan is not on this phone.</P></Page>;
   if (!owner || !engine || !side) return <Page title={plan.title}>{null}</Page>;
-  if (!owner.canEdit) return <Page title={plan.title} sub={owner.name}><P>Only organizers can change this plan. Tell one of them what you would change.</P></Page>;
+  if (!owner.canEdit) return <Page title={plan.title} sub={named(owner)}><P>Only organizers can change this plan. Tell one of them what you would change.</P></Page>;
 
   const questions = asks(plan.sides, owner.side, roleOf);
   const pages = [...(questions.length ? ['fit' as const] : []), 'jobs' as const, 'few' as const];
@@ -60,7 +61,7 @@ export default function ChangePlan() {
   };
   return (
     // A new page starts at its top.
-    <Page key={page} title={plan.title} sub={`${owner.name} · ${at + 1} of ${pages.length}`} onClose={at ? () => setAt(at - 1) : close}>
+    <Page key={page} title={plan.title} sub={`${named(owner)} · ${at + 1} of ${pages.length}`} onClose={at ? () => setAt(at - 1) : close}>
       {page === 'fit' && <Different questions={questions} owner={owner} save={save} />}
       {page !== 'fit' && sides.length > 1 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

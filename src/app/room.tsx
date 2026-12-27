@@ -10,6 +10,7 @@ import { Button, Card, Field, H, P } from '../components/ui';
 import { getGroup, getItems, getRoom, useQuery, type Item } from '../db';
 import { useEngine } from '../lib/sync';
 import { when } from '../lib/when';
+import { named } from '../lib/core/kind.ts';
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
 
@@ -18,7 +19,7 @@ export default function Room() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   const organizer = !!group && (group.state === 'local' || (group.state === 'active' && group.role === 'organizer'));
   return (
-    <Page title="Organizers’ room" sub={group?.name}>
+    <Page title="Organizers’ room" sub={named(group)}>
       <LockGate>{organizer ? <Body id={id} /> : <P>Only organizers can open this page.</P>}</LockGate>
     </Page>
   );

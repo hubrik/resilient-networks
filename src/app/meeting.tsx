@@ -11,6 +11,7 @@ import { NEEDS, heads, isOver, meetingData, nextDate, rsvpKind, short, summary, 
 import { postData } from '../lib/core/news.ts';
 import { printMeeting } from '../lib/print';
 import { useEngine } from '../lib/sync';
+import { named } from '../lib/core/kind.ts';
 
 type X = ReturnType<typeof useMeeting>;
 
@@ -18,7 +19,7 @@ export default function MeetingPage() {
   const { group = '', id = '' } = useLocalSearchParams<{ group?: string; id?: string }>();
   const x = useMeeting(group, id);
   return (
-    <Page title="Meeting" sub={x.group?.name}>
+    <Page title="Meeting" sub={named(x.group)}>
       <LockGate>{x.m && x.raw ? <Body gid={group} x={x} /> : <P>This meeting is not here any more.</P>}</LockGate>
     </Page>
   );

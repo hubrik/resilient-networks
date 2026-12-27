@@ -9,24 +9,29 @@ import { LockGate } from '../components/LockGate';
 import { Page } from '../components/Page';
 import { StepRow } from '../components/StepList';
 import { Button, Card, H, P, Progress } from '../components/ui';
+import { kindOf } from '../content/kinds';
 import { AS_STREET, type Question } from '../content/setup';
 import { getAnswers, getSetting, setSetting, useQuery } from '../db';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { fromOldSteps, type SetupRows } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function Setup() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const w = useWork(id);
   if (!w.group || !w.setup) return <Page title="Set up this group"><P>This group is not on this phone, or has no steps.</P></Page>;
+  const type = w.group.type;
+  const about = kindOf(type)?.about;
   return (
-    <Page title={w.setup.title} sub={w.group.name}>
+    <Page title={w.setup.title} sub={named(w.group)}>
       <LockGate>
         <View style={{ gap: 6 }}>
           <Progress done={w.done} total={w.steps.length} />
           <P mute size={14}>{w.done === w.steps.length ? 'All steps done' : `${w.done} of ${w.steps.length} steps done`}</P>
         </View>
+        {!!about && <P mute size={14}>{type}: {about[0].toLowerCase() + about.slice(1)}.</P>}
         {w.organizer && (w.group.kind === 'Neighbourhood' || w.group.kind === 'Community') && (
           <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.') || k === REPLIES_KEY || k.startsWith('yearly.'))} />
         )}

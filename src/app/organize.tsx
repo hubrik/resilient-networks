@@ -14,7 +14,7 @@ export default function Organize() {
   if (mine.length) return (
     <Page title="Organize your neighbourhood">
       <P>Which one?</P>
-      <Links rows={mine.map((g) => ({ key: g.id, href: `/setup?group=${g.id}`, icon: 'people-outline', title: g.name }))} />
+      <Links rows={mine.map((g) => ({ key: g.id, href: `/setup?group=${g.id}`, icon: 'people-outline', title: g.name, detail: g.type }))} />
     </Page>
   );
   return (

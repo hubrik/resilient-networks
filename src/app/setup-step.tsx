@@ -12,6 +12,7 @@ import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { useWork } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function SetupStepPage() {
   const { group: id = '', step: sid = '' } = useLocalSearchParams<{ group?: string; step?: string }>();
@@ -34,7 +35,7 @@ export default function SetupStepPage() {
   };
 
   return (
-    <Page title={step.title} sub={w.group.name}>
+    <Page title={step.title} sub={named(w.group)}>
       <LockGate>
         {p.complete ? (
           <Card style={{ gap: 10 }}>

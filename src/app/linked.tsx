@@ -10,12 +10,13 @@ import { NO_LIVE, getGroup, getGroups, getItems, getLinks, getLive, useQuery, ty
 import { ANSWER_FRESH, FEWEST, inWords, linksTo, received, sum } from '../lib/core/links.ts';
 import { useEngine } from '../lib/sync';
 import { when } from '../lib/when';
+import { named } from '../lib/core/kind.ts';
 
 export default function Linked() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   if (!group || group.state !== 'active') return <Page title="Linked groups"><P>Invite someone to this group first. Then you can link it.</P></Page>;
-  return <Page title="Linked groups" sub={group.name}><LockGate><Totals group={group} /><Larger group={group} /></LockGate></Page>;
+  return <Page title="Linked groups" sub={named(group)}><LockGate><Totals group={group} /><Larger group={group} /></LockGate></Page>;
 }
 
 /** Numbers from smaller groups. Never who. */
@@ -74,7 +75,7 @@ function Larger({ group }: { group: Group }) {
       {organizer && engine && (could.length ? (open ? (
         <Card style={{ gap: 10 }}>
           <P>Which larger group?</P>
-          {could.map((g) => <Choice key={g.id} title={g.name} detail={g.kind} onPress={() => { setOpen(false); engine.linkTo(group.id, g.id).then(() => setNote('Linked. Totals are off until you turn them on. Ask your group first.'), (e: Error) => setNote(e.message)); }} />)}
+          {could.map((g) => <Choice key={g.id} title={g.name} detail={g.type} onPress={() => { setOpen(false); engine.linkTo(group.id, g.id).then(() => setNote('Linked. Totals are off until you turn them on. Ask your group first.'), (e: Error) => setNote(e.message)); }} />)}
           <Button label="Cancel" ghost onPress={() => setOpen(false)} />
         </Card>
       ) : <Button label="Link to a larger group" ghost={links.length > 0} onPress={() => setOpen(true)} />)

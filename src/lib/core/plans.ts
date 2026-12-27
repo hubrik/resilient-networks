@@ -6,8 +6,8 @@ const KIND: Record<string, Who> = { Family: 'home', Neighbourhood: 'hood', 'Exte
 /** Which part of a plan a group uses. A kind this version does not know has none. */
 export const sideOf = (kind: string): Who | null => (Object.hasOwn(KIND, kind) ? KIND[kind] : null);
 
-export type Whose = { /** Empty for this phone's own home. */ id: string; name: string; side: Who; /** Uses the household plan saved on this phone. */ mine: boolean };
-type G = { id: string; name: string; kind: string; state: string; household: number };
+export type Whose = { /** Empty for this phone's own home. */ id: string; name: string; /** What kind of group. This phone's own home has none. */ type?: string; side: Who; /** Uses the household plan saved on this phone. */ mine: boolean };
+type G = { id: string; name: string; kind: string; type?: string; state: string; household: number };
 
 /**
  * Everyone this person can have a plan with, their home first. Someone with no family group still
@@ -17,7 +17,7 @@ export function whose(groups: G[]): Whose[] {
   const here = groups.filter((g) => (g.state === 'active' || g.state === 'local') && sideOf(g.kind));
   const families = here.filter((g) => sideOf(g.kind) === 'home');
   const shared = here.some((g) => g.household);
-  const all = here.map((g): Whose => ({ id: g.id, name: g.name, side: sideOf(g.kind)!, mine: sideOf(g.kind) === 'home' && (shared ? !!g.household : families.length === 1) }));
+  const all = here.map((g): Whose => ({ id: g.id, name: g.name, type: g.type ?? g.kind, side: sideOf(g.kind)!, mine: sideOf(g.kind) === 'home' && (shared ? !!g.household : families.length === 1) }));
   const homes = all.filter((w) => w.side === 'home').sort((a, b) => Number(b.mine) - Number(a.mine));
   const own: Whose[] = homes.some((w) => w.mine) ? [] : [{ id: '', name: 'My home', side: 'home', mine: true }];
   // The people closest by come first.

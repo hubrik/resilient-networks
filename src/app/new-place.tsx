@@ -12,6 +12,7 @@ import type { Point } from '../lib/core/geo.ts';
 import { everyday, mayShare } from '../lib/core/places.ts';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 export default function NewPlace() {
   // `type` is home when someone came here to save their home. Then there is nothing to choose.
@@ -62,7 +63,7 @@ function What({ at, home, group, onBack }: { at: Point; home: boolean; group: st
           <Text style={{ fontWeight: '700', color: t.ink }}>Who can see it?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label="Only me" on={!to} onPress={() => setTo('')} />
-            {groups.map((g) => <Chip key={g.id} label={g.name} on={to === g.id} onPress={() => setTo(g.id)} />)}
+            {groups.map((g) => <Chip key={g.id} label={named(g)} on={to === g.id} onPress={() => setTo(g.id)} />)}
           </View>
         </>
       )}

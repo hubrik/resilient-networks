@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Circle } from '../content/recover';
 import { changed, onRefresh } from './bus';
+import { NAMED, TYPE } from '../lib/core/kind.ts';
 
 export { migrate } from './schema';
 export { changed } from './bus';
@@ -97,7 +98,7 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: unknown
 
 // --- groups: any scale, from a household to a whole region ---
 export type Group = {
-  id: string; name: string; kind: string; created_at: number;
+  id: string; name: string; kind: string; /** What people are told it is: a city or region says which. */ type: string; created_at: number;
   share_status: number; share_location: number; share_needs: number; members: number;
   remote_id: string | null; purpose: string; broadcast: number; household: number; epoch: number; role: 'organizer' | 'member';
   /** local: only on this phone. joining: waiting for a connection. pending: waiting for approval. left: removed. */
@@ -105,11 +106,11 @@ export type Group = {
 };
 export const getGroups = (db: SQLiteDatabase) =>
   db.getAllAsync<Group>(
-    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE kind != \'Connection\' AND room_of IS NULL ORDER BY created_at',
+    `SELECT g.*, ${TYPE} AS type, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE kind != 'Connection' AND room_of IS NULL ORDER BY created_at`,
   );
 export async function getGroup(db: SQLiteDatabase, id: string) {
   const g = await db.getFirstAsync<Group>(
-    'SELECT g.*, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE id = ?', id,
+    `SELECT g.*, ${TYPE} AS type, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members FROM groups g WHERE id = ?`, id,
   );
   const members = await db.getAllAsync<Person>(
     'SELECT p.* FROM people p JOIN group_members m ON m.person_id = p.id WHERE m.group_id = ? ORDER BY p.name', id,
@@ -258,7 +259,7 @@ export async function getItem(db: SQLiteDatabase, id: string): Promise<Item | nu
 /** The same kinds of thing from every group this person is in now, newest first, with the group's name. */
 export async function getShared(db: SQLiteDatabase, ...kinds: string[]): Promise<(Item & { group: string; role: string })[]> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string; role: string }>(
-    `SELECT i.*, g.name AS "group", g.role FROM items i JOIN groups g ON g.id = i.group_id
+    `SELECT i.*, ${NAMED} AS "group", g.role FROM items i JOIN groups g ON g.id = i.group_id
      WHERE g.state = 'active' AND i.removed = 0 AND i.kind IN (${kinds.map(() => '?').join(', ')}) ORDER BY i.at DESC`, ...kinds,
   );
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as Item['data'] }));
@@ -269,7 +270,7 @@ export type RepairItem = Item & { group?: string; by?: string; repair: Repair };
 /** Everything flagged as needing repair, on this phone and in the groups this person is in now. */
 export async function getRepairs(db: SQLiteDatabase): Promise<{ list: RepairItem[]; uid: string }> {
   const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string | null; by_name: string | null }>(
-    `SELECT i.id, i.group_id, i.kind, i.owner, i.at, i.data, g.name AS "group", m.name AS by_name FROM items i
+    `SELECT i.id, i.group_id, i.kind, i.owner, i.at, i.data, ${NAMED} AS "group", m.name AS by_name FROM items i
      LEFT JOIN groups g ON g.id = i.group_id LEFT JOIN members m ON m.group_id = i.group_id AND m.user_id = i.owner
      WHERE (i.group_id = '' OR g.state = 'active') AND i.removed = 0 AND i.kind IN (${REPAIR_KINDS.map(() => '?').join(', ')})`, ...REPAIR_KINDS,
   );
@@ -278,13 +279,13 @@ export async function getRepairs(db: SQLiteDatabase): Promise<{ list: RepairItem
 }
 
 /** Saved places: one group's, or all of them with this person's own. A group counts from the start, before anyone is invited. */
-export async function getPlaces(db: SQLiteDatabase, groupId?: string): Promise<(Item & { group?: string })[]> {
-  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string | null }>(
-    `SELECT i.*, g.name AS "group" FROM items i LEFT JOIN groups g ON g.id = i.group_id
+export async function getPlaces(db: SQLiteDatabase, groupId?: string): Promise<(Item & { group?: string; type?: string })[]> {
+  const rows = await db.getAllAsync<Omit<Item, 'data'> & { data: string; group: string | null; type: string | null }>(
+    `SELECT i.*, g.name AS "group", ${TYPE} AS type FROM items i LEFT JOIN groups g ON g.id = i.group_id
      WHERE i.kind = 'place' AND i.removed = 0 AND (i.group_id = '' OR g.state IN ('local', 'active')) AND i.group_id = coalesce(?, i.group_id)
      ORDER BY i.group_id = '', i.at DESC`, groupId ?? null,
   );
-  return rows.map((r) => ({ ...r, group: r.group ?? undefined, data: JSON.parse(r.data) as Item['data'] }));
+  return rows.map((r) => ({ ...r, group: r.group ?? undefined, type: r.type ?? undefined, data: JSON.parse(r.data) as Item['data'] }));
 }
 
 /** Everything needed to say where a group is with its setup and its to-do list. */
