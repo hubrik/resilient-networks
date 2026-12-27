@@ -41,7 +41,7 @@ export function PlaceUses({ place }: { place: Item }) {
     return {
       who: o.id, key: `${o.id} ${u.plan} ${u.moment}`, icon: `${plan.icon}-outline` as 'flame-outline', title: `${plan.title} · ${moment.title}`,
       detail: [...u.jobs, u.roles.length ? `${u.roles.length === 1 ? 'Role' : 'Roles'} that use it: ${u.roles.join(', ')}` : ''].filter(Boolean).join('\n'),
-      href: `/plan/${u.plan}?group=${o.id}&moment=${u.moment}` as Href,
+      href: `/plan-moment?id=${u.plan}&group=${o.id}&moment=${u.moment}` as Href,
     };
   }));
   // One more is no longer than a button that says so.

@@ -8,13 +8,15 @@ export type LinkRow = { href: Href; title: string; detail?: string; icon?: keyof
   /** Colours the detail, for a status. */
   tone?: string; key?: string;
   /** Someone may be in danger: the title and icon are red. */
-  alert?: boolean };
+  alert?: boolean;
+  /** Only the icon is red, for a moment that would be urgent. */
+  urgent?: boolean };
 
 export function Links({ rows }: { rows: LinkRow[] }) {
   const t = useTheme();
   return (
     <View style={{ backgroundColor: t.bg, borderRadius: 16, overflow: 'hidden' }}>
-      {rows.map(({ href, title, detail, icon, tone, key, alert }, i) => (
+      {rows.map(({ href, title, detail, icon, tone, key, alert, urgent }, i) => (
         <Pressable
           key={key ?? title}
           onPress={() => router.push(href)}
@@ -22,7 +24,7 @@ export function Links({ rows }: { rows: LinkRow[] }) {
           accessibilityLabel={detail ? `${title}. ${detail}` : title}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: t.line, opacity: pressed ? 0.6 : 1 })}
         >
-          {icon && <Ionicons name={icon} size={24} color={alert ? t.redText : t.lakeText} />}
+          {icon && <Ionicons name={icon} size={24} color={alert || urgent ? t.redText : t.lakeText} />}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontWeight: '700', fontSize: 17, color: alert ? t.redText : t.ink }}>{title}</Text>
             {!!detail && <Text style={{ fontSize: 14, color: tone ?? t.mute, fontWeight: tone ? '700' : '400' }}>{detail}</Text>}

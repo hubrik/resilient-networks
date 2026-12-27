@@ -22,7 +22,7 @@ function planAt(s: Scenario, n: number, owner: Owner) {
 export function PracticePlan({ scenario, n, owner, ticked, onTick }: { scenario: Scenario; n: number; owner: Owner; ticked: Ticks; onTick: (key: string) => void }) {
   const now = planAt(scenario, n, owner);
   if (!now) return null;
-  const open = () => router.push(`/plan/${now.plan.id}?group=${owner.id}&moment=${now.moment.id}`);
+  const open = () => router.push(`/plan-moment?id=${now.plan.id}&group=${owner.id}&moment=${now.moment.id}`);
   return (
     <>
       <Steps title={`${owner.id ? `${owner.name}’s plan` : 'Your plan'}: ${now.moment.title}`}>
