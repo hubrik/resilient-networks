@@ -22,5 +22,5 @@ function Body() {
       <Button label="Join or start a group" color={t.fire} onPress={() => router.push('/add')} />
     </>
   );
-  return <Finder label="Search my groups" parts={[{ rows: groups.map((g) => ({ ...groupRow(g, t), find: `${g.name} ${g.kind}` })) }]} />;
+  return <Finder label="Search my groups" parts={[{ rows: groups.map((g) => ({ ...groupRow(g, t), find: `${g.name} ${g.type}` })) }]} />;
 }

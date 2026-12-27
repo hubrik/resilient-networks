@@ -18,7 +18,7 @@ import { openMap } from '../lib/whereabouts';
 export default function Everyone() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  return <Page title="How everyone is" sub={group?.name}><LockGate><Body id={id} /></LockGate></Page>;
+  return <Page title="How everyone is" group={group}><LockGate><Body id={id} /></LockGate></Page>;
 }
 
 function Body({ id }: { id: string }) {

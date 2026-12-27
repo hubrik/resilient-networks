@@ -28,7 +28,7 @@ export default function GroupScreen() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={group.name} sub={group.kind} action={{ icon: 'settings-outline', label: 'Group settings', onPress: () => router.push(`/group-settings?group=${id}`) }}>
+    <Page title={group.name} sub={group.type} action={{ icon: 'settings-outline', label: 'Group settings', onPress: () => router.push(`/group-settings?group=${id}`) }}>
       <LockGate><GroupBody id={id} all={!!all} /></LockGate>
     </Page>
   );

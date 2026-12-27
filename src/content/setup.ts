@@ -146,7 +146,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
 
 export type Setup = { title: string; steps: SetupStep[]; questions?: Question[] };
 const STREET = 'One street or building';
-const SEVERAL = 'Several communities';
+export const SEVERAL = 'Several communities';
 export const SETUPS: Record<string, Setup | undefined> = {
   Family: { title: 'Get your family ready', steps: FAMILY, questions: [{ key: 'about.has', label: 'Who is at home?', options: ['Children', 'Pets', 'Someone who needs extra help'], many: true }] },
   'Extended family': { title: 'Get your relatives ready', steps: RELATIVES },

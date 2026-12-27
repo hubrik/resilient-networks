@@ -18,7 +18,7 @@ export default function MeetingPage() {
   const { group = '', id = '' } = useLocalSearchParams<{ group?: string; id?: string }>();
   const x = useMeeting(group, id);
   return (
-    <Page title="Meeting" sub={x.group?.name}>
+    <Page title="Meeting" group={x.group}>
       <LockGate>{x.m && x.raw ? <Body gid={group} x={x} /> : <P>This meeting is not here any more.</P>}</LockGate>
     </Page>
   );

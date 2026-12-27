@@ -75,9 +75,9 @@ export const FAMILY: SetupStep[] = [
 export const RELATIVES: SetupStep[] = [
   {
     id: 'homes', title: 'Invite one person from each home', minutes: 10, summary: 'So every home is in, without chasing everyone',
-    why: 'One adult can answer for a whole home. That is enough to know that everyone is okay.',
+    why: 'This group is for relatives who live in different homes. One adult can answer for a whole home. That is enough to know that everyone is okay.',
     tasks: [
-      { key: 'invite', type: 'check', label: 'Invite one adult from each home', go: 'invite', auto: (f) => f.members >= 3, sees: 'Three people are here' },
+      { key: 'invite', type: 'check', label: 'Invite one adult from each relative’s home', go: 'invite', auto: (f) => f.members >= 3, sees: 'Three people are here' },
       { key: 'second', type: 'check', label: 'Name a second organizer', go: 'people', auto: (f) => f.organizers >= 2, sees: 'This group has two organizers', info: 'Tap their name, then “Make an organizer too”.' },
       { key: 'paper', type: 'check', label: 'Add relatives without a smartphone', go: 'paper', info: 'Give each a buddy who checks on them by phone or in person.' },
     ],

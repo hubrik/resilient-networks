@@ -22,7 +22,7 @@ export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: numb
     const w = await getWork(db, g.id);
     const all = (setupOf(g, w.rows)?.steps ?? []).map((s) => ({ s, p: stepProgress(s, w.rows, w.facts, w.replies, now) }));
     setups.push({
-      id: g.id, name: g.name, done: all.filter((x) => x.p.complete).length, total: all.length, next: all.find((x) => !x.p.complete)?.s,
+      id: g.id, name: g.name, type: g.type, done: all.filter((x) => x.p.complete).length, total: all.length, next: all.find((x) => !x.p.complete)?.s,
       putOff: putOff.includes(g.id), yearly: g.state === 'active' && yearlyFor(g, w.rows, now).due,
     });
   }

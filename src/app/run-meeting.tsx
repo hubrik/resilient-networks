@@ -23,7 +23,7 @@ export default function RunMeeting() {
   const { group = '', id = '' } = useLocalSearchParams<{ group?: string; id?: string }>();
   const x = useMeeting(group, id);
   return (
-    <Page title={x.m?.title ?? 'Meeting'} sub={x.group?.name}>
+    <Page title={x.m?.title ?? 'Meeting'} group={x.group}>
       <LockGate>{x.m && x.raw && x.organizer ? <Body gid={group} x={x} /> : <P>Organizers run meetings for this group.</P>}</LockGate>
     </Page>
   );

@@ -33,7 +33,7 @@ export default function Board() {
   const part = KEYS.find((k) => k === tab);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={part ? PARTS[part].title : 'Skills and supplies'} sub={group.name}>
+    <Page title={part ? PARTS[part].title : 'Skills and supplies'} group={group}>
       <LockGate>
         {part ? <List id={id} tab={part} organizer={group.role === 'organizer'} /> : (
           <Links rows={KEYS.map((k) => {

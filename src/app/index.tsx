@@ -22,6 +22,7 @@ import { useRegion } from '../lib/region';
 import { getGroupRows, type GroupRow } from '../lib/roster';
 import { useTheme } from '../lib/theme';
 import { getMyTodos } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function Home() {
   const region = useRegion();
@@ -46,7 +47,7 @@ export default function Home() {
       <AlertsCard />
       <DrillCards />
       <FreshNotices />
-      {waiting.length > 0 && <Links rows={waiting.map((g) => ({ key: g.id, href: `/everyone?group=${g.id}`, icon: 'person-add-outline', title: g.joining === 1 ? 'Someone would like to join' : `${g.joining} people would like to join`, detail: `${g.name}. Confirm that you know them` }))} />}
+      {waiting.length > 0 && <Links rows={waiting.map((g) => ({ key: g.id, href: `/everyone?group=${g.id}`, icon: 'person-add-outline', title: g.joining === 1 ? 'Someone would like to join' : `${g.joining} people would like to join`, detail: `${named(g)}. Confirm that you know them` }))} />}
       <Promised />
       {recovering ? <><Recovering groups={groups} /><Links rows={[trip]} /></>
         : asked || danger ? <><P mute>Getting ready can wait. Your next step will be here when you want it.</P><Links rows={[trip]} /></>
@@ -63,7 +64,7 @@ function Promised() {
   return <Links rows={soon.map((x) => ({ key: x.ref, href: `/todo?group=${x.group}`, icon: 'checkbox-outline', title: x.title, detail: `${x.due! < new Date(now).setHours(0, 0, 0, 0) ? 'Was due' : 'Due'} ${new Date(x.due!).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}` }))} />;
 }
 
-const how = (g: GroupRow, title: string): LinkRow => ({ key: g.id, href: `/everyone?group=${g.id}`, icon: 'people-outline', title, detail: `${g.name}: ${g.summary}` });
+const how = (g: GroupRow, title: string): LinkRow => ({ key: g.id, href: `/everyone?group=${g.id}`, icon: 'people-outline', title, detail: `${named(g)}: ${g.summary}` });
 
 /** After an emergency, recovery takes the place of getting ready. */
 function Recovering({ groups }: { groups: GroupRow[] }) {

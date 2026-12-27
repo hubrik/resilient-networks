@@ -41,7 +41,7 @@ export default function TodoPage() {
     </>
   );
   return (
-    <Page title="To do" sub={w.group.name}>
+    <Page title="To do" group={w.group}>
       <LockGate>
         {w.organizer && <Adder label="Add something to do">{(done) => <NewTask w={w} onAdd={(d) => { void engine?.saveItem(id, 'task', d); done(); }} />}</Adder>}
         {!open.length && <P mute>Nothing to do right now.{w.organizer ? ' Add something, or give a setup task to someone.' : ' Organizers add things here.'}</P>}

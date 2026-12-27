@@ -48,7 +48,7 @@ function Body() {
         <Card key={g.id}>
           <Pressable onPress={() => router.push(`/group/${g.id}`)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ fontWeight: '800', color: t.ink }}>{g.name}</Text>
-            <P mute size={13}>{g.broadcast ? 'Seen by organizers' : 'Seen by every member'}</P>
+            <P mute size={13}>{`${g.type} · ${g.broadcast ? 'Seen by organizers' : 'Seen by every member'}`}</P>
           </Pressable>
           <Toggle label="My check-ins" value={!!g.share_status} onChange={(v) => setGroupShare(db, g.id, 'share_status', v)} />
           {engine && !g.broadcast && !kindOf(g.kind)?.noLocation && <LocationShare id={g.id} level={g.share_location} />}

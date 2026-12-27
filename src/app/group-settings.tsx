@@ -20,7 +20,7 @@ import { useWork } from '../lib/todo';
 export default function GroupSettings() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  return <Page title="Group settings" sub={group?.name}><LockGate><Body id={id} /></LockGate></Page>;
+  return <Page title="Group settings" group={group}><LockGate><Body id={id} /></LockGate></Page>;
 }
 
 function Body({ id }: { id: string }) {

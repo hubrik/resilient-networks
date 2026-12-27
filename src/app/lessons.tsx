@@ -25,7 +25,7 @@ export default function Lessons() {
     close();
   };
   return (
-    <Page title="What we learned" sub={group?.name}>
+    <Page title="What we learned" group={group}>
       <P>Two minutes while it is fresh.</P>
       <Field label="What went well?" value={good} onChangeText={setGood} multiline maxLength={600} />
       <Field label="What was hard?" value={hard} onChangeText={setHard} multiline maxLength={600} />

@@ -18,7 +18,7 @@ export default function Room() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   const organizer = !!group && (group.state === 'local' || (group.state === 'active' && group.role === 'organizer'));
   return (
-    <Page title="Organizers’ room" sub={group?.name}>
+    <Page title="Organizers’ room" group={group}>
       <LockGate>{organizer ? <Body id={id} /> : <P>Only organizers can open this page.</P>}</LockGate>
     </Page>
   );
