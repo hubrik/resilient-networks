@@ -96,7 +96,7 @@ export default function NewGroup() {
     </Page>
   );
   if (at === 'questions') return (
-    <Page title="Start a group" sub={called} onClose={back}>
+    <Page title="Start a group" sub={`${called} · ${kind.kind}`} onClose={back}>
       <H>{questions.length > 1 ? 'A few quick questions' : 'One quick question'}</H>
       <P mute size={14}>So you only see steps that fit. Everyone in the group can read the answers.</P>
       {questions.map((q) => (
@@ -122,7 +122,7 @@ export default function NewGroup() {
     router.replace(`/group/${await addGroup(db, called.trim(), kind.as?.kind ?? kind.kind, { purpose: meant.trim(), quiet: hush, rows })}`);
   };
   return (
-    <Page title="Start a group" sub={called} onClose={back}>
+    <Page title="Start a group" sub={`${called} · ${kind.kind}`} onClose={back}>
       <H>What people will see</H>
       <Card>{whoSees(kind, hush).map((x) => <P key={x}>{'\u2022'} {x}</P>)}</Card>
       {kind.choice && (

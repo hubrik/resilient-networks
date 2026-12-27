@@ -38,7 +38,7 @@ export type NextInput = {
   /** Every group, whatever its state. */
   groups: number;
   /** Groups this person organizes. `next` is missing once setup is finished. */
-  setups: { id: string; name: string; done: number; total: number; next?: { id: string; title: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
+  setups: { id: string; name: string; /** What kind of group, in words. */ type: string; done: number; total: number; next?: { id: string; title: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
   owners: (GapOwner & { canEdit: boolean; dangers: unknown })[];
   /** Until when each thing is put off, by key. */
   later: Record<string, number>;
@@ -85,7 +85,7 @@ export function whatNext(x: NextInput): Nexts {
   if (!x.groups) out.push({ key: 'group', icon: 'people', label: 'People to check on each other', title: 'Join or start a group', detail: 'Start with your family or your closest neighbours', href: '/add', go: 'Choose a group' });
 
   const setup = (s: NextInput['setups'][number]): Next => ({
-    key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name}`, title: s.next!.title, detail: `${s.done} of ${s.total} steps done. ${minutes(s.next!.minutes)}`,
+    key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name} · ${s.type}`, title: s.next!.title, detail: `${s.done} of ${s.total} steps done. ${minutes(s.next!.minutes)}`,
     href: `/setup-step?group=${s.id}&step=${s.next!.id}`, go: s.done ? 'Continue' : 'Start',
   });
   const unfinished = x.setups.filter((s) => s.next);

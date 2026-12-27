@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KINDS, whoSees } from '../src/content/kinds.ts';
-import { SETUPS, canGo, setupOf } from '../src/content/setup.ts';
+import { SETUPS, canGo, setupOf, typeOf } from '../src/content/setup.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
 import { YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, stepProgress, taskState, type Facts, type SetupData, type SetupRows } from '../src/lib/core/setup.ts';
@@ -212,4 +212,9 @@ test('the yearly check comes due a year after the group starts, then a year afte
   const all = s({ 'yearly.contacts': ago(3), 'yearly.places': ago(20) });
   assert.deepEqual([all.due, all.complete, all.next], [false, true, now - 20 * 86400_000 + YEAR]);
   assert.equal(s({ 'yearly.contacts': ago(3), 'yearly.places': ago(370) }).due, true);
+});
+
+test('every group shows the type it was started as, also when it is saved under another', () => {
+  for (const k of KINDS.filter((x) => !x.hidden)) assert.equal(typeOf(k.as?.kind ?? k.kind, Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }]))), k.kind);
+  assert.equal(typeOf('City or region', {}), 'City or region');
 });

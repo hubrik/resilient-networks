@@ -18,7 +18,7 @@ const owners = (answers: Record<string, Record<string, unknown>>, practised: Rec
   }));
 const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(7), fixes: [], kit: [], kitAt: NOW, noHome: false, groups: 1, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
 const keys = (o: Partial<NextInput>) => whatNext(input(o)).list.map((n) => n.key);
-const setup = (id: string, o: Partial<NextInput['setups'][number]> = {}): NextInput['setups'][number] => ({ id, name: id, done: 1, total: 8, next: { id: 'map', title: 'Map the homes', minutes: 30 }, putOff: false, yearly: false, ...o });
+const setup = (id: string, o: Partial<NextInput['setups'][number]> = {}): NextInput['setups'][number] => ({ id, name: id, type: 'Neighbourhood', done: 1, total: 8, next: { id: 'map', title: 'Map the homes', minutes: 30 }, putOff: false, yearly: false, ...o });
 
 test('someone new sees the first step, then a group, then a practice', () => {
   const list = keys({ steps: steps(0), groups: 0, owners: owners({}) });
@@ -78,4 +78,7 @@ test('a home practises something new before it repeats anything', () => {
     seen[key] = NOW + i;
   }
   assert.ok(Object.keys(seen).length > 3);
+});
+test('setting up a group says what kind of group it is', () => {
+  assert.equal(whatNext(input({ setups: [setup('The Lees', { type: 'Extended family' })] })).list[0].label, 'Set up The Lees · Extended family');
 });

@@ -6,7 +6,7 @@ import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
-import { GO, canGo, type SetupTask } from '../content/setup';
+import { GO, canGo, typeOf, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
@@ -34,7 +34,7 @@ export default function SetupStepPage() {
   };
 
   return (
-    <Page title={step.title} sub={w.group.name}>
+    <Page title={step.title} sub={`${w.group.name} · ${typeOf(w.group.kind, w.work.rows)}`}>
       <LockGate>
         {p.complete ? (
           <Card style={{ gap: 10 }}>
