@@ -58,10 +58,10 @@ export const COMMUNITY: SetupStep[] = [
     id: 'jobs', title: 'Find volunteers for each job', minutes: 45, summary: 'Two people for each job',
     why: 'People want to help. A clear job lets them start at once.',
     tasks: [
-      { key: 'check', type: 'text', label: 'Which two people will organize checking on others?' },
-      { key: 'hall', type: 'text', label: 'Which two will run the gathering place?' },
-      { key: 'news', type: 'text', label: 'Which two will gather and pass on information?' },
-      { key: 'supplies', type: 'text', label: 'Which two will look after food and supplies?' },
+      { key: 'check', type: 'text', label: 'Which two people will organize checking on others?', ask: 'With two people, it still gets done when one of them is away.' },
+      { key: 'hall', type: 'text', label: 'Which two will run the gathering place?', ask: 'Someone has to open the doors, and know who is inside.' },
+      { key: 'news', type: 'text', label: 'Which two will gather and pass on information?', ask: 'With two people to go to, news is checked before it is passed on.' },
+      { key: 'supplies', type: 'text', label: 'Which two will look after food and supplies?', ask: 'Food and supplies last longer when someone keeps track of them.' },
       { key: 'training', type: 'check', label: 'Arrange first aid and radio training', yearly: true, info: 'Volunteers are not first responders. Everyone follows official instructions, and nobody takes risks to do a job.' },
     ],
   },
@@ -69,7 +69,7 @@ export const COMMUNITY: SetupStep[] = [
     id: 'news', title: 'Plan for news with no internet', minutes: 20, summary: 'A board, a radio, or people on foot',
     why: 'When phones are out, rumours travel faster than facts.',
     tasks: [
-      { key: 'board', type: 'text', label: 'Where is the notice board, and when is it updated?' },
+      { key: 'board', type: 'text', label: 'Where is the notice board, and when is it updated?', ask: 'When phones are out, people need to know where to look, and when it is worth going.', plans: 'area', eg: 'e.g. Outside the general store, at 9 am and 5 pm' },
       { key: 'carry', type: 'check', label: 'Agree how news travels without phones', info: 'Radios, runners, or a set time to meet at the hall.' },
       { key: 'post', type: 'check', label: 'Agree who may post news for everyone' },
     ],
@@ -140,7 +140,7 @@ export const ORGANIZATION: SetupStep[] = [
     why: 'A closed door should not mean a closed organization.',
     tasks: [
       { key: 'backups', type: 'check', label: 'Keep backups away from the building, and test one', yearly: true },
-      { key: 'place', type: 'text', label: 'Where else could you work?' },
+      { key: 'place', type: 'text', label: 'Where else could you work?', ask: 'If the building is closed, people know where to go instead.', plans: 'work' },
       { key: 'suppliers', type: 'check', label: 'Know a second supplier for what you cannot do without' },
       { key: 'pay', type: 'check', label: 'Make sure people can still be paid', only: { of: 'about.who', is: ['Staff', 'Both'] } },
       { key: 'insurance', type: 'check', label: 'Ask your insurer what is covered', yearly: true, info: 'Flood, earthquake, evacuation, and lost income are often separate.' },

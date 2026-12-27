@@ -57,7 +57,7 @@ function What({ at, home, group, onBack }: { at: Point; home: boolean; group: st
         </>
       )}
       <PlaceFit type={type} fit={fit} onChange={setFit} />
-      {!home && <Field label="Notes (optional)" value={detail} onChangeText={setDetail} maxLength={300} placeholder="e.g. Side door, key with Sam" />}
+      {!home && <Field wrap label="Notes (optional)" value={detail} onChangeText={setDetail} maxLength={300} placeholder="e.g. Side door, key with Sam" />}
       {groups.length > 0 && (
         <>
           <Text style={{ fontWeight: '700', color: t.ink }}>Who can see it?</Text>

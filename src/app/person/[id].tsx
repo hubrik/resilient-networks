@@ -137,7 +137,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {TYPES.map((x) => <Chip key={x.label} label={x.label} on={f.types.includes(x.label)} onPress={() => tick(x)} />)}
         </View>
-        <Field label="Anything else (optional)" value={f.own} onChangeText={(own) => put({ own })} placeholder="e.g. 2 doors down" />
+        <Field wrap label="Anything else (optional)" value={f.own} onChangeText={(own) => put({ own })} placeholder="e.g. 2 doors down" />
         <Text style={{ fontWeight: '700', color: t.ink }}>In an emergency</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip label="Text them my check-ins" on={f.key} onPress={() => put({ key: !f.key })} />

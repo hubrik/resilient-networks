@@ -30,7 +30,7 @@ type F<K extends string> = { key: K; label: string; hint?: string; info?: string
 export function Fields<K extends string>({ fields, value, onChange }: { fields: F<K>[]; value: Partial<Record<K, string>>; onChange: (key: K, v: string) => void }) {
   return fields.map((f) => (
     <View key={f.key} style={{ gap: 4 }}>
-      <Field label={f.label} value={value[f.key] ?? ''} onChangeText={(v) => onChange(f.key, v)} placeholder={f.hint} maxLength={f.max} multiline={f.tall} />
+      <Field label={f.label} value={value[f.key] ?? ''} onChangeText={(v) => onChange(f.key, v)} placeholder={f.hint} maxLength={f.max} multiline={f.tall} wrap={!f.tall && f.max >= 100} />
       {!!f.info && <P mute size={13}>{f.info}</P>}
     </View>
   ));

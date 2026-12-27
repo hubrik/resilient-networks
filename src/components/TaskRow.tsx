@@ -33,11 +33,13 @@ export function statusLine(s: TaskState, w: Work, sees?: string): string {
  * `onChange` saves for the group, and only organizers get to use it. Members answer with a reply instead.
  * `children` takes the place of the tick, for tasks that are filled in.
  */
-export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, filledIn, onChange, more, children }: {
+export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, filledIn, onChange, more, children, written }: {
   w: Work; taskRef: string; label: string; s: TaskState; help?: Help; sees?: string; go?: { label: string; href: Href; icon?: keyof typeof Ionicons.glyphMap }; canSkip?: boolean;
   /** Done by writing or choosing something in its step, so it cannot just be ticked here. */
   filledIn?: boolean;
   onChange: (patch: SetupData) => void; more?: ReactNode; children?: ReactNode;
+  /** A written answer. It goes under `children`, across the whole card. */
+  written?: ReactNode;
 }) {
   const t = useTheme();
   const engine = useEngine();
@@ -74,6 +76,7 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
           </Pressable>
         )}
       </View>
+      {written}
       {children && !!status && <P mute size={13}>{status}</P>}
       {go && !over && <TaskLink label={go.label} icon={go.icon} onPress={() => router.push(go.href)} />}
       {open && (

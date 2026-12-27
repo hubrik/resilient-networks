@@ -37,7 +37,7 @@ export function RepairFlag({ i, uid }: { i: Item; uid?: string }) {
   if (!open) return <Button ghost icon="build-outline" label="Needs repair" spoken={`${i.data.what} needs repair`} onPress={() => { setWhy(''); setOpen(true); }} />;
   return (
     <>
-      <Field label="What is wrong? (optional)" value={why} onChangeText={setWhy} maxLength={200} placeholder="e.g. Will not start" />
+      <Field wrap label="What is wrong? (optional)" value={why} onChangeText={setWhy} maxLength={200} placeholder="e.g. Will not start" />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button ghost label="Cancel" style={{ flex: 1 }} onPress={() => setOpen(false)} />
         <Button label="Save" spoken={`Save that ${i.data.what} needs repair`} style={{ flex: 1 }} onPress={() => { setOpen(false); void needs(i, why); }} />

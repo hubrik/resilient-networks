@@ -1,5 +1,5 @@
 // A group's guided setup. Everyone in the group sees the same progress, and organizers change it.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
@@ -8,6 +8,7 @@ import { Choice } from '../components/Choice';
 import { LockGate } from '../components/LockGate';
 import { Page } from '../components/Page';
 import { StepRow } from '../components/StepList';
+import { TaskLink } from '../components/Task';
 import { Button, Card, H, P, Progress } from '../components/ui';
 import { kindOf } from '../content/kinds';
 import { AS_STREET, type Question } from '../content/setup';
@@ -16,6 +17,7 @@ import { REPLIES_KEY } from '../lib/core/news.ts';
 import { fromOldSteps, type SetupRows } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
+import { otherKind } from '../lib/core/kind.ts';
 
 export default function Setup() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -31,6 +33,7 @@ export default function Setup() {
           <P mute size={14}>{w.done === w.steps.length ? 'All steps done' : `${w.done} of ${w.steps.length} steps done`}</P>
         </View>
         {!!about && <P mute size={14}>{type}: {about[0].toLowerCase() + about.slice(1)}.</P>}
+        {w.organizer && otherKind(w.group.kind) && <TaskLink label="Not the right type? Change it" onPress={() => router.push(`/group-settings?group=${id}`)} />}
         {w.organizer && (w.group.kind === 'Neighbourhood' || w.group.kind === 'Community') && (
           <Earlier id={id} street={w.group.kind === 'Community'} empty={Object.keys(w.work.rows).every((k) => k === 'map.place' || k.startsWith('about.') || k === REPLIES_KEY || k.startsWith('yearly.'))} />
         )}

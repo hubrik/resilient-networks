@@ -2,9 +2,10 @@
 // app shows the average, never one person's number.
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
-import { progress } from '../content/steps';
-import { getAnswers, getItems, getShared, useQuery } from '../db';
+import { personal, progress } from '../content/steps';
+import { getItems, getShared, useQuery } from '../db';
 import { READY_MIN, groupReady, roundReady } from '../lib/core/together.ts';
+import { getReady } from '../lib/ready';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -12,9 +13,10 @@ import { Toggle } from './Page';
 import { Card, P } from './ui';
 
 function useMyReady() {
-  const answers = useQuery(getAnswers, null as Awaited<ReturnType<typeof getAnswers>> | null);
-  const { steps, ready } = useRegion();
-  return answers && ready && steps.length ? roundReady(steps.filter((s) => progress(s, answers).complete).length / steps.length) : null;
+  const mine = useQuery<Awaited<ReturnType<typeof getReady>> | null>(getReady, null);
+  const region = useRegion();
+  const steps = personal(region.steps);
+  return mine && region.ready && steps.length ? roundReady(steps.filter((s) => progress(s, mine.answers, mine.seen).complete).length / steps.length) : null;
 }
 
 /** Keeps this person's number current in the groups where they are counted. */

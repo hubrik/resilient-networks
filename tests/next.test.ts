@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SCENARIOS } from '../src/content/scenarios.ts';
+import { STEPS, personal } from '../src/content/steps.ts';
 import { moreLine, LATER, PRACTISE_EVERY, practiceFor, whatNext, type NextInput } from '../src/lib/core/next.ts';
 import { basics, whose } from '../src/lib/core/plans.ts';
 
 const DAY = 86400_000;
 const NOW = Date.parse('2026-12-24T18:00:00Z');
-const IDS = ['household', 'warnings', 'kit', 'plan', 'routes', 'firesmart', 'people'];
+const IDS = personal(STEPS).map((s) => s.id);
 const steps = (done: number): NextInput['steps'] => IDS.map((id, i) => ({ id, title: id, summary: '', minutes: 5, done: i < done ? 1 : 0, complete: i < done }));
 const PLAN = { plan: { meet: 'Mailboxes', meetFar: 'Library', contact: 'Ana', pickup: 'Bo and Cy' }, routes: { main: 'Highway', second: 'Old road' } };
 type G = { id: string; kind: string; practised?: Record<string, number> };
@@ -16,14 +17,16 @@ const owners = (answers: Record<string, Record<string, unknown>>, practised: Rec
     ...w, basics: basics(w, { answers, places: [], rows: {} }), fit: {}, changes: {}, canEdit: true, dangers: undefined,
     practised: w.mine ? practised : groups.find((g) => g.id === w.id)?.practised ?? {},
   }));
-const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(7), fixes: [], kit: [], kitAt: NOW, noHome: false, groups: 1, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
+const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(IDS.length), fixes: [], kit: [], kitAt: NOW, noHome: false, groups: 1, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
 const keys = (o: Partial<NextInput>) => whatNext(input(o)).list.map((n) => n.key);
 const setup = (id: string, o: Partial<NextInput['setups'][number]> = {}): NextInput['setups'][number] => ({ id, name: id, type: 'Neighbourhood', done: 1, total: 8, next: { id: 'map', title: 'Map the homes', summary: 'Which homes', minutes: 30 }, putOff: false, yearly: false, ...o });
 
-test('someone new sees the first step, then a group, then a practice', () => {
+test('someone new sees the first step only. Groups, the household plan and practices come later', () => {
   const list = keys({ steps: steps(0), groups: 0, owners: owners({}) });
-  // No gaps: the steps still to do already ask for what is missing.
-  assert.deepEqual(list, ['step:household', 'group', 'practice:']);
+  assert.deepEqual(list, ['step:app']);
+  const after = keys({ groups: 0, owners: owners({}) });
+  assert.deepEqual(after.slice(0, 2), ['group', 'gap::meet'], 'someone with no family group still gets to the household plan');
+  assert.ok(keys({ steps: steps(0), owners: owners({}, {}, [{ id: 'us', kind: 'Family' }]) }).includes('gap:us:meet'), 'a family does not wait for one person’s list');
 });
 test('when all is done there is nothing to do, until a practice is due again', () => {
   assert.deepEqual(keys({}), []);
@@ -31,7 +34,7 @@ test('when all is done there is nothing to do, until a practice is due again', (
   assert.deepEqual(keys({ owners: owners(PLAN, { 'house.ours': NOW - PRACTISE_EVERY - DAY }) }), ['practice:']);
 });
 test('a promise comes first, then getting ready, then a new group', () => {
-  assert.deepEqual(keys({ fixes: [{ id: 'f', what: 'Buy a radio' }], steps: steps(3), setups: [setup('street')] }), ['fix:f', 'step:plan', 'setup:street']);
+  assert.deepEqual(keys({ fixes: [{ id: 'f', what: 'Buy a radio' }], steps: steps(3), setups: [setup('street')] }), ['fix:f', 'step:papers', 'setup:street']);
 });
 test('a group whose setup was put off on its own page comes last', () => {
   assert.deepEqual(keys({ setups: [setup('later', { putOff: true }), setup('now')], owners: owners(PLAN) }), ['setup:now', 'practice:', 'setup:later']);
@@ -49,14 +52,14 @@ test('a family still being set up can practise at home, and a street practises a
   assert.deepEqual(two('street', 'Neighbourhood'), ['setup:street', 'practice:']);
 });
 test('"Not now" moves on to the next thing, and it comes back by itself', () => {
-  const later = { 'step:household': NOW + LATER };
+  const later = { 'step:app': NOW + LATER };
   assert.equal(keys({ steps: steps(0), later })[0], 'step:warnings');
-  assert.equal(keys({ steps: steps(0), later, now: NOW + LATER + DAY, kitAt: NOW + LATER })[0], 'step:household');
-  const all = whatNext(input({ steps: steps(6), later: { 'step:people': NOW + LATER } }));
+  assert.equal(keys({ steps: steps(0), later, now: NOW + LATER + DAY, kitAt: NOW + LATER })[0], 'step:app');
+  const all = whatNext(input({ steps: steps(IDS.length - 1), later: { 'step:groups': NOW + LATER } }));
   assert.deepEqual([all.list.length, all.putOff], [0, 1]);
 });
 test('saving home comes right after the step under way, and can be put off', () => {
-  assert.deepEqual(keys({ steps: steps(3), noHome: true, groups: 0 }), ['step:plan', 'home', 'group']);
+  assert.deepEqual(keys({ steps: steps(3), noHome: true, groups: 0 }), ['step:papers', 'home']);
   assert.deepEqual(keys({ noHome: true, later: { home: NOW + DAY } }), []);
 });
 test('kit dates show two weeks ahead, and the whole kit once a year', () => {

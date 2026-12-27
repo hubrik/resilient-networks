@@ -12,9 +12,11 @@ import {
   relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
+import { otherKind } from './kind.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
 import { mayShare } from './places.ts';
 import { PLAN_KEY, PLAN_MAX, anyonePlans, type Change } from './plans.ts';
+import { PERSONAL } from './ready.ts';
 import type { SetupData } from './setup.ts';
 import { gotId } from './sheet.ts';
 import { tripOf, type Trip } from './trip.ts';
@@ -219,7 +221,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   // ------------------------------------------------- things the person does
-  const metaOf = (g: { name: string; purpose: string }) => ({ name: g.name, purpose: g.purpose });
+  /** `kind` only where it can change: everyone else has it from their invitation. The server keeps the kind the group was started as. */
+  const metaOf = (g: { name: string; purpose: string; kind?: string }) => ({ name: g.name, purpose: g.purpose, ...(g.kind && otherKind(g.kind) ? { kind: g.kind } : {}) });
   const metaContext = (remote: string, epoch: number) => `rn/meta/v1|${remote}|${epoch}`;
 
   /** Lets others join a group that was only on this phone. Works offline. */
@@ -232,7 +235,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     await addOp('create', groupId);
   }
 
-  type InviteOptions = { inPerson?: boolean; single?: boolean; code?: boolean; approval?: boolean; days?: number };
+  type InviteOptions = { inPerson?: boolean; single?: boolean; code?: boolean; approval?: boolean; days?: number; /** Only on this phone, to tell invitations apart. */ name?: string };
   /** Makes an invitation. Works offline: others can scan it now and it completes when both phones have a connection. */
   async function invite(groupId: string, o: InviteOptions = {}) {
     await goOnline(groupId);
@@ -243,8 +246,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const code = o.code ? newCode() : null;
     const expires = now() + (o.days ?? 7) * DAY;
     await db.runAsync(
-      'INSERT INTO invites (id, group_id, secret, code, in_person, max_uses, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id, groupId, secret, code, o.inPerson ? 1 : 0, o.single ? 1 : null, expires, now(),
+      'INSERT INTO invites (id, group_id, secret, code, in_person, max_uses, expires_at, created_at, name, approval) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, groupId, secret, code, o.inPerson ? 1 : 0, o.single ? 1 : null, expires, now(), (o.name ?? '').slice(0, 60), o.approval ? 1 : 0,
     );
     await addOp('invite', groupId, { id, approval: !!o.approval });
     return id;
@@ -323,11 +326,11 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   async function forget(groupId: string) {
     const g = await group(groupId);
-    for (const t of ['group_members', 'members', 'checkins', 'invites', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches', 'setup', 'plans']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
+    for (const t of ['group_members', 'members', 'checkins', 'invites', 'invite_uses', 'published', 'items', 'timers', 'timer_seen', 'locations', 'vouches', 'setup', 'plans']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, groupId);
     await db.runAsync('DELETE FROM assigns WHERE rollcall IN (SELECT id FROM rollcalls WHERE group_id = ?)', groupId);
     await db.runAsync('DELETE FROM rollcalls WHERE group_id = ?', groupId);
     await db.runAsync('DELETE FROM paper WHERE group_id = ?', groupId);
-    await db.runAsync('DELETE FROM settings WHERE key IN (?, ?, ?, ?, ?)', `known:${groupId}`, `knownSent:${groupId}`, `totals:${groupId}`, `gone:${groupId}`, `asks:${groupId}`);
+    await db.runAsync('DELETE FROM settings WHERE key IN (?, ?, ?, ?, ?, ?)', `confirmFirst:${groupId}`, `known:${groupId}`, `knownSent:${groupId}`, `totals:${groupId}`, `gone:${groupId}`, `asks:${groupId}`);
     if (g?.remote_id) await db.runAsync('DELETE FROM group_keys WHERE remote_id = ?', g.remote_id);
     // Only the number of its last key stays. If the server lists this person again, the phone neither goes back to an
     // earlier key nor takes the next one as if it had never been here.
@@ -461,6 +464,29 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // The name travels with the key, so a change is a new key.
     if (g?.remote_id && g.state === 'active') await addOp('rekey', groupId);
     changed();
+  }
+
+  /** Between a family and an extended family. It travels sealed with the name, so the server can neither read nor change it. */
+  async function setKind(groupId: string, kind: string) {
+    const g = await group(groupId);
+    if (!g || otherKind(g.kind) !== kind || !(g.state === 'local' || (g.state === 'active' && g.role === 'organizer'))) throw new Error('This group cannot be changed.');
+    await turnInto(g, kind);
+    if (g.remote_id && g.state === 'active') await addOp('rekey', groupId, { kind });
+    changed();
+  }
+  /** What a change of kind means on this phone. */
+  async function turnInto(g: LocalGroup, kind: string) {
+    // Read the group from the start again: who may change its plans is different now.
+    await db.runAsync('UPDATE groups SET kind = ?, cursor = 0 WHERE id = ?', kind, g.id);
+    if (kind === 'Family') return;
+    // What was meant for one home does not go to relatives in other homes, unless this person shares it again.
+    await db.runAsync('UPDATE groups SET household = 0 WHERE id = ?', g.id);
+    for (const i of await db.getAllAsync<{ id: string; data: string }>("SELECT id, data FROM items WHERE group_id = ? AND kind = 'place' AND owner = '' AND removed = 0", g.id)) {
+      const data = JSON.parse(i.data) as Record<string, unknown>;
+      if (mayShare(data.type as string | undefined, kind)) continue;
+      await saveItem('', 'place', data);
+      await removeItem(i.id);
+    }
   }
 
   async function startRollcall(groupId: string) {
@@ -822,7 +848,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       }
       case 'rekey':
         await rotate(g, uid);
-        return note(g.id, 'Changed the group’s name or purpose');
+        return note(g.id, body.kind ? `Changed this to ${body.kind === 'Family' ? 'a family' : 'an extended family'} group` : 'Changed the group’s name or purpose');
     }
   }
 
@@ -855,16 +881,37 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   const optional = <T>(r: unknown): T[] => ((r as Res<T[]>).status === 400 ? [] : check(r as Res<T[]>));
   type RemoteMember = { group_id: string; user_id: string; role: string; status: string; hello: string | null; invited_by: string | null };
 
+  type Meta = { name: string; purpose: string; kind?: unknown };
+  const readMeta = async (remote: string, epoch: number, sealed: string | null) => {
+    const key = sealed && (await keyFor(remote, epoch));
+    return key ? openWith<Meta>(key, sealed, metaContext(remote, epoch)) : null;
+  };
+  const kindToSend = (groupId: string) =>
+    db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'rekey' AND error IS NULL AND json_extract(body, '$.kind') IS NOT NULL", groupId);
+  /** Follows a change of kind made on another phone, unless this one has a change of its own still to send. */
+  async function readKind(g: LocalGroup, meta: Meta | null): Promise<LocalGroup> {
+    if (typeof meta?.kind !== 'string' || otherKind(g.kind) !== meta.kind) return g;
+    if (await kindToSend(g.id)) return g;
+    await turnInto(g, meta.kind);
+    return (await group(g.id))!;
+  }
+
   async function rotate(g: LocalGroup, uid: string) {
     const remote = g.remote_id!;
     const s = server();
-    const r = check(await s.from('groups').select('epoch').eq('id', remote).single()) as { epoch: number };
+    const r = check(await s.from('groups').select('epoch, sealed_meta').eq('id', remote).single()) as { epoch: number; sealed_meta: string | null };
     const ms = check(await s.from('group_members').select('user_id').eq('group_id', remote).eq('status', 'active')) as { user_id: string }[];
     if (r.epoch < g.epoch) return; // see pullGroups: never back to an earlier key
+    // Another organizer may have changed the kind since this phone last looked. A new key must not change it back.
+    if (r.sealed_meta && !(await keyFor(remote, r.epoch))) await pullKeys(g, uid);
+    const now = await readMeta(remote, r.epoch, r.sealed_meta);
+    g = await readKind(g, now);
+    // Unread, it may differ from what this phone has. Without it, others keep the kind they know.
+    const told = now || !r.sealed_meta || (await kindToSend(g.id)) ? g : { ...g, kind: undefined };
     const epoch = r.epoch + 1;
     const key = randomBytes(32);
     const wraps = await wrapsFor(remote, epoch, key, uid, ms.map((m) => m.user_id));
-    const ok = await call<boolean>('rotate_key', { gid: remote, new_epoch: epoch, p_meta: sealWith(key, metaOf(g), metaContext(remote, epoch)), p_wraps: wraps });
+    const ok = await call<boolean>('rotate_key', { gid: remote, new_epoch: epoch, p_meta: sealWith(key, metaOf(told), metaContext(remote, epoch)), p_wraps: wraps });
     if (!ok) return;
     await saveKey(remote, epoch, key);
     await db.runAsync('UPDATE groups SET epoch = ? WHERE id = ?', epoch, g.id);
@@ -1011,10 +1058,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await rotate(g, uid);
         g = (await group(g.id))!;
       } else {
-        const key = await keyFor(r.id, r.epoch);
-        const meta = key && r.sealed_meta ? openWith<{ name: string; purpose: string }>(key, r.sealed_meta, metaContext(r.id, r.epoch)) : null;
+        const meta = await readMeta(r.id, r.epoch, r.sealed_meta);
         const renaming = await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'rekey' AND error IS NULL", g.id);
         if (meta && !renaming && g.kind !== CONNECTION) await db.runAsync('UPDATE groups SET name = ?, purpose = ? WHERE id = ?', meta.name, meta.purpose, g.id);
+        g = await readKind(g, meta);
       }
       const key = await keyFor(r.id, g.epoch);
       if (!key) continue; // someone in the group will pass it on when their phone connects
@@ -1026,21 +1073,28 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     }
   }
 
+  /** Which of this phone's invitations someone joined with. Vouches for them, once. */
   async function readHello(g: LocalGroup, m: RemoteMember) {
-    if (await db.getFirstAsync('SELECT user_id FROM vouches WHERE group_id = ? AND user_id = ? AND mine = 1', g.id, m.user_id)) return;
+    const vouched = !!(await db.getFirstAsync('SELECT user_id FROM vouches WHERE group_id = ? AND user_id = ? AND mine = 1', g.id, m.user_id));
+    // Someone who joined before this phone kept track is looked up once, and only to say which invitation it was.
+    if (vouched && (await db.getFirstAsync('SELECT user_id FROM invite_uses WHERE group_id = ? AND user_id = ?', g.id, m.user_id))) return;
+    const used = (invite: string) => db.runAsync('INSERT OR IGNORE INTO invite_uses (group_id, user_id, invite_id) VALUES (?, ?, ?)', g.id, m.user_id, invite);
     const h = openSealed<{ n: string; p: string }>(me, m.hello!, `rn/hello/v1|${m.user_id}`);
     const peer = await db.getFirstAsync<{ sign_pub: string; box_pub: string }>('SELECT * FROM peers WHERE user_id = ?', m.user_id);
     if (!h || !peer) return;
-    for (const i of await db.getAllAsync<{ secret: string; code: string | null; in_person: number }>('SELECT * FROM invites WHERE group_id = ?', g.id)) {
+    for (const i of await db.getAllAsync<{ id: string; secret: string; code: string | null; in_person: number }>('SELECT * FROM invites WHERE group_id = ?', g.id)) {
       const bySecret = inviteProof(i.secret, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
       const byCode = !!i.code && inviteProof(i.code, m.user_id, peer.sign_pub, peer.box_pub) === h.p;
       if (!bySecret && !byCode) continue;
+      await used(i.id);
+      if (vouched) return;
       await db.runAsync("UPDATE members SET name = ? WHERE group_id = ? AND user_id = ? AND name = ''", String(h.n).slice(0, 60), g.id, m.user_id);
       // They hold this phone's invitation, with exactly these keys: this phone tells the group so.
       await vouch(g.id, m.user_id, peer.sign_pub, peer.box_pub, true);
       if (bySecret && i.in_person) await db.runAsync('UPDATE peers SET verified = 1 WHERE user_id = ?', m.user_id);
       return;
     }
+    if (vouched) await used('');
   }
 
   /** Whose word this phone takes for a group key: this person's own, and people shown to be in the group. With the keys they sign with. */
@@ -1378,7 +1432,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     if (envelopes.length) server().functions.invoke('notify', { body: { envelopes } }).then(() => {}, () => {});
   }
 
-  const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery';
+  const shared = (step: string) => !step.startsWith('org-') && step !== 'recovery' && !PERSONAL.includes(step);
   const ORGANIZERS = "SELECT user_id FROM members WHERE group_id = ? AND role = 'organizer' AND status = 'active'";
   /** The one organizer whose phone looks after what belongs to nobody. */
   const isFirst = async (g: LocalGroup, uid: string) =>
@@ -1402,7 +1456,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
   /** After handing over in a group where only organizers see members: forgets what only organizers may see. */
   async function putAway(g: LocalGroup, uid: string, theirs: RemoteMember[]) {
-    await db.runAsync('DELETE FROM invites WHERE group_id = ?', g.id);
+    for (const t of ['invites', 'invite_uses']) await db.runAsync(`DELETE FROM ${t} WHERE group_id = ?`, g.id);
     await forgetRoom(g.id);
     if (!g.broadcast) return;
     const keep = theirs.filter((m) => m.role === 'organizer' || m.user_id === uid).map((m) => m.user_id);
@@ -1677,7 +1731,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, setKind, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, setPlan, givePlans, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };

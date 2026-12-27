@@ -64,7 +64,7 @@ export default function Evacuate() {
           </Panel>
           <Button label="Which way to my places" icon="compass" ghost onPress={() => router.push('/places')} />
           <Steps title="Before you go">
-            {row('bag', 'Grab-and-go kit, medication, glasses', { label: 'Open my kit list', onPress: () => router.push('/step/kit?now=1') })}
+            {row('bag', 'Grab-and-go bag, medication, glasses', { label: 'Open my bag list', onPress: () => router.push('/step/bag?now=1') })}
             {row('fuel', 'Enough fuel or charge to get there')}
             {homePets.map((p) => row(p.id, `${p.what}: ${p.type === 'Dog' ? 'leash' : p.type === 'Livestock' ? 'halter or trailer' : 'carrier'}, food and medication`, { label: `Open ${p.what}'s details`, onPress: () => router.push(`/pet/${p.id}`) }))}
             {pets && !homePets.length && row('pets', 'Pets, leash or carrier')}

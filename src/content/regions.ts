@@ -43,20 +43,21 @@ export const BUNDLED: RegionPack[] = [
     id: 'ca-bc',
     name: 'British Columbia',
     parent: WORLD,
-    version: 1,
+    version: 2,
     bbox: [-139.1, 48.2, -114.0, 60.0],
     blurb: 'PreparedBC, EmergencyInfoBC, FireSmart BC and DriveBC links.',
     sources: ['PreparedBC', 'EmergencyInfoBC', 'FireSmart BC', 'DriveBC'],
     steps: {
       warnings: { why: 'In BC, evacuation alerts and orders come from your local government or First Nation. Have more than one way to hear them.' },
-      kit: { link: { label: 'PreparedBC grab-and-go bag list', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/printable_grab-and-go_bag_list.pdf' } },
+      bag: { link: { label: 'PreparedBC grab-and-go bag list', url: 'https://www2.gov.bc.ca/assets/gov/public-safety-and-emergency-services/emergency-preparedness-response-recovery/embc/preparedbc/preparedbc-guides/printable_grab-and-go_bag_list.pdf' } },
+      stay: { link: { label: 'PreparedBC emergency kit list', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/build-an-emergency-kit-and-grab-and-go-bag' } },
       plan: { link: { label: 'PreparedBC: make your plan', url: 'https://www2.gov.bc.ca/gov/content/safety/emergency-management/preparedbc/make-your-plan' } },
       firesmart: { title: 'FireSmart your home', link: { label: 'FireSmart BC', url: 'https://firesmartbc.ca/' } },
     },
     tasks: {
       'warnings.regional': {
-        label: "Sign up for your regional district's emergency alerts",
-        info: 'Your regional district, municipality or First Nation sends evacuation alerts and orders. Search its website for "emergency alerts" and register every phone in the house.',
+        label: "Sign up for your local emergency alerts",
+        info: 'Your municipality, regional district or First Nation sends evacuation alerts and orders. Search its website for "emergency alerts" and register your phone.',
       },
       'warnings.eibc': {
         label: 'Save EmergencyInfoBC on your phone',

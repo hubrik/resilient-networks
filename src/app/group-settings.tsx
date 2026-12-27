@@ -14,8 +14,12 @@ import { kindOf } from '../content/kinds';
 import { NO_LIVE, getGroup, getLive, getPeople, getRoom, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
+import { PURPOSE_KEY, purposeOf } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
+import { otherKind } from '../lib/core/kind.ts';
+
+const CALLED: Record<string, string> = { Family: 'a family', 'Extended family': 'an extended family' };
 
 export default function GroupSettings() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -35,6 +39,7 @@ function Body({ id }: { id: string }) {
   const local = group.state === 'local';
   const kind = kindOf(group.kind);
   const small = kind?.part === 'close';
+  const other = otherKind(group.kind);
 
   return (
     <>
@@ -73,14 +78,29 @@ function Body({ id }: { id: string }) {
       {((group.role === 'organizer' && on) || local) && engine && (edit ? (
         <Card style={{ gap: 10 }}>
           <Field label="Group name" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={80} />
-          <Field label="What it is for (optional)" value={edit.purpose} onChangeText={(purpose) => setEdit({ ...edit, purpose })} multiline maxLength={300} placeholder="e.g. Checking on each other on our street" />
+          <Field label="What it is for (optional)" value={edit.purpose} onChangeText={(purpose) => setEdit({ ...edit, purpose })} multiline maxLength={600} placeholder="e.g. Checking on each other on our street" />
           <Button label="Save" onPress={async () => {
-            if (edit.name.trim()) await engine.setGroupInfo(id, edit.name.trim(), edit.purpose.trim());
+            if (!edit.name.trim()) return setEdit(null);
+            await engine.setGroupInfo(id, edit.name.trim(), edit.purpose.trim());
+            // A city also answers this in its setup, and the two stay the same.
+            if (work.rows[PURPOSE_KEY]) await engine.setSetup(id, PURPOSE_KEY, { v: edit.purpose.trim(), on: Date.now(), by: work.uid || undefined });
             setEdit(null);
           }} />
           <Button label="Cancel" ghost onPress={() => setEdit(null)} />
         </Card>
-      ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: group.purpose })} />)}
+      ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: purposeOf(group, work.rows) })} />)}
+      {((group.role === 'organizer' && on) || local) && engine && kind && other && (
+        <>
+          <P>{`This is ${CALLED[group.kind]} group: ${kind.about[0].toLowerCase() + kind.about.slice(1)}.`}</P>
+          <Confirm
+            label={`Change to ${CALLED[other]} group`}
+            sure={other === 'Family'
+              ? `A family group is for the people in one home. Setup shows the steps for a home, and keeps what you did so far in case you change back. ${local ? '' : 'Everyone in the group can then change its plans.'}`.trim()
+              : `An extended family group is for relatives in several homes. Setup shows the steps for relatives, and keeps what you did so far in case you change back. ${local ? 'Your home, work and school places go back to being yours alone.' : 'Only organizers can then change its plans. Homes, workplaces and schools saved here go back to whoever added them, and “We live together” turns off for everyone.'}`}
+            onConfirm={() => void engine.setKind(id, other)}
+          />
+        </>
+      )}
       {on && group.role === 'organizer' && engine && !group.broadcast && group.kind !== 'Organization' && (
         <Toggle label="Replies to news" hint="Members can write short replies under a post. Everyone sees them." value={work.rows[REPLIES_KEY]?.v !== false} onChange={(v) => engine.setSetup(id, REPLIES_KEY, { v })} />
       )}

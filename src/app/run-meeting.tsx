@@ -61,7 +61,7 @@ function Body({ gid, x }: { gid: string; x: ReturnType<typeof useMeeting> }) {
           {left !== null && <P mute>{left > 1 ? `About ${left} minutes left` : left >= 0 ? 'Nearly time to move on' : 'Over the planned time. Move on when you are ready.'}</P>}
           {part.go === 'practice' && <Button label="Open Practice" ghost onPress={() => router.push(`/practice?group=${gid}`)} />}
           {part.go === 'plans' && <Button label="Open our plans" icon="map-outline" ghost onPress={() => router.push(`/plans?group=${gid}`)} />}
-          {part.go === 'join' && <Button label="Show the code to join" icon="qr-code-outline" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
+          {part.go === 'join' && <Button label="Show the code to join" icon="qr-code-outline" ghost onPress={() => router.push(`/invite-in-person?group=${gid}`)} />}
           {!last && <Button label={`Next: ${m.parts[run!.i + 1].t}`} onPress={() => go(run!.i + 1)} />}
           {run!.i > 0 && <Button label="Back one" ghost onPress={() => go(run!.i - 1)} />}
         </Card>
@@ -72,7 +72,7 @@ function Body({ gid, x }: { gid: string; x: ReturnType<typeof useMeeting> }) {
           <Button label="We decided…" ghost onPress={() => setForm('decide')} />
           <Button label="Someone will…" ghost onPress={() => setForm('task')} />
           <Button label={`Who came${x.count ? ` (${x.count})` : ''}`} ghost onPress={() => setForm('came')} />
-          {part?.go !== 'join' && !m.ended && <Button label="Someone wants to join the group" icon="person-add-outline" ghost onPress={() => router.push(`/invite?group=${gid}`)} />}
+          {part?.go !== 'join' && !m.ended && <Button label="Someone wants to join the group" icon="person-add-outline" ghost onPress={() => router.push(`/invite-in-person?group=${gid}`)} />}
         </View>
       )}
       {form === 'decide' && <Decide onDone={() => setForm(null)} onAdd={(what) => engine.saveItem(gid, 'minute', { to: m.id, what })} />}
@@ -113,7 +113,7 @@ function SomeoneWill({ x, onAdd, onDone }: { x: ReturnType<typeof useMeeting>; o
   const [due, setDue] = useState<number | null>(null);
   return (
     <Card style={{ gap: 10 }}>
-      <Field label="What will they do?" value={what} onChangeText={setWhat} maxLength={120} />
+      <Field wrap label="What will they do?" value={what} onChangeText={setWhat} maxLength={120} />
       <Who w={x.w} label="Who?" value={who ?? undefined} onChange={setWho} />
       <DateField label="By when? (optional)" value={due} start={x.now + 7 * 86400_000} min={x.now} optional onChange={setDue} />
       <Button label="Save" onPress={() => { if (what.trim()) void onAdd({ what: what.trim(), ...(who ? { who } : {}), ...(due ? { due: new Date(due).setHours(9, 0, 0, 0) } : {}) }).then(onDone); }} />

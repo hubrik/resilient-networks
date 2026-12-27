@@ -67,7 +67,7 @@ function NewTask({ w, onAdd }: { w: ReturnType<typeof useWork>; onAdd: (d: Recor
   const [note, setNote] = useState('');
   return (
     <>
-      <Field label="What needs doing?" value={what} onChangeText={setWhat} maxLength={120} placeholder="e.g. Borrow a projector for the meeting" />
+      <Field wrap label="What needs doing?" value={what} onChangeText={setWhat} maxLength={120} placeholder="e.g. Borrow a projector for the meeting" />
       {w.group?.state === 'active' && <Who w={w} value={who ?? undefined} onChange={setWho} />}
       <DateField label="By when? (optional)" value={due} start={w.now + 7 * 86400_000} min={w.now} optional onChange={setDue} />
       <P mute size={14}>Everyone in the group can see this. Leave out private details.</P>

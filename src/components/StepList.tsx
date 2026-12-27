@@ -1,12 +1,12 @@
 // Numbered steps, each opening its own page, with a tick once it is done.
 import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { progress, type Answers, type Step } from '../content/steps';
+import { progress, type Answers, type Seen, type Step } from '../content/steps';
 import { useTheme } from '../lib/theme';
 import { Card, P } from './ui';
 
-export function StepList({ steps, answers }: { steps: Step[]; answers: Record<string, Answers> }) {
-  return steps.map((s, i) => <StepRow key={s.id} n={i + 1} href={`/step/${s.id}`} step={s} p={progress(s, answers)} />);
+export function StepList({ steps, answers, seen }: { steps: Step[]; answers: Record<string, Answers>; seen: Seen[] }) {
+  return steps.map((s, i) => <StepRow key={s.id} n={i + 1} href={`/step/${s.id}`} step={s} p={progress(s, answers, seen)} />);
 }
 
 export function StepRow({ n, href, step, p }: { n: number; href: Href; step: Pick<Step, 'title' | 'summary' | 'minutes'>; p: { done: number; total: number; complete: boolean; stale?: boolean } }) {

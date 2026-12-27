@@ -104,7 +104,7 @@ export type PlanScenario = {
 
 const PEOPLE: Go = { label: 'See my people', href: '/people' };
 const PLACES: Go = { label: 'See my places', href: '/places' };
-const KIT: Go = { label: 'Open my kit list', href: '/step/kit?now=1' };
+const KIT: Go = { label: 'Open my bag list', href: '/step/bag?now=1' };
 const RECORD: Go = { label: 'Open my damage record', href: '/recover?part=record' };
 
 // Jobs that come up in more than one moment or plan.

@@ -1,15 +1,18 @@
 // One preparation step: short, saved as you go, with a small celebration.
 // Opened from an emergency (`now`), it only shows what was saved: no progress,
 // no praise, and nothing to change by accident.
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Links } from '../../components/List';
 import { close, Page } from '../../components/Page';
 import { PetsRow } from '../../components/Pets';
+import { TaskLink } from '../../components/Task';
 import { Button, Card, CheckRow, Chip, Field, H, LinkButton, P, WithHelp } from '../../components/ui';
-import { progress, tasksFor } from '../../content/steps';
-import { getAnswers, setAnswer, useQuery } from '../../db';
+import { keptAt, personal, progress, tasksFor } from '../../content/steps';
+import { getGroups, setAnswer, useQuery } from '../../db';
+import { getFireRisk, getReady, homeSteps, NOT_READ } from '../../lib/ready';
 import { useRegion } from '../../lib/region';
 import { useTheme } from '../../lib/theme';
 
@@ -18,16 +21,18 @@ export default function StepScreen() {
   const calm = now === '1';
   const db = useSQLiteContext();
   const t = useTheme();
-  const all = useQuery(getAnswers, {});
+  const { answers: all, seen } = useQuery(getReady, NOT_READ);
+  const fire = useQuery(getFireRisk, false);
+  const together = useQuery(getGroups, []).some((g) => g.household && g.state === 'active');
   const region = useRegion();
-  const list = region.steps;
-  const step = list.find((s) => s.id === id);
+  const step = region.steps.find((s) => s.id === id);
   if (!step) return null;
-  const a = all[step.id] ?? {};
-  const p = progress(step, all);
-  const doneCount = list.filter((s) => progress(s, all).complete).length;
-  const next = list.find((s) => !progress(s, all).complete);
-  const save = (key: string, value: unknown) => setAnswer(db, step.id, key, value);
+  // The household's steps lead to each other, and so do a person's own.
+  const list = step.home ? homeSteps(region.steps, fire || step.id === 'firesmart') : personal(region.steps);
+  const p = progress(step, all, seen);
+  const packing = step.id === 'bag' || step.tasks === 'kit';
+  const doneCount = list.filter((s) => progress(s, all, seen).complete).length;
+  const next = list.find((s) => !progress(s, all, seen).complete);
 
   return (
     <Page title={step.title}>
@@ -37,7 +42,7 @@ export default function StepScreen() {
               <Circle cx={70} cy={70} r={62} fill={t.safe} />
               <Path d="M42 72l18 18 38-40" fill="none" stroke="#fff" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
-            <H size={24}>{step.title}: done</H>
+            <H size={24}>This step is done</H>
             <P>{doneCount} of {list.length} steps complete. Nice work.</P>
             {next && <Button label={`Next: ${next.title}`} color={t.fire} onPress={() => router.replace(`/step/${next.id}`)} style={{ alignSelf: 'stretch' }} />}
             <P mute size={14}>You can still change your answers below.</P>
@@ -56,11 +61,18 @@ export default function StepScreen() {
         )}
 
         {tasksFor(step, all).map((task) => {
-          const v = a[task.key];
+          const [at, key] = keptAt(step, task);
+          const v = all[at]?.[key];
+          const save = (value: unknown) => setAnswer(db, at, key, value);
           if (task.type === 'check') {
+            const saw = !!task.auto && seen.includes(task.auto);
             return (
               <WithHelp key={task.key} help={task} label={task.label}>
-                <CheckRow label={task.label} checked={!!v} onToggle={() => save(task.key, !v)} />
+                <View style={{ gap: 2 }}>
+                  <CheckRow label={task.label} checked={saw || !!v} onToggle={() => { if (!saw) void save(!v); }} />
+                  {saw && !!task.sees && <P mute size={14}>{task.sees}</P>}
+                  {!!task.go && !saw && !v && <TaskLink label={task.go.label} onPress={() => router.push(task.go!.href as Href)} />}
+                </View>
               </WithHelp>
             );
           }
@@ -73,7 +85,7 @@ export default function StepScreen() {
                 next = sel.filter((x) => x !== task.none);
                 next = next.includes(o) ? next.filter((x) => x !== o) : [...next, o];
               }
-              save(task.key, next);
+              void save(next);
             };
             return (
               <WithHelp key={task.key} help={task} label={task.label}>
@@ -96,17 +108,22 @@ export default function StepScreen() {
           }
           return (
             <WithHelp key={task.key} help={task} label={task.label}>
-              <Field
-                label={task.label}
-                defaultValue={v === undefined ? '' : String(v)}
-                keyboardType={task.type === 'number' ? 'number-pad' : 'default'}
-                onEndEditing={(e) => save(task.key, e.nativeEvent.text.trim())}
-              />
+              <View style={{ gap: 6 }}>
+                <Field
+                  label={task.label} wrap={task.type === 'text'}
+                  value={v === undefined ? '' : String(v)}
+                  keyboardType={task.type === 'number' ? 'number-pad' : 'default'}
+                  onEndEditing={(e) => save(e.nativeEvent.text.trim())}
+                />
+                {!!task.ask && <P mute size={14}>{task.ask}</P>}
+              </View>
             </WithHelp>
           );
         })}
-        {(step.id === 'household' || step.tasks === 'kit') && <PetsRow calm={calm} />}
-        {calm && step.tasks !== 'kit' && <Button label="Change these" ghost onPress={() => router.setParams({ now: '' })} />}
+        {!calm && tasksFor(step, all).some((x) => x.type === 'text') && <P mute size={14}>{together ? 'What you write is shared with the family you live with, and with nobody else.' : 'What you write stays on this phone.'}</P>}
+        {(step.id === 'household' || packing) && <PetsRow calm={calm} />}
+        {step.id === 'bag' && together && <Links rows={[{ href: calm ? '/step/kit?now=1' : '/step/kit', icon: 'home-outline', title: 'Household kit', detail: 'The list you share at home' }]} />}
+        {calm && !packing && <Button label="Change these" ghost onPress={() => router.setParams({ now: '' })} />}
         <Button label={calm ? 'Back to the steps' : 'Done for now'} onPress={close} />
     </Page>
   );

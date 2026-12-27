@@ -1,4 +1,5 @@
 // One step of a group's setup.
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
@@ -6,8 +7,9 @@ import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
-import { GO, canGo, type SetupTask } from '../content/setup';
+import { AT_HOME, GO, canGo, readBy, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
+import { useOwners } from '../lib/plans';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -19,6 +21,7 @@ export default function SetupStepPage() {
   const engine = useEngine();
   const region = useRegion();
   const w = useWork(id);
+  const lives = useOwners()?.some((o) => o.mine && o.id === id);
   const here = w.steps.find((x) => x.step.id === sid);
   if (!w.group || !here) return <Page title="Step"><P>This step is not on this phone.</P></Page>;
   const { step, p } = here;
@@ -40,6 +43,7 @@ export default function SetupStepPage() {
           <Card style={{ gap: 10 }}>
             <H size={20}>This step is done</H>
             <P>{w.done} of {w.steps.length} steps done. Nice work, everyone.</P>
+            <P mute>{step.why}</P>
           </Card>
         ) : (
           <>
@@ -57,11 +61,12 @@ export default function SetupStepPage() {
             <TaskRow
               key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
-              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
+              go={task.go && w.organizer && canGo(task.go, w.group!) && (lives || !AT_HOME.includes(task.go)) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}
+              written={task.type === 'text' && <TextTask task={task} reads={readBy(task, w.group!.kind)} value={String(d.v ?? '')} edit={w.organizer && !d.skip} onSave={save} />}
             >
               {task.type === 'check' ? undefined : task.type === 'text'
-                ? <TextTask label={task.label} value={String(d.v ?? '')} edit={w.organizer && !d.skip} onSave={save} />
+                ? <View style={{ gap: 4 }}><Text style={{ fontWeight: '700', color: t.ink }}>{task.label}</Text>{!!task.ask && <P mute size={15}>{task.ask}</P>}</View>
                 : <Choices label={task.label} options={task.options ?? []} value={Array.isArray(d.v) ? (d.v as string[]) : []} one={w.setup?.questions?.some((q) => q.key === key && !q.many) ?? false} edit={w.organizer && !d.skip} onSave={save} />}
             </TaskRow>
           );
@@ -74,7 +79,7 @@ export default function SetupStepPage() {
   );
 }
 
-function TextTask({ label, value, edit, onSave }: { label: string; value: string; edit: boolean; onSave: (v: string) => void }) {
+function TextTask({ task, reads, value, edit, onSave }: { task: SetupTask; reads: string; value: string; edit: boolean; onSave: (v: string) => void }) {
   const t = useTheme();
   const typed = useRef<string | null>(null);
   const save = useRef(onSave);
@@ -85,8 +90,17 @@ function TextTask({ label, value, edit, onSave }: { label: string; value: string
   };
   // Leaving the page while still typing keeps what was typed.
   useEffect(() => flush, []);
-  if (!edit) return <View style={{ gap: 2 }}><Text style={{ fontWeight: '700', color: t.ink }}>{label}</Text><P mute={!value}>{value || 'Not filled in yet'}</P></View>;
-  return <Field label={label} value={value} maxLength={300} onChangeText={(x) => { typed.current = x; }} onBlur={flush} />;
+  return (
+    <>
+      {edit
+        ? <Field bare label={task.label} value={value} placeholder={task.eg} multiline maxLength={600} onChangeText={(x) => { typed.current = x; }} onBlur={flush} />
+        : <P mute={!value}>{value || 'Not filled in yet'}</P>}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Ionicons name="people-outline" size={18} color={t.mute} />
+        <View style={{ flex: 1 }}><P mute size={14}>{reads}</P></View>
+      </View>
+    </>
+  );
 }
 
 function Choices({ label, options, value, one, edit, onSave }: { label: string; options: string[]; value: string[]; one: boolean; edit: boolean; onSave: (v: string[]) => void }) {

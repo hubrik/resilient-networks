@@ -308,20 +308,24 @@
   "words": "I feel overwhelmed Feeling scared, angry or numb is normal in an emergency."
  },
  {
-  "src": "Your household",
-  "text": "This shapes everything else: your kit, your plan and what the app shows you in an emergency."
+  "src": "Set up this app",
+  "text": "A few minutes now, while you have a connection. After that, everything you need is on your phone."
  },
  {
-  "src": "Your household",
-  "text": "How many people live here?"
+  "src": "Set up this app",
+  "text": "Fill in your emergency card. It tells a first responder about your conditions, medicine and allergies, and who to call. It stays on this phone."
  },
  {
-  "src": "Your household",
-  "text": "Any pets?"
+  "src": "Set up this app",
+  "text": "Turn on notifications and reminders"
  },
  {
-  "src": "Your household",
-  "text": "Does anyone need extra help?"
+  "src": "Set up this app",
+  "text": "Save a map that works offline. No map of your area here yet? Open your phone's own maps app, search for your area and choose \"Download offline map\"."
+ },
+ {
+  "src": "Set up this app",
+  "text": "Practise once, so you know how it works"
  },
  {
   "src": "Get the warnings",
@@ -329,7 +333,7 @@
  },
  {
   "src": "Get the warnings",
-  "text": "Sign up for your local government's emergency alerts. Most local governments send evacuation alerts and orders by text, phone call or app. Search for your town or district name plus \"emergency alerts\" and register every phone in the house."
+  "text": "Sign up for your local government's emergency alerts. Most local governments send evacuation alerts and orders by text, phone call or app. Search for your town or district name plus \"emergency alerts\" and register your phone."
  },
  {
   "src": "Get the warnings",
@@ -340,96 +344,216 @@
   "text": "Know your local radio station for updates. Radio keeps working when cell towers and internet are down. Write the frequency on your kit and keep a battery or crank radio in it."
  },
  {
-  "src": "Get the warnings",
-  "text": "Download this area's offline maps and guides. In your maps app, search for your area and choose \"Download offline map\". This app already keeps its guides on your phone."
+  "src": "Add your people",
+  "text": "In an emergency, the first question is whether everyone is okay. With your people here, asking and answering takes one tap."
  },
  {
-  "src": "Grab-and-go kit",
-  "text": "If you are told to leave, you may have minutes. One bag by the door means nothing to think about."
+  "src": "Add your people",
+  "text": "Add the people you would want to reach first"
  },
  {
-  "src": "Household plan",
-  "text": "Phones may not work. Agree now on where you will meet and who everyone checks in with."
+  "src": "Add your people",
+  "text": "Out-of-area contact (name and number)"
  },
  {
-  "src": "Household plan",
-  "text": "Meeting place near home"
+  "src": "Add your people",
+  "text": "Add someone who lives close by. A neighbour, someone in your building, or a friend nearby. They can reach you long before responders do."
  },
  {
-  "src": "Household plan",
-  "text": "Meeting place outside your area. Pick somewhere everyone knows that is unlikely to be affected by the same event, such as a relative's home or a library in the next town."
+  "src": "Secure your documents and cash",
+  "text": "With your documents you can get help, travel and make a claim. With cash you can pay when cards do not work."
  },
  {
-  "src": "Household plan",
-  "text": "Out-of-area contact (name and number). Long-distance calls and texts often get through when local lines are jammed. Choose someone far away who everyone in the household can check in with."
+  "src": "Secure your documents and cash",
+  "text": "Take photos of your key documents. ID, passport, health card, prescriptions, and your insurance or lease. Photos you save here are locked on this phone."
  },
  {
-  "src": "Household plan",
-  "text": "Who picks up the kids or pets if you can't?"
+  "src": "Secure your documents and cash",
+  "text": "Put paper copies in a waterproof bag"
  },
  {
-  "src": "Two ways out",
-  "text": "Many communities have one main road. Know a second way, and travel it once."
+  "src": "Secure your documents and cash",
+  "text": "Keep another copy somewhere else. With someone you trust in another town, in a safety deposit box, or in online storage. A phone can be lost too."
  },
  {
-  "src": "Two ways out",
+  "src": "Secure your documents and cash",
+  "text": "Set aside some cash in small bills. Bank machines and cards may not work when the power is out, and people may not have change. Start with what you can spare."
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "If you have to leave, you may have minutes. One bag by the door means nothing to think about."
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Water, and food that needs no cooking"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Medicine for a week, glasses, and anything else you need every day"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Copies of your documents, and cash in small bills"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Phone charger and power bank"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Flashlight and spare batteries"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Small battery or crank radio"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "First aid kit"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Change of clothes and sturdy shoes"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "N95 masks for smoke or dust"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Backup battery for medical equipment"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Diapers, formula, a favourite toy"
+ },
+ {
+  "src": "Pack a grab-and-go bag",
+  "text": "Pet food, leash or carrier, vet records"
+ },
+ {
+  "src": "Stock up to stay home",
+  "text": "In many emergencies the safest place is home. A shelf or a box under the bed is enough to start."
+ },
+ {
+  "src": "Stock up to stay home",
+  "text": "Water for 3 days: 12 L for each person. That is 4 L a day, for drinking and washing. Keep it sealed, somewhere cool and dark."
+ },
+ {
+  "src": "Stock up to stay home",
+  "text": "Food for 3 days that needs no cooking. Things you already eat, and a can opener that works by hand."
+ },
+ {
+  "src": "Stock up to stay home",
+  "text": "Light and warmth without power. A flashlight, blankets and warm clothes. Never use a barbecue, camp stove or generator indoors: the fumes can kill."
+ },
+ {
+  "src": "Stock up to stay home",
+  "text": "Garbage bags, toilet paper and wipes. For when the water is off."
+ },
+ {
+  "src": "Know two ways out",
+  "text": "The way you always go may be blocked. Know a second one, and travel it once."
+ },
+ {
+  "src": "Know two ways out",
+  "text": "Know two ways out of your building. Walk both. Do not plan on the elevator."
+ },
+ {
+  "src": "Know two ways out",
   "text": "Main route out"
  },
  {
-  "src": "Two ways out",
+  "src": "Know two ways out",
   "text": "Second route out"
  },
  {
-  "src": "Two ways out",
-  "text": "I have driven or walked the second route"
+  "src": "Know two ways out",
+  "text": "I have travelled the second route"
  },
  {
-  "src": "Two ways out",
-  "text": "Keep the gas tank at least half full in fire season"
+  "src": "Know two ways out",
+  "text": "Have a way to travel. With a car, keep it at least half full or half charged. Without one, agree now with someone who could take you."
  },
  {
-  "src": "Fire-safe home",
+  "src": "Join or set up your groups",
+  "text": "People who know each other's plans find each other sooner, and share what they have."
+ },
+ {
+  "src": "Join or set up your groups",
+  "text": "Join a group, or start one"
+ },
+ {
+  "src": "Join or set up your groups",
+  "text": "If you live with others, set up a Family group. Everyone at home can then share one household plan: where you meet, who you call, and who picks up the kids or pets. If you live alone, tick this and move on."
+ },
+ {
+  "src": "Join or set up your groups",
+  "text": "Ask if there is a group where you live, work or study. Your street, building, school or workplace may have one. If not, you can start it."
+ },
+ {
+  "src": "Say who is at home",
+  "text": "This shapes everything else: your kit, your plan and what the app shows you in an emergency."
+ },
+ {
+  "src": "Say who is at home",
+  "text": "How many people live here?"
+ },
+ {
+  "src": "Say who is at home",
+  "text": "Any pets?"
+ },
+ {
+  "src": "Say who is at home",
+  "text": "Does anyone need extra help?"
+ },
+ {
+  "src": "Make your household plan",
+  "text": "Phones may not work. Agree now on where you will meet and who everyone checks in with."
+ },
+ {
+  "src": "Make your household plan",
+  "text": "Meeting place near home"
+ },
+ {
+  "src": "Make your household plan",
+  "text": "Meeting place outside your area. Pick somewhere everyone knows that is unlikely to be affected by the same event, such as a relative's home or a library in the next town."
+ },
+ {
+  "src": "Make your household plan",
+  "text": "Out-of-area contact (name and number). Long-distance calls and texts often get through when local lines are jammed. Choose someone far away who everyone in the household can check in with."
+ },
+ {
+  "src": "Make your household plan",
+  "text": "Who picks up the kids or pets if you can't?"
+ },
+ {
+  "src": "Stock your household kit",
+  "text": "One list for the whole home. Each person's own bag is a step in Getting ready."
+ },
+ {
+  "src": "Make your home fire-safe",
   "text": "Most homes lost to wildfire are lit by embers. Small jobs near the house make the biggest difference."
  },
  {
-  "src": "Fire-safe home",
+  "src": "Make your home fire-safe",
   "text": "Clear leaves and needles from roof and gutters"
  },
  {
-  "src": "Fire-safe home",
+  "src": "Make your home fire-safe",
   "text": "Move firewood and propane 10 m from the house"
  },
  {
-  "src": "Fire-safe home",
+  "src": "Make your home fire-safe",
   "text": "Nothing that burns within 1.5 m of the walls. Swap bark mulch for gravel, move planters, brooms, doormats and stacked wood away from the walls, and trim plants that touch the house."
  },
  {
-  "src": "Fire-safe home",
+  "src": "Make your home fire-safe",
   "text": "Screen vents and under decks. Use 3 mm metal mesh over vents and around the open space under decks so embers cannot blow in."
  },
  {
-  "src": "Your people",
-  "text": "In a disaster, neighbours reach you long before responders do. Add them in My people so check-ins happen by themselves."
- },
- {
-  "src": "Your people",
-  "text": "Add family and your out-of-area contact to My people"
- },
- {
-  "src": "Your people",
-  "text": "Add at least 3 neighbours"
- },
- {
-  "src": "Your people",
-  "text": "Know who nearby may need help leaving"
- },
- {
-  "src": "Your people",
-  "text": "Agree who checks on whom"
- },
- {
-  "src": "Grab-and-go kit",
-  "text": "Your kit: Water: 12 L (4 L per person per day); Food that needs no cooking, 3 days; Flashlight and spare batteries; Battery or crank radio; First aid kit; Copies of ID and insurance papers; Cash in small bills; Phone charger and power bank; N95 masks for smoke; Change of clothes and sturdy shoes."
+  "src": "Household kit",
+  "text": "For everyone at home: Water: 12 L (4 L per person per day); Food that needs no cooking, 3 days; Flashlight and spare batteries; Battery or crank radio; First aid kit; Copies of ID and insurance papers; Cash in small bills; Phone charger and power bank; N95 masks for smoke; Change of clothes and sturdy shoes."
  },
  {
   "src": "Recovery",
