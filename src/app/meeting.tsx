@@ -173,7 +173,7 @@ function Cancel({ onCancel }: { onCancel: (why: string) => Promise<void> }) {
   if (!open) return <Button label="Cancel the meeting" ghost onPress={() => setOpen(true)} />;
   return (
     <Card style={{ gap: 10 }}>
-      <Field label="Why? (optional, everyone sees it)" value={why} onChangeText={setWhy} maxLength={200} />
+      <Field wrap label="Why? (optional, everyone sees it)" value={why} onChangeText={setWhy} maxLength={200} />
       <Button label="Cancel it and tell everyone" onPress={() => { setOpen(false); void onCancel(why.trim()); }} />
       <Button label="Keep the meeting" ghost onPress={() => setOpen(false)} />
     </Card>

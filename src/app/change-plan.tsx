@@ -141,7 +141,7 @@ function NewJob({ onSave }: { onSave: (text: string) => Promise<void> }) {
   const [text, setText] = useState('');
   return (
     <>
-      <Field label="What has to be done?" value={text} onChangeText={setText} maxLength={300} placeholder="e.g. Turn on the roof sprinklers" />
+      <Field wrap label="What has to be done?" value={text} onChangeText={setText} maxLength={300} placeholder="e.g. Turn on the roof sprinklers" />
       <Button label="Save job" onPress={() => { if (text.trim()) void onSave(text.trim()); }} />
     </>
   );
@@ -157,7 +157,7 @@ function Typed({ label, value, max, tall, onSave }: { label: string; value: stri
     typed.current = null;
   };
   useEffect(() => flush, []);
-  return <Field label={label} value={value} maxLength={max} multiline={!!tall} onChangeText={(x) => { typed.current = x; }} onBlur={flush} style={tall ? { minHeight: tall, textAlignVertical: 'top' } : undefined} />;
+  return <Field label={label} value={value} maxLength={max} multiline={!!tall} wrap={!tall} onChangeText={(x) => { typed.current = x; }} onBlur={flush} style={tall ? { minHeight: tall, textAlignVertical: 'top' } : undefined} />;
 }
 
 function Order({ list, item, fixed, name, save }: { fixed?: boolean; list: { key: string; rank: number }[]; item: { key: string }; name: (key: string) => string; save: Save }) {
@@ -216,10 +216,10 @@ function NewRole({ moments, last, save }: { moments: Moment[]; last: number; sav
         <>
           <P mute>Already have role cards? Paste one here, word for word. Everyone in the group can read it, so leave out door codes and names.</P>
           <Field label="Name of the role" value={x.title} onChangeText={(title) => setX((o) => ({ ...o, title }))} maxLength={80} placeholder="e.g. Hydrant lead" />
-          <Field label="What it is for" value={x.about} onChangeText={(about) => setX((o) => ({ ...o, about }))} maxLength={300} />
+          <Field wrap label="What it is for" value={x.about} onChangeText={(about) => setX((o) => ({ ...o, about }))} maxLength={300} />
           <Field label="Steps, one on each line" value={x.steps} onChangeText={(v) => setX((o) => ({ ...o, steps: v }))} maxLength={5000} multiline style={{ minHeight: 140, textAlignVertical: 'top' }} />
           {steps.length > 0 && <Fold inside title={`This makes ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}`} detail="Check them"><Numbered lines={steps} /></Fold>}
-          <Field label="Equipment, and where it is" value={x.gear} onChangeText={(gear) => setX((o) => ({ ...o, gear }))} maxLength={500} />
+          <Field wrap label="Equipment, and where it is" value={x.gear} onChangeText={(gear) => setX((o) => ({ ...o, gear }))} maxLength={500} />
           <H size={17}>When is it needed?</H>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {moments.map((m) => <Chip key={m.id} label={m.title} on={at.includes(m.id)} onPress={() => setAt(at.includes(m.id) ? at.filter((k) => k !== m.id) : [...at, m.id])} />)}

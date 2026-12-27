@@ -103,8 +103,8 @@ export const RELATIVES: SetupStep[] = [
     why: 'A shared habit stops the worry, and keeps phone lines free for people who need them.',
     tasks: [
       { key: 'here', type: 'check', label: 'Agree to check in here first', info: 'Tap “I’m safe” once and everyone sees it, even if it arrives later.' },
-      { key: 'wait', type: 'text', label: 'How long do you wait before worrying?' },
-      { key: 'follow', type: 'text', label: 'Who follows up with someone who has not answered?' },
+      { key: 'wait', type: 'text', label: 'How long do you wait before worrying?', ask: 'So one missed message does not frighten anyone, and a real silence is noticed.', plans: 'kin', eg: 'e.g. Until the next morning, then we call' },
+      { key: 'follow', type: 'text', label: 'Who follows up with someone who has not answered?', ask: 'Otherwise everyone thinks that someone else is calling.' },
     ],
   },
   {
@@ -148,8 +148,8 @@ export const FRIENDS: SetupStep[] = [
     id: 'agree', title: 'Agree how to check in', minutes: 10, summary: 'So silence means something',
     why: 'When everyone means the same thing by “I’m safe”, nobody has to guess.',
     tasks: [
-      { key: 'safe', type: 'text', label: 'What does “I’m safe” mean for you?', info: 'For example: I am not hurt, I have somewhere to sleep, and I do not need anything today.' },
-      { key: 'wait', type: 'text', label: 'How long do you wait before worrying?' },
+      { key: 'safe', type: 'text', label: 'What does “I’m safe” mean for you?', ask: 'So nobody has to guess what is behind those words.', info: 'For example: I am not hurt, I have somewhere to sleep, and I do not need anything today.' },
+      { key: 'wait', type: 'text', label: 'How long do you wait before worrying?', ask: 'So one missed message does not frighten anyone, and a real silence is noticed.', plans: 'kin', eg: 'e.g. Until the next morning, then we call' },
       { key: 'calls', type: 'check', label: 'Decide who calls whom' },
     ],
   },

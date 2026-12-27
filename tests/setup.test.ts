@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KINDS, whoSees } from '../src/content/kinds.ts';
-import { SETUPS, canGo, setupOf } from '../src/content/setup.ts';
+import { SETUPS, canGo, readBy, setupOf } from '../src/content/setup.ts';
 import { exportGroup } from '../src/lib/core/backup.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
-import { YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, stepProgress, taskState, type Facts, type SetupData, type SetupRows } from '../src/lib/core/setup.ts';
+import { basics, sideOf } from '../src/lib/core/plans.ts';
+import { PURPOSE_KEY, YEAR, atHome, fitting, fromOldSteps, fromOwnPlan, purposeOf, stepProgress, taskState, type Facts, type SetupData, type SetupRows } from '../src/lib/core/setup.ts';
 import { yearlyState } from '../src/lib/core/yearly.ts';
 import { haveServer, phone, type Phone } from './helpers.ts';
 
@@ -90,6 +91,29 @@ test('each kind has its own steps, and answers bring tasks in or take them out',
   const street = setupOf({ kind: 'Community' }, { 'about.steps': { v: ['One street or building'] } })!;
   assert.equal(street.steps, SETUPS.Neighbourhood!.steps);
   assert.equal(street.questions, SETUPS.Community!.questions, 'and it can be changed back');
+});
+
+test('every written answer says why it is asked, and where it is read', () => {
+  for (const k of KINDS.filter((x) => !x.hidden)) {
+    const kind = k.as?.kind ?? k.kind;
+    const about = Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }]));
+    for (const s of setupOf({ kind }, about)!.steps) for (const t of s.tasks.filter((x) => x.type === 'text')) {
+      const key = `${s.id}.${t.key}`;
+      assert.ok(t.ask, `${k.kind} ${key}: does not say why`);
+      const inPlans = basics({ id: 'g', name: 'G', side: sideOf(kind)!, mine: false }, { answers: {}, places: [], rows: { [key]: { v: 'My words' } } }).some((b) => b.value === 'My words');
+      assert.equal(readBy(t, kind).includes('in Plans'), inPlans, `${k.kind} ${key}: Plans`);
+      assert.equal(readBy(t, kind).includes('at the top'), purposeOf({ purpose: '' }, { [key]: { v: 'My words' } }) === 'My words', `${k.kind} ${key}: the group’s page`);
+    }
+  }
+  const street = setupOf({ kind: 'Community' }, { 'about.steps': { v: ['One street or building'] } })!;
+  assert.ok(!readBy(street.steps.find((s) => s.id === 'map')!.tasks.find((t) => t.key === 'area')!, 'Community').includes('in Plans'));
+});
+
+test('what a city wrote about its purpose replaces what the group started with', () => {
+  const g = { purpose: 'What it started with' };
+  assert.equal(purposeOf(g, {}), g.purpose);
+  assert.equal(purposeOf(g, { [PURPOSE_KEY]: { v: ' ' } }), g.purpose);
+  assert.equal(purposeOf(g, { [PURPOSE_KEY]: { v: 'A backup network' } }), 'A backup network');
 });
 
 test('a workplace starts out private, and says so', () => {

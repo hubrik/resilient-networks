@@ -131,9 +131,9 @@ function AddForm({ label, detail, date, ideas = [], button = 'Add', onAdd }: Add
   const [note, setNote] = useState('');
   return (
     <>
-      <Field label={label} value={what} onChangeText={setWhat} maxLength={100} />
+      <Field wrap label={label} value={what} onChangeText={setWhat} maxLength={100} />
       {ideas.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ideas.map((i) => <Chip key={i} label={i} on={what === i} onPress={() => setWhat(i)} />)}</View>}
-      <Field label={detail} value={more} onChangeText={setMore} maxLength={300} />
+      <Field wrap label={detail} value={more} onChangeText={setMore} maxLength={300} />
       {!!date && <DateField label={date} value={expires} onChange={setExpires} start={now} optional />}
       <Button label={button} onPress={() => {
         if (!what.trim()) return setNote('Write what it is first.');
@@ -152,7 +152,7 @@ function PantryRow({ i, now, onSave, onUsed }: { i: Item; now: number; onSave: (
     <Card>
       <Text style={{ fontWeight: '700', fontSize: 17, color: t.ink }}>{i.data.what}</Text>
       {!!e && <Text style={{ fontWeight: '700', color: e < now ? t.redText : e < now + 30 * 86400_000 ? t.fireText : t.mute }}>{e < now ? 'Past its date' : 'Use by'} {new Date(e).toLocaleDateString()}</Text>}
-      {edit === null ? !!i.data.detail && <P>{i.data.detail}</P> : <Field label="How much, and where it is" value={edit} onChangeText={setEdit} maxLength={300} />}
+      {edit === null ? !!i.data.detail && <P>{i.data.detail}</P> : <Field wrap label="How much, and where it is" value={edit} onChangeText={setEdit} maxLength={300} />}
       <RepairFlag i={i} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button ghost label={edit === null ? 'Change' : 'Save'} style={{ flex: 1 }} onPress={() => {

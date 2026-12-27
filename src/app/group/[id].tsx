@@ -19,6 +19,7 @@ import { syncConfigured, useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
 import { sideOf } from '../../lib/core/plans.ts';
 import { inWords, received, sum } from '../../lib/core/links.ts';
+import { purposeOf } from '../../lib/core/setup.ts';
 import { yearlyFor } from '../../lib/yearly';
 import { useWork } from '../../lib/todo';
 
@@ -57,6 +58,7 @@ function GroupBody({ id, all }: { id: string; all: boolean }) {
   const canInvite = (group.state === 'local' || organizer) && !!engine && syncConfigured();
   const inviteFirst = canInvite && alone;
   const { setup, next } = work;
+  const purpose = purposeOf(group, work.work.rows);
   // "Not now" opens the whole page, where setup is the first row.
   const offered = setup && work.organizer && next && !all && !later.includes(id) ? next : null;
   const todo = work.todos.filter((x) => !x.done);
@@ -97,7 +99,7 @@ function GroupBody({ id, all }: { id: string; all: boolean }) {
       {group.state === 'joining' && !failed && <Card><P>You will finish joining as soon as you have a connection. Nothing else to do.</P></Card>}
       {group.state === 'pending' && <Card><P>An organizer needs to confirm you. You will see the group here once they do.</P></Card>}
       {group.state === 'left' && <Card><P>You are no longer in this group. If that is a surprise, ask an organizer to invite you again.</P></Card>}
-      {!offered && !!group.purpose && <P>{group.purpose}</P>}
+      {!offered && !!purpose && <P>{purpose}</P>}
       {needsYou.length > 0 && <><H size={17}>Needs you</H><Links rows={needsYou} /></>}
       {on && !work.organizer && group.created_at > work.now - 14 * 86400_000 && !welcomed.includes(id) && (
         <Welcome runBy={active.filter((m) => m.role === 'organizer' && !m.me).map((m) => m.name || 'An organizer')} group={group} meeting={news.next} onDone={() => void setSetting(db, 'welcomed', [...welcomed, id])} />

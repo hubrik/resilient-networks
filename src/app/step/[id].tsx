@@ -97,8 +97,8 @@ export default function StepScreen() {
           return (
             <WithHelp key={task.key} help={task} label={task.label}>
               <Field
-                label={task.label}
-                defaultValue={v === undefined ? '' : String(v)}
+                label={task.label} wrap={task.type === 'text'}
+                value={v === undefined ? '' : String(v)}
                 keyboardType={task.type === 'number' ? 'number-pad' : 'default'}
                 onEndEditing={(e) => save(task.key, e.nativeEvent.text.trim())}
               />

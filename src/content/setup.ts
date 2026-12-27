@@ -4,9 +4,11 @@
 //
 // Step and task keys are saved and shared between phones. Do not rename them.
 import type { Facts, SetupRows } from '../lib/core/setup.ts';
+import { sideOf } from '../lib/core/plans.ts';
 import { FAMILY, FRIENDS, RELATIVES } from './setup-close.ts';
 import { CITY, REGION } from './setup-civic.ts';
 import { COMMUNITY, ORGANIZATION } from './setup-wide.ts';
+import type { Who } from './plans';
 import type { Help } from './steps';
 
 /** Where a task gets done in the app. `:g` is the group. */
@@ -35,6 +37,14 @@ export const canGo = (go: keyof typeof GO, g: { broadcast: number }) => !g.broad
 
 export type SetupTask = Help & {
   key: string; label: string; type: 'check' | 'text' | 'choices'; options?: string[];
+  /** Why a written answer is asked for. It stands under the question. */
+  ask?: string;
+  /** An example of an answer, shown until there is one. */
+  eg?: string;
+  /** The answer is also one of the basics in the Plans of these groups. */
+  plans?: Who;
+  /** The answer is also at the top of the group's page. */
+  top?: boolean;
   go?: keyof typeof GO;
   /** Ticks itself when this is true. `sees` says what the app saw. */
   auto?: (f: Facts) => boolean; sees?: string;
@@ -45,6 +55,9 @@ export type SetupTask = Help & {
   /** Uses the regional link and note from this personal step ("warnings.regional"). */
   like?: string;
 };
+/** Who reads a written answer, and where. */
+export const readBy = (task: SetupTask, kind: string) =>
+  `Everyone in the group can read this: here, ${task.top ? 'at the top of the group’s page, ' : task.plans && task.plans === sideOf(kind) ? 'in Plans, ' : ''}and on the printed plan.`;
 /** Asked when a group starts, and only where the answer changes the steps. */
 export type Question = { key: string; label: string; options: string[]; many?: boolean; /** Asked on the setup page instead. */ later?: boolean };
 export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
@@ -68,12 +81,12 @@ const NEIGHBOURHOOD: SetupStep[] = [
     why: 'Knowing who lives where, and who may need help leaving, is what responders wish every street had.',
     tasks: [
       { key: 'place', type: 'choices', label: 'What is it like here?', options: ['Houses', 'One building', 'Both'], info: 'This fits the steps to where you live. A building adds exits, shut-offs and shared rooms.' },
-      { key: 'area', type: 'text', label: 'Which homes or streets are included?' },
+      { key: 'area', type: 'text', label: 'Which homes or streets are included?', ask: 'So everyone knows whether their home is in, and no home is left between two groups.', plans: 'hood', eg: 'e.g. Both sides of Cedar Street, from 1st to 4th' },
       { key: 'homes', type: 'check', label: 'List every home', yearly: true, info: 'A sketch on paper is enough: each home, and how to reach the people in it.' },
       { key: 'help', type: 'check', label: 'Ask who may need help', go: 'room', yearly: true, info: ON_PAPER },
       { key: 'exits', type: 'check', label: 'Know every exit and stairway, and who cannot use stairs', only: BUILDING, info: `Plan on the elevators being out. ${ON_PAPER}` },
       { key: 'shutoffs', type: 'check', label: 'Know where water, power and gas shut off, and who may do it', only: BUILDING, info: 'If anyone smells gas, everyone leaves first and calls from outside. Only a licensed gas contractor should turn gas back on.' },
-      { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', only: BUILDING },
+      { key: 'rooms', type: 'text', label: 'Which shared rooms could we use?', ask: 'If homes are too cold, too hot or without power, people need somewhere to go inside.', eg: 'e.g. The lounge on the ground floor, and the laundry room', only: BUILDING },
     ],
   },
   {
@@ -113,18 +126,18 @@ const NEIGHBOURHOOD: SetupStep[] = [
     why: 'Most of what a street needs in the first days is already on the street. Write it down before you need it.',
     tasks: [
       { key: 'list', type: 'check', label: 'List skills and tools together', go: 'skills', auto: (f) => f.skills >= 3, sees: 'Your list has three or more', info: 'First aid, generators, chainsaws, radios, trucks, spare rooms, languages.' },
-      { key: 'people', type: 'text', label: 'Who will organize checking on people?' },
-      { key: 'utilities', type: 'text', label: 'Who will look at water, power and gas?' },
-      { key: 'info', type: 'text', label: 'Who will gather and pass on information?' },
-      { key: 'cleanup', type: 'text', label: 'Who will lead fixing and cleaning up?', info: 'Volunteers are not first responders. Everyone follows official instructions, and nobody takes risks to do a job.' },
+      { key: 'people', type: 'text', label: 'Who will organize checking on people?', ask: 'Someone has to start it. Agree now, so that nobody waits for somebody else.' },
+      { key: 'utilities', type: 'text', label: 'Who will look at water, power and gas?', ask: 'One leak can harm every home. Choose people who know where things shut off.' },
+      { key: 'info', type: 'text', label: 'Who will gather and pass on information?', ask: 'With one person to go to, news is checked before it is passed on.' },
+      { key: 'cleanup', type: 'text', label: 'Who will lead fixing and cleaning up?', ask: 'Work goes faster, and more safely, when one person keeps track of who is doing what.', info: 'Volunteers are not first responders. Everyone follows official instructions, and nobody takes risks to do a job.' },
     ],
   },
   {
     id: 'pantry', title: 'Pool food and supplies', minutes: 45, summary: 'Shared, and rotated so nothing goes to waste',
     why: 'A shared store means families who could not afford a full kit are still covered, and it costs everyone less.',
     tasks: [
-      { key: 'where', type: 'text', label: 'Where will the shared supplies be kept?' },
-      { key: 'keys', type: 'text', label: 'Who can open it?' },
+      { key: 'where', type: 'text', label: 'Where will the shared supplies be kept?', ask: 'People can only use what they can find, perhaps in the dark and with no phone signal.' },
+      { key: 'keys', type: 'text', label: 'Who can open it?', ask: 'If only one person has the key and they are away, nobody can get in. Two or three is safer.' },
       { key: 'water', type: 'check', label: 'Water for everyone for 3 days', yearly: true, info: 'Four litres for each person for each day.' },
       { key: 'food', type: 'check', label: 'Food that needs no cooking, with special diets covered', yearly: true },
       { key: 'dates', type: 'check', label: 'Write down what you have, with use-by dates', go: 'pantry', auto: (f) => f.dated >= 1, sees: 'Your pantry has dates', info: 'The app reminds you before things expire. Give them to the food bank and restock.' },

@@ -14,6 +14,7 @@ import { kindOf } from '../content/kinds';
 import { NO_LIVE, getGroup, getLive, getPeople, getRoom, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
+import { PURPOSE_KEY, purposeOf } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
 
@@ -73,14 +74,17 @@ function Body({ id }: { id: string }) {
       {((group.role === 'organizer' && on) || local) && engine && (edit ? (
         <Card style={{ gap: 10 }}>
           <Field label="Group name" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={80} />
-          <Field label="What it is for (optional)" value={edit.purpose} onChangeText={(purpose) => setEdit({ ...edit, purpose })} multiline maxLength={300} placeholder="e.g. Checking on each other on our street" />
+          <Field label="What it is for (optional)" value={edit.purpose} onChangeText={(purpose) => setEdit({ ...edit, purpose })} multiline maxLength={600} placeholder="e.g. Checking on each other on our street" />
           <Button label="Save" onPress={async () => {
-            if (edit.name.trim()) await engine.setGroupInfo(id, edit.name.trim(), edit.purpose.trim());
+            if (!edit.name.trim()) return setEdit(null);
+            await engine.setGroupInfo(id, edit.name.trim(), edit.purpose.trim());
+            // A city also answers this in its setup, and the two stay the same.
+            if (work.rows[PURPOSE_KEY]) await engine.setSetup(id, PURPOSE_KEY, { v: edit.purpose.trim(), on: Date.now(), by: work.uid || undefined });
             setEdit(null);
           }} />
           <Button label="Cancel" ghost onPress={() => setEdit(null)} />
         </Card>
-      ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: group.purpose })} />)}
+      ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: purposeOf(group, work.rows) })} />)}
       {on && group.role === 'organizer' && engine && !group.broadcast && group.kind !== 'Organization' && (
         <Toggle label="Replies to news" hint="Members can write short replies under a post. Everyone sees them." value={work.rows[REPLIES_KEY]?.v !== false} onChange={(v) => engine.setSetup(id, REPLIES_KEY, { v })} />
       )}

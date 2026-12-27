@@ -9,7 +9,7 @@ import { Button, P } from '../components/ui';
 import { getItems, getPeople, useQuery } from '../db';
 import { meetingOf } from '../lib/core/meetings.ts';
 import { checkInTree } from '../lib/core/plan.ts';
-import { filled, fitting } from '../lib/core/setup.ts';
+import { PURPOSE_KEY, filled, fitting, purposeOf } from '../lib/core/setup.ts';
 import { printPack } from '../lib/print';
 import { useRoster } from '../lib/roster';
 import { useWork } from '../lib/todo';
@@ -34,7 +34,7 @@ function Body({ id }: { id: string }) {
   const matched = numbers.size ? active.filter((m) => !m.me && numbers.has(m.user_id)).length : 0;
   const next = items.filter((i) => i.kind === 'meeting').map(meetingOf).filter((m) => (m.at ?? 0) > w.now).sort((a, b) => a.at! - b.at!)[0];
   const make = () => printPack({
-    group: group.name, purpose: group.purpose, day: new Date(w.now).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
+    group: group.name, purpose: purposeOf(group, w.work.rows), day: new Date(w.now).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
     contacts: hidden ? [] : [
       ...active.map((m) => ({ name: m.name || 'A member', phone: phones ? numbers.get(m.user_id) ?? '' : '', note: m.role === 'organizer' ? 'Organizer' : '' })),
       ...live.paper.map((p) => ({ name: p.name, phone: p.phone, note: [p.buddy && `Buddy: ${p.buddy}`, 'no smartphone'].filter(Boolean).join(', ') })),
@@ -43,8 +43,8 @@ function Body({ id }: { id: string }) {
     buddies: items.filter((i) => i.kind === 'match').map((i) => `${name(String(i.data.a))} and ${name(String(i.data.b))}`),
     places: items.filter((i) => i.kind === 'place').map((i) => ({ what: i.data.what, type: typeName(i.data.type), detail: i.data.detail ?? '' })),
     jobs: w.todos.filter((x) => !x.done && (x.who || x.offers.length)).map((x) => ({ what: x.title, who: (x.who ? [x.who] : x.offers).map(name).join(', ') })),
-    // What people wrote in setup, such as who carries messages and where supplies are kept.
-    notes: (w.setup?.steps ?? []).flatMap((s) => fitting(s, w.work.rows).map((t) => ({ t, v: w.work.rows[`${s.id}.${t.key}`]?.v as unknown })))
+    // What people wrote in setup, such as who carries messages and where supplies are kept. What the group is for is at the top.
+    notes: (w.setup?.steps ?? []).flatMap((s) => fitting(s, w.work.rows).filter((t) => `${s.id}.${t.key}` !== PURPOSE_KEY).map((t) => ({ t, v: w.work.rows[`${s.id}.${t.key}`]?.v as unknown })))
       .filter(({ t, v }) => t.type !== 'check' && filled(v)).map(({ t, v }) => ({ label: t.label, text: Array.isArray(v) ? v.join(', ') : String(v) })),
     next: next ? `${next.title}, ${longDay(next.at!)}${next.where ? `, ${next.where}` : ''}` : '',
   }).catch(() => setNote('Printing did not work on this phone.'));

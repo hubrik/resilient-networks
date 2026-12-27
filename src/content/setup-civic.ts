@@ -12,7 +12,7 @@ export const CITY: SetupStep[] = [
     tasks: [
       { key: 'who', type: 'choices', label: 'Who runs this group?', options: ['The local government', 'Residents', 'Both together'] },
       { key: 'program', type: 'check', label: 'Meet the emergency program, and name one contact there', go: 'room', yearly: true, info: IN_ROOM },
-      { key: 'purpose', type: 'text', label: 'What is this group for, and what is it not for?', info: 'It never replaces official alerts or 911. Say so.' },
+      { key: 'purpose', type: 'text', label: 'What is this group for, and what is it not for?', ask: 'So people know what to count on this group for, and where else to turn. It never replaces official alerts or 911, so say that too.', top: true, eg: 'e.g. For local news, and for helping neighbourhoods prepare. Not for emergencies: call 911, and follow official alerts.' },
     ],
   },
   {
@@ -39,7 +39,7 @@ export const CITY: SetupStep[] = [
     why: 'Neighbours reach each other first. The city’s job is to make sure every area has someone.',
     tasks: [
       { key: 'list', type: 'check', label: 'List the neighbourhood and community groups', yearly: true },
-      { key: 'gaps', type: 'text', label: 'Which areas have none?' },
+      { key: 'gaps', type: 'text', label: 'Which areas have none?', ask: 'These are the areas where nobody would be checking on people. The next task is to help two of them start.' },
       { key: 'start', type: 'check', label: 'Pick two areas, and help each one start', info: 'Show someone there how to start a Neighbourhood group in this app. It has its own steps.' },
     ],
   },
@@ -58,7 +58,7 @@ export const CITY: SetupStep[] = [
     tasks: [
       { key: 'who', type: 'check', label: 'Agree who may post, and who approves it', go: 'room', yearly: true, info: 'Keep a post in the organizers’ room until it is approved.' },
       { key: 'wording', type: 'check', label: 'Write the first messages ahead of time', go: 'news', info: 'Never write evacuation orders here. People see those in Official alerts, in the agency’s own words.' },
-      { key: 'languages', type: 'text', label: 'Which languages do people here read?' },
+      { key: 'languages', type: 'text', label: 'Which languages do people here read?', ask: 'So that news and alerts go out in words people can read.' },
       { key: 'offline', type: 'check', label: 'Plan for no internet', info: 'Radio, notice boards, and people who carry news to each area.' },
       { key: 'signup', type: 'check', label: 'Tell people how to sign up for local alerts', go: 'news', yearly: true, like: 'warnings.regional' },
     ],
@@ -90,7 +90,7 @@ export const REGION: SetupStep[] = [
     tasks: [
       { key: 'list', type: 'check', label: 'List the local governments and First Nations', yearly: true },
       { key: 'ask', type: 'check', label: 'Ask each how they want to take part' },
-      { key: 'host', type: 'text', label: 'Who hosts the group?' },
+      { key: 'host', type: 'text', label: 'Who hosts the group?', ask: 'Someone has to call the meetings and keep the list. Everyone should know who to ask.' },
     ],
   },
   {
@@ -107,7 +107,7 @@ export const REGION: SetupStep[] = [
     why: 'Fires, floods and closed roads do not stop at a boundary.',
     tasks: [
       { key: 'dangers', type: 'choices', label: 'What could hit several communities at once?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage', 'Highway closure'] },
-      { key: 'oneroad', type: 'text', label: 'Which communities have only one road in?' },
+      { key: 'oneroad', type: 'text', label: 'Which communities have only one road in?', ask: 'If that road closes, they are cut off. They need supplies, and a plan for help, before the others do.' },
     ],
   },
   {
@@ -123,8 +123,8 @@ export const REGION: SetupStep[] = [
     id: 'routes', title: 'Routes and host towns', minutes: 60, summary: 'Ways out, and where people can stay',
     why: 'When a whole town has to leave, everyone needs to know where the others can take them in.',
     tasks: [
-      { key: 'routes', type: 'text', label: 'What are the main routes, and the other ways out?' },
-      { key: 'hosts', type: 'text', label: 'Which towns can host people, and how many?' },
+      { key: 'routes', type: 'text', label: 'What are the main routes, and the other ways out?', ask: 'When a road is closed, everyone needs the same second choice.' },
+      { key: 'hosts', type: 'text', label: 'Which towns can host people, and how many?', ask: 'So people know where they would be welcome, before a whole town has to leave.' },
       { key: 'places', type: 'check', label: 'Save the reception centres and other places', go: 'place', auto: (f) => f.places >= 1, sees: 'Places are saved' },
       { key: 'transport', type: 'check', label: 'Plan transport for people without cars', yearly: true },
     ],
@@ -143,7 +143,7 @@ export const REGION: SetupStep[] = [
     why: 'One cut cable can take a whole valley offline.',
     tasks: [
       { key: 'ways', type: 'choices', label: 'What can you use with no internet or phones?', options: ['Amateur radio', 'Two-way radios', 'Satellite phone', 'Satellite internet', 'Local radio station', 'People carrying messages'] },
-      { key: 'when', type: 'text', label: 'When do you start using it, and at what times do you listen?' },
+      { key: 'when', type: 'text', label: 'When do you start using it, and at what times do you listen?', ask: 'A radio only helps when someone at the other end is listening at the same time.' },
       { key: 'test', type: 'check', label: 'Test it with the internet off', yearly: true },
     ],
   },

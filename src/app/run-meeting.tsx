@@ -113,7 +113,7 @@ function SomeoneWill({ x, onAdd, onDone }: { x: ReturnType<typeof useMeeting>; o
   const [due, setDue] = useState<number | null>(null);
   return (
     <Card style={{ gap: 10 }}>
-      <Field label="What will they do?" value={what} onChangeText={setWhat} maxLength={120} />
+      <Field wrap label="What will they do?" value={what} onChangeText={setWhat} maxLength={120} />
       <Who w={x.w} label="Who?" value={who ?? undefined} onChange={setWho} />
       <DateField label="By when? (optional)" value={due} start={x.now + 7 * 86400_000} min={x.now} optional onChange={setDue} />
       <Button label="Save" onPress={() => { if (what.trim()) void onAdd({ what: what.trim(), ...(who ? { who } : {}), ...(due ? { due: new Date(due).setHours(9, 0, 0, 0) } : {}) }).then(onDone); }} />
