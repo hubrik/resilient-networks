@@ -54,7 +54,7 @@ function Body({ id, name, phone }: { id: string; name: string; phone: string | n
     try {
       const list = [];
       for (const g of chosen) {
-        const inv = await engine.invite(g.id, { code: true, single: true, approval: !!kindOf(g.kind)?.confirm });
+        const inv = await engine.invite(g.id, { code: true, single: true, name: `For ${name}`, approval: !!kindOf(g.kind)?.confirm });
         made.push(inv);
         const row = await db.getFirstAsync<{ code: string | null }>('SELECT code FROM invites WHERE id = ?', inv);
         list.push({ group: g.name, link: linkFor((await engine.invitePayload(inv))!), code: row?.code ?? null });
