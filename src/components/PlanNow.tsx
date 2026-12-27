@@ -79,6 +79,6 @@ export function PlanJobs({ now, meets, here, onHere: setHere, ticked, onTick, on
 /** A way to read what this person’s groups do now. Opening it starts nothing for anyone. */
 export function PlanLinks({ now }: { now: PlanNowAt }) {
   const [first, ...rest] = now.groups;
-  // One button, however many groups: the page lets them choose whose plan to read.
-  return first && <Button ghost icon="people" label={rest.length ? 'What my groups do now' : `What ${first.name} does now`} onPress={() => router.push(`/plan/${now.plan}?group=${first.id}&moment=${now.moment}`)} />;
+  // One button, however many groups: with several, a page asks whose plan to read.
+  return first && <Button ghost icon="people" label={rest.length ? 'What my groups do now' : `What ${first.name} does now`} onPress={() => router.push(rest.length ? `/plan-part?part=whose&id=${now.plan}&moment=${now.moment}` : `/plan-moment?id=${now.plan}&group=${first.id}&moment=${now.moment}`)} />;
 }

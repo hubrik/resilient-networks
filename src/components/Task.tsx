@@ -30,12 +30,12 @@ export function Tick({ label, checked, faded = checked, disabled, big, spoken = 
 }
 
 /** Opens what the task mentions. It is its own button under the words, so opening it never ticks the task. */
-export function TaskLink({ label, icon, web, big, spoken = label, onPress }: { label: string; icon?: keyof typeof Ionicons.glyphMap; web?: boolean; big?: boolean; spoken?: string; onPress: () => void }) {
+export function TaskLink({ label, icon, web, big, flush, spoken = label, onPress }: { label: string; icon?: keyof typeof Ionicons.glyphMap; web?: boolean; big?: boolean; /** Not under a tick box, so not set in. */ flush?: boolean; spoken?: string; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress} accessibilityRole={web ? 'link' : 'button'} accessibilityLabel={spoken}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: big ? 48 : 44, marginLeft: 40, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: big ? 48 : 44, marginLeft: flush ? 0 : 40, opacity: pressed ? 0.6 : 1 })}
     >
       {icon && <Ionicons name={icon} size={18} color={t.lakeText} />}
       <Text style={{ flexShrink: 1, color: t.lakeText, fontWeight: '700', fontSize: big ? 18 : 16 }}>{label}</Text>
