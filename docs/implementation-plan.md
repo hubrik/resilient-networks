@@ -56,7 +56,7 @@ Not yet built: real accounts, contact import, invitations by link or QR code, no
 
 **Goal:** adding your people takes seconds, without your address book ever leaving your phone.
 
-- **Pick, don’t upload.** The app uses the phone’s own contact picker, so it only receives the people you tap. On iPhone the system picker needs no contacts permission at all. Nothing is sent to a server; the chosen names and numbers are stored on the phone.
+- **Pick, don’t upload.** The app uses the phone’s own contact picker, so it only receives the people you tap. On iPhone the system picker needs no contacts permission at all. Permission is asked for only when someone taps "Contact info" on a person's page, to find and open that person's card on the phone. Nothing is sent to a server; the chosen names and numbers are stored on the phone.
 - **Suggested people.** After picking, the app suggests roles: household, out-of-area contact, neighbour, someone you check on.
 - **No “find friends” matching in the pilot.** Apps that upload phone numbers (even scrambled) to find who else uses the app expose people’s contacts, because phone numbers are easy to unscramble. Instead, connection happens through invitations (next section). We can revisit a privacy-safe version later if people ask for it.
 - **Works without the app on the other side.** A contact who never installs the app is still useful: their number is on your plan, one tap calls or texts them, and they can receive your “I’m safe” by text message.

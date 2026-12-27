@@ -13,7 +13,7 @@ The app is run by Rik Logtenberg ("we"). Questions or requests: [hubrik@gmail.co
 
 ## What stays on your phone
 
-Your plans, people, notes, photos, documents, emergency cards and saved places stay on your phone unless you choose to share something. Contacts are never uploaded: only the people you pick are added, on your phone.
+Your plans, people, notes, photos, documents, emergency cards and saved places stay on your phone unless you choose to share something. Contacts are never uploaded: only the people you pick are added, on your phone. If you ask to open someone's contact card, the app looks for them in your contacts on your phone, and keeps nothing else it sees.
 
 Your location is used on your phone to choose local guidance, show where you are, and see whether an official alert covers you. It is sent only to groups where you turned that on, only during an emergency or a timed check-in, and end-to-end encrypted.
 

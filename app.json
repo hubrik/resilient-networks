@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "network.resilient.app",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe, home inventory and pets.",
-        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
+        "NSPhotoLibraryUsageDescription": "Add photos to your damage record, document safe, home inventory, pets, people and groups.",
+        "NSCameraUsageDescription": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory, pets, people and groups. Codes are read on your phone.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -76,7 +76,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory, pets, people and groups. Codes are read on your phone.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -84,15 +84,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Add photos to your damage record, document safe, home inventory and pets.",
-          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory and pets. Codes are read on your phone.",
+          "photosPermission": "Add photos to your damage record, document safe, home inventory, pets, people and groups.",
+          "cameraPermission": "Scan a code to connect or join a group, and take photos for your damage record, document safe, home inventory, pets, people and groups. Codes are read on your phone.",
           "microphonePermission": false
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Pick people to add. Only the ones you choose are added, and they stay on this phone."
+          "contactsPermission": "Used to add people you pick, and to open their contact card when you ask. Your contacts stay on this phone."
         }
       ],
       [

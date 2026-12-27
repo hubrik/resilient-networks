@@ -7,6 +7,7 @@ import { Screen } from '../components/Screen';
 import { Tile, Tiles } from '../components/Tile';
 import { H } from '../components/ui';
 import { getPeople, useQuery, type Person } from '../db';
+import { getFaces } from '../lib/faces';
 import { personRow } from '../lib/people';
 import { getGroupRows, groupRow, type GroupRow } from '../lib/roster';
 import { useTheme } from '../lib/theme';
@@ -24,10 +25,11 @@ export default function People() {
 function Network() {
   const t = useTheme();
   const people = useQuery(getPeople, null as Person[] | null);
+  const faces = useQuery((d) => getFaces(d), {} as Record<string, string>);
   const groups = useQuery(getGroupRows, null as GroupRow[] | null);
   if (!people || !groups) return null;
   const urgent = [
-    ...people.filter((p) => p.status === 'help').map((p) => ({ ...personRow(p, t), icon: 'person-outline' as const })),
+    ...people.filter((p) => p.status === 'help').map((p) => personRow(p, t, [], faces[p.id])),
     ...groups.filter((g) => g.look === 'help').map((g) => groupRow(g, t)),
   ];
   const joining = groups.reduce((n, g) => n + g.joining, 0);

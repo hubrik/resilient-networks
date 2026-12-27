@@ -56,6 +56,8 @@ const ITEM_RULES: Record<string, 'owner' | 'anyone' | 'organizer'> = {
   // Which group is the organizers' room: its id is the item's id. Written by the organizer who opens it, and never
   // changed. Without this word a phone does not believe the server about a room.
   room: 'organizer',
+  // The small photo a group shows for itself.
+  face: 'organizer',
   page: 'organizer', person: 'organizer', draft: 'organizer',
 };
 /** Only in the organizers' room, where nothing else is accepted: notes, people who may need help, and drafts of news. */
@@ -63,7 +65,7 @@ const ROOM_KINDS = ['page', 'person', 'draft'];
 /** Only over the private connection between two people. Phones refuse to send these to a group, and ignore any that arrive there. */
 const PRIVATE_KINDS = ['sheet', 'got'];
 /** Entries that may hold a small photo. */
-const PHOTO_KINDS = ['pet', 'sheet'];
+const PHOTO_KINDS = ['pet', 'sheet', 'face'];
 /** How many people a phone writes down for itself in each group (see `known`). Organizers come first: they change the key. */
 const KNOWN = 30;
 /** For a query. The names are fixed, above. */
@@ -470,6 +472,18 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     const g = await group(groupId);
     // The name travels with the key, so a change is a new key.
     if (g?.remote_id && g.state === 'active') await addOp('rekey', groupId);
+    changed();
+  }
+
+  /** Sets the photo a group shows for itself, or takes it away. */
+  async function setGroupPhoto(groupId: string, photo: string | null) {
+    const g = await group(groupId);
+    if (!g || !(g.state === 'local' || (g.state === 'active' && g.role === 'organizer'))) throw new Error('Only organizers can change the photo.');
+    // Two organizers may each have set one. Only one is kept.
+    const [last, ...rest] = await db.getAllAsync<{ id: string }>("SELECT id FROM items WHERE group_id = ? AND kind = 'face' AND removed = 0 ORDER BY at DESC", groupId);
+    if (photo) await saveItem(groupId, 'face', { photo }, last?.id);
+    for (const i of photo ? rest : last ? [last, ...rest] : []) await db.runAsync("UPDATE items SET removed = 1, data = '{}', at = max(?, at + 1), by = '' WHERE id = ?", now(), i.id);
+    await note(groupId, photo ? 'Changed the group’s photo' : 'Removed the group’s photo');
     changed();
   }
 
@@ -1751,7 +1765,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, setKind, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, setGroupPhoto, setKind, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, setPlan, givePlans, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };

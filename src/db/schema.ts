@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 18;
+const VERSION = 19;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -165,5 +165,7 @@ export async function migrate(db: Db) {
     -- Who joined with which of this phone's invitations. An empty invitation: checked, and it was none that this phone still has.
     CREATE TABLE invite_uses (group_id TEXT NOT NULL, user_id TEXT NOT NULL, invite_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id, invite_id));
   `);
+  // Read every group again: the last version skipped the photo of a group.
+  if (v < 19) await db.execAsync('UPDATE groups SET cursor = 0');
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }

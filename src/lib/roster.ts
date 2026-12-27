@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { NO_LIVE, getGroup, getGroups, getLive, useQuery, type Group } from '../db';
 import type { LinkRow } from '../components/List';
 import { overdue } from './core/plan.ts';
+import { getGroupFaces } from './faces';
 import { getTimers } from './reminders';
 import type { Theme } from './theme';
 
@@ -34,14 +35,15 @@ function linesOf(live: Live): Line[] {
 const STATE: Record<Group['state'], string> = {
   local: 'Only on this phone', joining: 'Joining when connected', pending: 'Waiting for an organizer', active: '', left: 'No longer a member',
 };
-export type GroupRow = Group & { summary: string; look: Look | null; asking: boolean; /** Waiting for an organizer's yes. */ joining: number };
+export type GroupRow = Group & { summary: string; look: Look | null; asking: boolean; /** Waiting for an organizer's yes. */ joining: number; photo?: string };
 
-export const groupRow = (g: GroupRow, t: Theme): LinkRow => ({ key: g.id, href: `/group/${g.id}`, icon: 'people-outline', title: g.name, detail: [g.type, g.summary].filter(Boolean).join(' · '), tone: g.look === 'help' ? t.redText : undefined });
+export const groupRow = (g: GroupRow, t: Theme): LinkRow => ({ key: g.id, href: `/group/${g.id}`, face: { name: g.name, src: g.photo, square: true }, title: g.name, detail: [g.type, g.summary].filter(Boolean).join(' · '), tone: g.look === 'help' ? t.redText : undefined });
 
 /** Every group with one line on how it is, for Home, People and the list of groups. */
 export async function getGroupRows(db: SQLiteDatabase): Promise<GroupRow[]> {
+  const faces = await getGroupFaces(db);
   return Promise.all((await getGroups(db)).map(async (g) => {
-    const plain = { ...g, summary: STATE[g.state], look: null, asking: false, joining: 0 };
+    const plain = { ...g, photo: faces[g.id], summary: STATE[g.state], look: null, asking: false, joining: 0 };
     if (g.state !== 'active' || (g.broadcast && g.role !== 'organizer')) return plain;
     const live = await getLive(db, g.id);
     const lines = linesOf(live);

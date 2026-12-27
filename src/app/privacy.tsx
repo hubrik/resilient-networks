@@ -21,7 +21,7 @@ export default function Privacy() {
             : mode === 'plain' ? 'This test version of the app cannot encrypt them. The installed version does.'
               : 'Your saved information could not be opened just now, so nothing you enter will be kept. Close the app and open it again.',
           'Your location is used on this phone to choose local guidance and to see whether an official alert covers you. It is only sent if you turn that on for a group.',
-          'Your contacts are never uploaded. Only the people you pick are added, and only here.',
+          'Your contacts are never uploaded. Only the people you pick are added, and only here. If you open someone’s contact info, the app looks them up on this phone.',
           'No ads, no tracking, and nothing is sold.',
         ]} />
         <Button label="Next: when you share" onPress={() => setPage(2)} />
