@@ -500,3 +500,45 @@ test('someone who leaves and is invited back is not put at a key that a removed 
   await rounds(b, a, b, a, b);
   assert.ok((await b.all('SELECT message FROM checkins')).some((r) => r.message === SECRET));
 });
+
+test('opening the room brings only its own group up to date, and sends nothing to the others under an old key', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const [g, oak] = [await a.group('Elm'), await a.group('Oak')];
+  const pay = decodeInvite((await a.engine.invitePayload(await a.engine.invite(oak)))!)!;
+  await a.engine.goOnline(g);
+  await a.sync();
+  for (const p of [b, c]) await p.engine.acceptPayload(pay, false);
+  await rounds(b, c, a);
+  await a.engine.makeOrganizer(oak, await b.uid());
+  await rounds(a, b, c);
+  // Ben removes Cy from Oak and makes a new key. Ana's phone has not heard, and has something to send there.
+  await b.engine.removeMember(await local(b), await c.uid(), false);
+  await rounds(b);
+  const remote = (await a.one('SELECT remote_id FROM groups WHERE id = ?', oak))!.remote_id;
+  const now = () => psql(`select epoch from public.groups where id = '${remote}'`);
+  const sent = () => psql(`select count(*) from public.envelopes where group_id = '${remote}' and sender = '${uid}'`);
+  const uid = await a.uid();
+  assert.equal(now(), '2');
+  await a.engine.saveItem(oak, 'skill', { what: 'Not for Cy' });
+  const before = sent();
+  const room = await a.engine.openRoom(g);
+  assert.equal((await roomOf(a))!.id, room);
+  assert.equal((await a.one('SELECT epoch FROM groups WHERE id = ?', oak))!.epoch, 1, 'Oak was left for later');
+  assert.equal(sent(), before);
+  await a.sync();
+  assert.deepEqual(await said(a, 'skill'), ['Not for Cy']);
+  await rounds(b, c);
+  assert.deepEqual([await said(b, 'skill'), await said(c, 'skill')], [['Not for Cy'], []]);
+});
+
+test('asking twice at once, or during a sync, opens one room', opts, async () => {
+  const a = await phone('Ana');
+  const g = await a.group('Elm');
+  const busy = a.engine.sync();
+  const [x, y] = await Promise.all([a.engine.openRoom(g), a.engine.openRoom(g)]);
+  assert.equal(x, y);
+  assert.equal(await busy, true);
+  await a.sync();
+  assert.equal((await a.all('SELECT * FROM groups WHERE room_of IS NOT NULL')).length, 1);
+  assert.equal((await a.all("SELECT * FROM items WHERE kind = 'room'")).length, 1);
+});
