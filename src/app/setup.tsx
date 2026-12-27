@@ -10,21 +10,22 @@ import { Page } from '../components/Page';
 import { StepRow } from '../components/StepList';
 import { Button, Card, H, P, Progress } from '../components/ui';
 import { kindOf } from '../content/kinds';
-import { AS_STREET, typeOf, type Question } from '../content/setup';
+import { AS_STREET, type Question } from '../content/setup';
 import { getAnswers, getSetting, setSetting, useQuery } from '../db';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { fromOldSteps, type SetupRows } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function Setup() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const w = useWork(id);
   if (!w.group || !w.setup) return <Page title="Set up this group"><P>This group is not on this phone, or has no steps.</P></Page>;
-  const type = typeOf(w.group.kind, w.work.rows);
+  const type = w.group.type;
   const about = kindOf(type)?.about;
   return (
-    <Page title={w.setup.title} sub={`${w.group.name} · ${type}`}>
+    <Page title={w.setup.title} sub={named(w.group)}>
       <LockGate>
         <View style={{ gap: 6 }}>
           <Progress done={w.done} total={w.steps.length} />

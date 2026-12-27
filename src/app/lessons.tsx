@@ -5,6 +5,7 @@ import { close, Page, Toggle } from '../components/Page';
 import { Button, Field, P } from '../components/ui';
 import { getGroup, useQuery } from '../db';
 import { useEngine } from '../lib/sync';
+import { named } from '../lib/core/kind.ts';
 
 export default function Lessons() {
   const { group: id = '', what = 'After an event' } = useLocalSearchParams<{ group?: string; what?: string }>();
@@ -25,7 +26,7 @@ export default function Lessons() {
     close();
   };
   return (
-    <Page title="What we learned" sub={group?.name}>
+    <Page title="What we learned" sub={named(group)}>
       <P>Two minutes while it is fresh.</P>
       <Field label="What went well?" value={good} onChangeText={setGood} multiline maxLength={600} />
       <Field label="What was hard?" value={hard} onChangeText={setHard} multiline maxLength={600} />

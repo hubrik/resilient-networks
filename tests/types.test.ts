@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getInvitable, getSharedGroups } from '../src/db/shared.ts';
+import { KINDS } from '../src/content/kinds.ts';
+import { NAMED, TYPE, named } from '../src/lib/core/kind.ts';
 import { inviteText } from '../src/lib/core/invitetext.ts';
 import { circleOf, readRole, writeRole } from '../src/lib/core/types.ts';
 import { migrate } from '../src/db/schema.ts';
@@ -47,6 +49,23 @@ test('shared groups come only from connected phones, and never show hidden membe
   await group('not let in yet', { status: 'pending' });
   const got = await getSharedGroups(db);
   assert.deepEqual(got.map((g) => [g.person, g.name]), [['linked', 'hidden, I organize'], ['linked', 'street']]);
+});
+
+test('a group’s name comes with the type it was started as, also when it is saved under another', async () => {
+  const db = nodeDb();
+  await migrate(db);
+  const got = async (kind: string, rows: Record<string, unknown> = {}) => {
+    await db.runAsync("INSERT OR REPLACE INTO groups (id, name, kind, created_at, state, role) VALUES ('g', 'Ours', ?, 1, 'active', 'organizer')", kind);
+    await db.runAsync('DELETE FROM setup');
+    for (const [key, v] of Object.entries(rows)) await db.runAsync("INSERT INTO setup (group_id, key, data, at) VALUES ('g', ?, ?, 1)", key, JSON.stringify({ v }));
+    return (await db.getFirstAsync<{ type: string; named: string }>(`SELECT ${TYPE} AS type, ${NAMED} AS named FROM groups g`))!;
+  };
+  for (const k of KINDS.filter((x) => !x.hidden)) assert.deepEqual({ ...(await got(k.as?.kind ?? k.kind, k.as?.rows)) }, { type: k.kind, named: `Ours · ${k.kind}` });
+  // Not said yet, taken back, or not a list.
+  for (const rows of [{}, { 'about.area': null }, { 'about.area': [] }, { 'about.area': true }]) assert.equal((await got('City or region', rows)).type, 'City or region');
+  assert.equal(named({ name: 'Ours', type: 'Family' }), 'Ours · Family');
+  assert.equal(named({ name: 'My home' }), 'My home');
+  assert.equal(named(null), undefined);
 });
 
 test('someone can be invited only to groups I organize, and known members are marked', async () => {

@@ -12,6 +12,7 @@ import { postOf } from '../lib/core/news.ts';
 import type { SetupData } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork, type Todo } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function TodoPage() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -41,7 +42,7 @@ export default function TodoPage() {
     </>
   );
   return (
-    <Page title="To do" sub={w.group.name}>
+    <Page title="To do" sub={named(w.group)}>
       <LockGate>
         {w.organizer && <Adder label="Add something to do">{(done) => <NewTask w={w} onAdd={(d) => { void engine?.saveItem(id, 'task', d); done(); }} />}</Adder>}
         {!open.length && <P mute>Nothing to do right now.{w.organizer ? ' Add something, or give a setup task to someone.' : ' Organizers add things here.'}</P>}

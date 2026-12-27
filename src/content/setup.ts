@@ -145,7 +145,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
 
 export type Setup = { title: string; steps: SetupStep[]; questions?: Question[] };
 const STREET = 'One street or building';
-const SEVERAL = 'Several communities';
+export const SEVERAL = 'Several communities';
 export const SETUPS: Record<string, Setup | undefined> = {
   Family: { title: 'Get your family ready', steps: FAMILY, questions: [{ key: 'about.has', label: 'Who is at home?', options: ['Children', 'Pets', 'Someone who needs extra help'], many: true }] },
   'Extended family': { title: 'Get your relatives ready', steps: RELATIVES },
@@ -165,7 +165,5 @@ export function setupOf(g: { kind: string } | null, rows: SetupRows): Setup | un
   if (g?.kind === 'City or region' && said(rows, 'about.area', SEVERAL)) return { ...SETUPS[g.kind]!, title: 'Get your region ready', steps: REGION };
   return g ? SETUPS[g.kind] : undefined;
 }
-/** What kind of group this is, as whoever started it chose it. A city and a region are saved under one kind. */
-export const typeOf = (kind: string, rows: SetupRows) => (kind !== 'City or region' ? kind : said(rows, 'about.area', SEVERAL) ? 'Region' : said(rows, 'about.area', 'One city or town') ? 'City' : kind);
 const usesStreet = (rows: SetupRows) => said(rows, 'about.steps', STREET);
 export const AS_STREET = { 'about.steps': [STREET] };

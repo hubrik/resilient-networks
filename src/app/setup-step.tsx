@@ -6,12 +6,13 @@ import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
-import { GO, canGo, typeOf, type SetupTask } from '../content/setup';
+import { GO, canGo, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 import { useWork } from '../lib/todo';
+import { named } from '../lib/core/kind.ts';
 
 export default function SetupStepPage() {
   const { group: id = '', step: sid = '' } = useLocalSearchParams<{ group?: string; step?: string }>();
@@ -34,7 +35,7 @@ export default function SetupStepPage() {
   };
 
   return (
-    <Page title={step.title} sub={`${w.group.name} · ${typeOf(w.group.kind, w.work.rows)}`}>
+    <Page title={step.title} sub={named(w.group)}>
       <LockGate>
         {p.complete ? (
           <Card style={{ gap: 10 }}>

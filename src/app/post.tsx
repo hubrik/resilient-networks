@@ -137,7 +137,7 @@ function PassOn({ from, id }: { from: string; id: string }) {
   return (
     <Card style={{ gap: 10 }}>
       <P>Which group? You can change the words before it goes. It will say which group it came from.</P>
-      {groups.map((g) => <Choice key={g.id} title={g.name} detail={g.kind} onPress={() => router.push(`/write-post?group=${g.id}&pass=${id}`)} />)}
+      {groups.map((g) => <Choice key={g.id} title={g.name} detail={g.type} onPress={() => router.push(`/write-post?group=${g.id}&pass=${id}`)} />)}
     </Card>
   );
 }

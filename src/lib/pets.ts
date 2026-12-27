@@ -7,6 +7,7 @@ import { getAnswers, getItems, setAnswer } from '../db';
 import type { Photo } from './files';
 import { petFacts, petLine, petOf, petText, type Pet } from './core/pets.ts';
 import { petsPdf, printPets, type PetSheet } from './print';
+import { NAMED } from './core/kind.ts';
 
 const byName = (a: Pet, b: Pet) => a.what.localeCompare(b.what);
 export const getPets = async (db: SQLiteDatabase) => (await getItems(db, '', 'pet')).map(petOf).sort(byName);
@@ -15,7 +16,7 @@ export type SharedPet = Pet & { group: string; by: string };
 /** Pets that other people show to a group, or to any of this person's groups. `home` is only the group that shares a household plan. */
 export async function getSharedPets(db: SQLiteDatabase, o: { group?: string; home?: boolean } = {}): Promise<SharedPet[]> {
   const rows = await db.getAllAsync<{ id: string; group_id: string; owner: string; data: string; group: string; by: string }>(
-    `SELECT i.*, g.name AS "group", coalesce(m.name, '') AS "by" FROM items i JOIN groups g ON g.id = i.group_id LEFT JOIN members m ON m.group_id = i.group_id AND m.user_id = i.owner
+    `SELECT i.*, ${NAMED} AS "group", coalesce(m.name, '') AS "by" FROM items i JOIN groups g ON g.id = i.group_id LEFT JOIN members m ON m.group_id = i.group_id AND m.user_id = i.owner
      WHERE i.kind = 'pet' AND i.removed = 0 AND i.owner != '' AND g.state = 'active' AND i.group_id = coalesce(?, i.group_id) AND g.household >= ?`, o.group ?? null, o.home ? 1 : 0,
   );
   return rows.map((r) => ({ ...petOf({ ...r, data: JSON.parse(r.data) as unknown }), group: r.group, by: r.by || 'A member' })).sort(byName);

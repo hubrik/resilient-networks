@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { PLANS, planOf } from '../content/plans';
 import { getPlaces, useQuery, type Item } from '../db';
+import { named } from '../lib/core/kind.ts';
 import { sidesFor } from '../lib/core/plans.ts';
 import { inPlans, usedBy, type PlanPart, type Spot } from '../lib/core/relevance.ts';
 import { ourSide, useOwners, type Owner } from '../lib/plans';
@@ -51,7 +52,7 @@ export function PlaceUses({ place }: { place: Item }) {
       <Links
         rows={uses.map((u) => ({
           key: u.id || 'home', href: (u.id ? `/group/${u.id}` : home ? '/plans' : '/places') as Href, icon: u.id ? 'people-outline' : home ? 'home-outline' : 'person-outline', title: u.name,
-          detail: [...(u.saved.length ? u.saved.map(typeName) : u.titles), u.called ? `saved as “${u.called}”` : ''].filter(Boolean).join(' · '),
+          detail: [owners.find((o) => o.id === u.id)?.type, ...(u.saved.length ? u.saved.map(typeName) : u.titles), u.called ? `saved as “${u.called}”` : ''].filter(Boolean).join(' · '),
           tone: u.saved.includes('hazard') ? t.redText : undefined,
         }))}
       />
@@ -59,7 +60,7 @@ export function PlaceUses({ place }: { place: Item }) {
       {danger.length > 0 && plans.length > 0 && <Text style={{ fontSize: 16, lineHeight: 22, color: t.redText }}>{`${danger.join(' and ')} marked it as a danger, but these plans still use it. Talk it over, and choose somewhere else if it is not safe.`}</Text>}
       {sorted.filter((o) => shown.some((r) => r.who === o.id)).map((o) => (
         <View key={o.id} style={{ gap: 8 }}>
-          <H size={17}>{o.name}</H>
+          <H size={17}>{named(o)}</H>
           <Links rows={shown.filter((r) => r.who === o.id)} />
         </View>
       ))}

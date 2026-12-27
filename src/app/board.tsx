@@ -14,6 +14,7 @@ import { when } from '../lib/when';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { getGroup, getItems, useQuery, type Item } from '../db';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 const PARTS = {
   skill: { title: 'Skills and tools', kinds: ['skill'], icon: 'build-outline', empty: 'What your neighbours can already do' },
@@ -33,7 +34,7 @@ export default function Board() {
   const part = KEYS.find((k) => k === tab);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={part ? PARTS[part].title : 'Skills and supplies'} sub={group.name}>
+    <Page title={part ? PARTS[part].title : 'Skills and supplies'} sub={named(group)}>
       <LockGate>
         {part ? <List id={id} tab={part} organizer={group.role === 'organizer'} /> : (
           <Links rows={KEYS.map((k) => {
