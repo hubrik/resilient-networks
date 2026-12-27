@@ -2,6 +2,7 @@
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { databaseFile } from '../lib/device';
+import { carryOver } from '../lib/core/ready.ts';
 import { migrate } from './schema';
 
 type Storage = {
@@ -35,6 +36,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       // Must come before anything else touches the file. The key is hex we made ourselves.
       if (file?.key) await db.execAsync(`PRAGMA key = "x'${file.key}'"`);
       await migrate(db);
+      await carryOver(db);
     },
     [file],
   );

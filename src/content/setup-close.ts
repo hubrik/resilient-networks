@@ -21,6 +21,7 @@ export const FAMILY: SetupStep[] = [
       { key: 'main', type: 'choices', label: 'What could happen where you live?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage'] },
       { key: 'signup', type: 'check', label: 'Sign every phone up for local alerts', like: 'warnings.regional' },
       { key: 'trust', type: 'check', label: 'Agree which sources you trust', info: 'Pick one official page and one radio station. Then nobody has to act on a rumour.' },
+      { key: 'fire', type: 'check', label: 'Make your home safer from wildfire', go: 'firesmart', only: { of: 'dangers.main', is: ['Wildfire'] }, info: 'Embers light most of the homes that are lost. Small jobs close to the walls help most. In an apartment, clear what can burn off the balcony.' },
     ],
   },
   {
@@ -36,7 +37,7 @@ export const FAMILY: SetupStep[] = [
     id: 'reach', title: 'Agree how to reach each other', minutes: 10, summary: 'When calls do not go through',
     why: 'Local calls often fail when everyone is calling. A text, or someone far away, may still get through.',
     tasks: [
-      { key: 'contact', type: 'check', label: 'Choose a contact far away that everyone knows', info: 'Each of you tells that person you are okay, and asks about the others.' },
+      { key: 'contact', type: 'check', label: 'Choose a contact far away that everyone knows', go: 'plan', info: 'Each of you tells that person you are okay, and asks about the others.' },
       { key: 'text', type: 'check', label: 'Agree to text before calling', info: 'A text can get through when a call cannot, and it leaves the lines free for emergencies.' },
       { key: 'numbers', type: 'check', label: 'Put phone numbers on paper, in every bag and wallet', yearly: true },
     ],
@@ -45,7 +46,7 @@ export const FAMILY: SetupStep[] = [
     id: 'care', title: 'Plan for children, pets and extra help', minutes: 15, summary: 'Whoever cannot manage alone',
     why: 'The people and animals who depend on you need a plan for when you cannot get to them.',
     tasks: [
-      { key: 'pickup', type: 'check', label: 'Decide who else can pick up the children, and tell the school', only: { of: 'about.has', is: ['Children'] }, yearly: true, info: 'Ask the school or daycare where children go if the building is closed, and who they will let children leave with.' },
+      { key: 'pickup', type: 'check', label: 'Decide who else can pick up the children, and tell the school', go: 'plan', only: { of: 'about.has', is: ['Children'] }, yearly: true, info: 'Ask the school or daycare where children go if the building is closed, and who they will let children leave with.' },
       { key: 'pets', type: 'check', label: 'Decide who takes the pets, and where they can stay', only: { of: 'about.has', is: ['Pets'] }, info: 'Not every shelter takes animals. Ask a friend outside your area now.' },
       { key: 'medicine', type: 'check', label: 'Check medicines and equipment, and what runs on power', only: { of: 'about.has', is: ['Someone who needs extra help'] }, yearly: true, info: 'Keep a week of medicine where you can grab it, with a list of what it is. Ask the supplier about backup power.' },
       { key: 'keys', type: 'check', label: 'Leave a spare key with someone you trust', yearly: true },
@@ -55,7 +56,7 @@ export const FAMILY: SetupStep[] = [
     id: 'bags', title: 'Pack bags and share out jobs', minutes: 30, summary: 'Who grabs what, and who shuts off what',
     why: 'With jobs decided ahead of time, nobody does everything and nothing is forgotten.',
     tasks: [
-      { key: 'bags', type: 'check', label: 'Pack a bag for each person', yearly: true, info: 'Your own kit list is on Home, under your next step.' },
+      { key: 'bags', type: 'check', label: 'Pack a bag for each person', go: 'kit', yearly: true, info: 'Each person’s own bag list is in Getting ready, on their phone. The household kit list is for what you share.' },
       { key: 'jobs', type: 'check', label: 'Decide who grabs what', go: 'todo' },
       { key: 'shutoffs', type: 'check', label: 'Everyone old enough can shut off water and power, and knows where the gas valve is', info: GAS },
       { key: 'papers', type: 'check', label: 'Keep copies of ID and insurance somewhere safe', yearly: true },

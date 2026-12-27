@@ -6,8 +6,9 @@ import { LockGate } from '../components/LockGate';
 import { close, Page } from '../components/Page';
 import { TaskRow } from '../components/TaskRow';
 import { Button, Card, Chip, Field, H, P, Progress } from '../components/ui';
-import { GO, canGo, type SetupTask } from '../content/setup';
+import { AT_HOME, GO, canGo, type SetupTask } from '../content/setup';
 import { fitting, setupRef, taskState, type SetupData } from '../lib/core/setup.ts';
+import { useOwners } from '../lib/plans';
 import { useRegion } from '../lib/region';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -19,6 +20,7 @@ export default function SetupStepPage() {
   const engine = useEngine();
   const region = useRegion();
   const w = useWork(id);
+  const lives = useOwners()?.some((o) => o.mine && o.id === id);
   const here = w.steps.find((x) => x.step.id === sid);
   if (!w.group || !here) return <Page title="Step"><P>This step is not on this phone.</P></Page>;
   const { step, p } = here;
@@ -57,7 +59,7 @@ export default function SetupStepPage() {
             <TaskRow
               key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
-              go={task.go && w.organizer && canGo(task.go, w.group!) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
+              go={task.go && w.organizer && canGo(task.go, w.group!) && (lives || !AT_HOME.includes(task.go)) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}
             >
               {task.type === 'check' ? undefined : task.type === 'text'

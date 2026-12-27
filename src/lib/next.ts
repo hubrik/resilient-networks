@@ -1,12 +1,13 @@
 // Reads what Home needs to say what to do next.
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { setupOf } from '../content/setup';
-import { progress } from '../content/steps';
-import { getAnswers, getGroups, getItems, getSetting, getWork, setSetting } from '../db';
+import { personal, progress } from '../content/steps';
+import { getGroups, getItems, getSetting, getWork, setSetting } from '../db';
 import { LATER, whatNext, type NextInput, type Nexts } from './core/next.ts';
 import { stepProgress } from './core/setup.ts';
 import { hasAlerts } from './alerts';
 import { getOwners } from './plans';
+import { getReady } from './ready';
 import { getRegion } from './region';
 import { getSpots } from './spots';
 import { yearlyFor } from './yearly';
@@ -15,7 +16,8 @@ const KEY = 'nextLater';
 
 export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: number }> {
   const now = Date.now();
-  const [answers, groups, { steps }] = [await getAnswers(db), await getGroups(db), await getRegion(db)];
+  const [{ answers, seen }, groups, region] = [await getReady(db), await getGroups(db), await getRegion(db)];
+  const steps = personal(region.steps);
   const putOff = await getSetting<string[]>(db, 'setupLater', []);
   const setups: NextInput['setups'] = [];
   for (const g of groups.filter((x) => x.state === 'local' || (x.state === 'active' && x.role === 'organizer'))) {
@@ -26,10 +28,10 @@ export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: numb
       putOff: putOff.includes(g.id), yearly: g.state === 'active' && yearlyFor(g, w.rows, now).due,
     });
   }
-  const ticked = await db.getFirstAsync<{ at: number | null }>("SELECT max(at) AS at FROM answers WHERE step = 'kit'");
+  const ticked = await db.getFirstAsync<{ at: number | null }>("SELECT max(at) AS at FROM answers WHERE step IN ('bag', 'kit')");
   const found = whatNext({
     now, setups,
-    steps: steps.map((s) => ({ ...s, ...progress(s, answers) })),
+    steps: steps.map((s) => ({ ...s, ...progress(s, answers, seen) })),
     fixes: (await getItems(db, '', 'fix')).reverse().map((i) => ({ id: i.id, what: i.data.what })),
     kit: (await getItems(db, '', 'kit')).filter((i) => Number.isFinite(i.data.expires)).map((i) => ({ what: i.data.what, expires: i.data.expires! })),
     kitAt: Math.max(ticked?.at ?? 0, await getSetting(db, 'kitChecked', 0)),
