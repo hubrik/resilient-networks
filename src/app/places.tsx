@@ -26,7 +26,7 @@ export default function Places() {
   // One group's places are a page of that group. All of them together have a place in the bottom bar.
   if (!only) return <Screen title="Places" action={{ icon: 'add', label: 'Add a place', href: '/new-place' }}><Body /></Screen>;
   const add = g?.role === 'organizer' ? { icon: 'add', label: 'Add a place', onPress: () => router.push(`/new-place?group=${only}`) } as const : undefined;
-  return <Page title="Places" sub={named(g)} action={add}><Body only={only} canAdd={!!add} /></Page>;
+  return <Page title="Places" group={g} action={add}><Body only={only} canAdd={!!add} /></Page>;
 }
 
 function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {

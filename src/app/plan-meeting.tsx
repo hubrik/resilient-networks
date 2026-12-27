@@ -14,7 +14,6 @@ import { MAX_DATES, REPEATS, length, meetingData, nextDate, safeLink, tooLong, t
 import { everyday } from '../lib/core/places.ts';
 import { dayAt } from '../lib/core/plan.ts';
 import { useEngine } from '../lib/sync';
-import { named } from '../lib/core/kind.ts';
 
 type When = { day: number | null; time: number | null };
 type Form = {
@@ -45,7 +44,7 @@ export default function PlanMeeting() {
     : after ? m && fromMeeting(m, [m.when && m.repeat ? nextDate(m.when, m.repeat, now) : evening(now + 7 * DAY)], { after, host: null, notes: null })
       : type && fromType(type, now);
   return (
-    <Page title={id ? 'Change a meeting' : 'Plan a meeting'} sub={named(x.group)}>
+    <Page title={id ? 'Change a meeting' : 'Plan a meeting'} group={x.group}>
       <LockGate>
         {!x.organizer ? <P>Organizers plan meetings for this group.</P>
           : start ? <Edit key={type?.id ?? 'edit'} gid={group} x={x} start={start} old={id ? m : undefined} />
