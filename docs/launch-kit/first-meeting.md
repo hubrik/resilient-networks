@@ -29,7 +29,7 @@
 
 1. An organizer opens the group, then **Practice**, chooses the wildfire scenario and reads each moment aloud.
 2. Everyone opens the Emergency guide **from the practice screen**, or follows along with an organizer's phone. Practice mode sends nothing.
-3. Next, a real check-in: an organizer says "this is a test" and taps **Check on everyone** on the group's page. Everyone answers **I'm safe**.
+3. Next, a real check-in: an organizer says "this is a test" and opens **People** on the group's page and taps **Check on everyone**. Everyone answers **I'm safe**.
 4. **Half the room turns on airplane mode first.** Their answers wait on their phones. Watch them arrive when airplane mode goes off.
 5. Buddies report in person for people without a phone. The organizer marks them safe.
 6. Tap **Stop asking**.
