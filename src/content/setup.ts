@@ -47,6 +47,7 @@ export type SetupTask = Help & {
 };
 /** Asked when a group starts, and only where the answer changes the steps. */
 export type Question = { key: string; label: string; options: string[]; many?: boolean; /** Asked on the setup page instead. */ later?: boolean };
+/** The title stands alone on Home and on buttons, so it says what to do: “Form a planning team”, not “A planning team”. */
 export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
 
 const ON_PAPER = 'Keep the names on paper or in the organizers’ room, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
@@ -109,7 +110,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
     ],
   },
   {
-    id: 'skills', title: 'Skills, tools and jobs', minutes: 30, summary: 'What you already have, and who does what',
+    id: 'skills', title: 'List skills, tools and jobs', minutes: 30, summary: 'What you already have, and who does what',
     why: 'Most of what a street needs in the first days is already on the street. Write it down before you need it.',
     tasks: [
       { key: 'list', type: 'check', label: 'List skills and tools together', go: 'skills', auto: (f) => f.skills >= 3, sees: 'Your list has three or more', info: 'First aid, generators, chainsaws, radios, trucks, spare rooms, languages.' },

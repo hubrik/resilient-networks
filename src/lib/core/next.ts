@@ -20,6 +20,8 @@ export type Next = {
   href?: string; go: string;
   /** What "This is done" settles: a promised change, by its id, or the yearly look at the kit. */
   done?: { fix: string } | 'kit';
+  /** The whole list this is one step of. */
+  all?: { href: string; label: string };
   /** A step of getting ready, drawn with the trail. */
   step?: boolean;
 };
@@ -38,7 +40,7 @@ export type NextInput = {
   /** Every group, whatever its state. */
   groups: number;
   /** Groups this person organizes. `next` is missing once setup is finished. */
-  setups: { id: string; name: string; done: number; total: number; next?: { id: string; title: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
+  setups: { id: string; name: string; done: number; total: number; next?: { id: string; title: string; summary: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
   owners: (GapOwner & { canEdit: boolean; dangers: unknown })[];
   /** Until when each thing is put off, by key. */
   later: Record<string, number>;
@@ -72,7 +74,7 @@ export function whatNext(x: NextInput): Nexts {
   // Only the first step that is not put off: the rest are one tap away in the list of steps.
   const open = x.steps.filter((s) => !s.complete);
   const step = open.find((s) => !off(`step:${s.id}`)) ?? open[0];
-  if (step) out.push({ key: `step:${step.id}`, icon: 'list', label: `Your next step, about ${step.minutes} min`, title: step.title, detail: step.summary, href: `/step/${step.id}`, go: step.done ? 'Continue' : 'Start', step: true });
+  if (step) out.push({ key: `step:${step.id}`, icon: 'list', label: `Your next step, about ${step.minutes} min`, title: step.title, detail: step.summary, href: `/step/${step.id}`, go: step.done ? 'Continue' : 'Start', step: true, all: { href: '/steps', label: `${x.steps.length - open.length} of ${x.steps.length} done. See all` } });
 
   if (x.noHome) out.push({ key: 'home', icon: 'home', label: 'Official alerts', title: 'Save your home on the map', detail: 'Then the app can say when an Evacuation Order or Alert covers it, even if you are away', href: '/new-place?type=home', go: 'Save my home' });
 
@@ -85,7 +87,8 @@ export function whatNext(x: NextInput): Nexts {
   if (!x.groups) out.push({ key: 'group', icon: 'people', label: 'People to check on each other', title: 'Join or start a group', detail: 'Start with your family or your closest neighbours', href: '/add', go: 'Choose a group' });
 
   const setup = (s: NextInput['setups'][number]): Next => ({
-    key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name}`, title: s.next!.title, detail: `${s.done} of ${s.total} steps done. ${minutes(s.next!.minutes)}`,
+    key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name}`, title: s.next!.title, detail: `${s.next!.summary}. ${minutes(s.next!.minutes)}`,
+    all: { href: `/setup?group=${s.id}`, label: `${s.done} of ${s.total} done. See all` },
     href: `/setup-step?group=${s.id}&step=${s.next!.id}`, go: s.done ? 'Continue' : 'Start',
   });
   const unfinished = x.setups.filter((s) => s.next);
