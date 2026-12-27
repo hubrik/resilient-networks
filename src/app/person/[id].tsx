@@ -122,7 +122,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
         {groups.length > 0 && (
           <>
             <H size={17}>Groups you share</H>
-            <Links rows={groups.map((g) => ({ href: `/group/${g.id}`, title: g.name, icon: 'people-outline' }))} />
+            <Links rows={groups.map((g) => ({ href: `/group/${g.id}`, title: g.name, detail: g.type, icon: 'people-outline' }))} />
           </>
         )}
         <Field label="Name" value={f.name} onChangeText={(name) => put({ name })} placeholder="e.g. Jordan" />

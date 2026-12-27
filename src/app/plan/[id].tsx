@@ -16,6 +16,7 @@ import { practiceKey, practicesOf } from '../../lib/core/gaps.ts';
 import { sidesFor, type OurJob } from '../../lib/core/plans.ts';
 import { ourSide, useOwners, type Owner } from '../../lib/plans';
 import { useEngine } from '../../lib/sync';
+import { named } from '../../lib/core/kind.ts';
 
 export default function PlanScreen() {
   const { id, group, moment } = useLocalSearchParams<{ id: string; group?: string; moment?: string }>();
@@ -35,7 +36,7 @@ export default function PlanScreen() {
         <View style={{ gap: 8 }}>
           <H size={17}>Whose plan?</H>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {owners.map((o) => <Chip key={o.id} label={o.name} on={o.id === owner.id} onPress={() => setWho(o.id)} />)}
+            {owners.map((o) => <Chip key={o.id} label={named(o)} on={o.id === owner.id} onPress={() => setWho(o.id)} />)}
           </View>
         </View>
       )}

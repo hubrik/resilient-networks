@@ -36,12 +36,12 @@ const STATE: Record<Group['state'], string> = {
 };
 export type GroupRow = Group & { summary: string; look: Look | null; asking: boolean; /** Waiting for an organizer's yes. */ joining: number };
 
-export const groupRow = (g: GroupRow, t: Theme): LinkRow => ({ key: g.id, href: `/group/${g.id}`, icon: 'people-outline', title: g.name, detail: g.summary, tone: g.look === 'help' ? t.redText : undefined });
+export const groupRow = (g: GroupRow, t: Theme): LinkRow => ({ key: g.id, href: `/group/${g.id}`, icon: 'people-outline', title: g.name, detail: [g.type, g.summary].filter(Boolean).join(' · '), tone: g.look === 'help' ? t.redText : undefined });
 
 /** Every group with one line on how it is, for Home, People and the list of groups. */
 export async function getGroupRows(db: SQLiteDatabase): Promise<GroupRow[]> {
   return Promise.all((await getGroups(db)).map(async (g) => {
-    const plain = { ...g, summary: STATE[g.state] || g.kind, look: null, asking: false, joining: 0 };
+    const plain = { ...g, summary: STATE[g.state], look: null, asking: false, joining: 0 };
     if (g.state !== 'active' || (g.broadcast && g.role !== 'organizer')) return plain;
     const live = await getLive(db, g.id);
     const lines = linesOf(live);

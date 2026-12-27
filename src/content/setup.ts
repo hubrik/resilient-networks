@@ -26,7 +26,7 @@ export const GO = {
   offers: { label: 'Add an offer', href: '/board?group=:g&tab=need' },
   buddies: { label: 'Open Buddies', href: '/board?group=:g&tab=buddy' },
   settings: { label: 'Open group settings', href: '/group-settings?group=:g' },
-  group: { label: 'Open the group', href: '/group/:g?all=1' },
+  group: { label: 'Open People', href: '/group-part?group=:g&part=people' },
   news: { label: 'Write to everyone', href: '/write-post?group=:g' },
   room: { label: 'Open the organizers’ room', href: '/room?group=:g' },
   trip: { label: 'Set a check-in time', href: '/timer' },
@@ -60,6 +60,7 @@ export const readBy = (task: SetupTask, kind: string) =>
   `Everyone in the group can read this: here, ${task.top ? 'at the top of the group’s page, ' : task.plans && task.plans === sideOf(kind) ? 'in Plans, ' : ''}and on the printed plan.`;
 /** Asked when a group starts, and only where the answer changes the steps. */
 export type Question = { key: string; label: string; options: string[]; many?: boolean; /** Asked on the setup page instead. */ later?: boolean };
+/** The title stands alone on Home and on buttons, so it says what to do: “Form a planning team”, not “A planning team”. */
 export type SetupStep = { id: string; title: string; minutes: number; summary: string; why: string; tasks: SetupTask[] };
 
 const ON_PAPER = 'Keep the names on paper or in the organizers’ room, not here: everyone in the group can read this page. Ask each person first, and tell them who will see it.';
@@ -122,7 +123,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
     ],
   },
   {
-    id: 'skills', title: 'Skills, tools and jobs', minutes: 30, summary: 'What you already have, and who does what',
+    id: 'skills', title: 'List skills, tools and jobs', minutes: 30, summary: 'What you already have, and who does what',
     why: 'Most of what a street needs in the first days is already on the street. Write it down before you need it.',
     tasks: [
       { key: 'list', type: 'check', label: 'List skills and tools together', go: 'skills', auto: (f) => f.skills >= 3, sees: 'Your list has three or more', info: 'First aid, generators, chainsaws, radios, trucks, spare rooms, languages.' },
@@ -158,7 +159,7 @@ const NEIGHBOURHOOD: SetupStep[] = [
 
 export type Setup = { title: string; steps: SetupStep[]; questions?: Question[] };
 const STREET = 'One street or building';
-const SEVERAL = 'Several communities';
+export const SEVERAL = 'Several communities';
 export const SETUPS: Record<string, Setup | undefined> = {
   Family: { title: 'Get your family ready', steps: FAMILY, questions: [{ key: 'about.has', label: 'Who is at home?', options: ['Children', 'Pets', 'Someone who needs extra help'], many: true }] },
   'Extended family': { title: 'Get your relatives ready', steps: RELATIVES },

@@ -6,7 +6,7 @@ const GAS = 'If anyone smells gas, everyone leaves first and calls from outside.
 
 export const FAMILY: SetupStep[] = [
   {
-    id: 'home', title: 'Everyone in', minutes: 10, summary: 'Get everyone at home into this group',
+    id: 'home', title: 'Invite everyone at home', minutes: 10, summary: 'So each of you has the plan and can check in',
     why: 'Once everyone is here, one tap tells the whole family that you are okay.',
     tasks: [
       { key: 'invite', type: 'check', label: 'Invite everyone at home who has a phone', go: 'invite', auto: (f) => f.members >= 2, sees: 'Someone has joined' },
@@ -15,7 +15,7 @@ export const FAMILY: SetupStep[] = [
     ],
   },
   {
-    id: 'dangers', title: 'What could happen here', minutes: 10, summary: 'The main dangers, and how you will hear',
+    id: 'dangers', title: 'Learn what could happen here', minutes: 10, summary: 'The main dangers, and how you will hear',
     why: 'Your plan is easier to make, and to remember, when it is about something real.',
     tasks: [
       { key: 'main', type: 'choices', label: 'What could happen where you live?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage'] },
@@ -24,7 +24,7 @@ export const FAMILY: SetupStep[] = [
     ],
   },
   {
-    id: 'where', title: 'Where you meet', minutes: 15, summary: 'If you cannot go home, or cannot call',
+    id: 'where', title: 'Choose where you meet', minutes: 15, summary: 'If you cannot go home, or cannot call',
     why: 'If you are apart when something happens, everyone already knows where to go.',
     tasks: [
       { key: 'near', type: 'check', label: 'Choose a spot near home', go: 'place', auto: (f) => f.meetingPlaces >= 1, sees: 'A meeting place is saved', info: 'Just outside, such as a neighbour’s driveway or the mailboxes.' },
@@ -33,7 +33,7 @@ export const FAMILY: SetupStep[] = [
     ],
   },
   {
-    id: 'reach', title: 'How you reach each other', minutes: 10, summary: 'When calls do not go through',
+    id: 'reach', title: 'Agree how to reach each other', minutes: 10, summary: 'When calls do not go through',
     why: 'Local calls often fail when everyone is calling. A text, or someone far away, may still get through.',
     tasks: [
       { key: 'contact', type: 'check', label: 'Choose a contact far away that everyone knows', info: 'Each of you tells that person you are okay, and asks about the others.' },
@@ -42,7 +42,7 @@ export const FAMILY: SetupStep[] = [
     ],
   },
   {
-    id: 'care', title: 'Children, pets and extra help', minutes: 15, summary: 'Whoever cannot manage alone',
+    id: 'care', title: 'Plan for children, pets and extra help', minutes: 15, summary: 'Whoever cannot manage alone',
     why: 'The people and animals who depend on you need a plan for when you cannot get to them.',
     tasks: [
       { key: 'pickup', type: 'check', label: 'Decide who else can pick up the children, and tell the school', only: { of: 'about.has', is: ['Children'] }, yearly: true, info: 'Ask the school or daycare where children go if the building is closed, and who they will let children leave with.' },
@@ -52,7 +52,7 @@ export const FAMILY: SetupStep[] = [
     ],
   },
   {
-    id: 'bags', title: 'Bags and jobs', minutes: 30, summary: 'Who grabs what, and who shuts off what',
+    id: 'bags', title: 'Pack bags and share out jobs', minutes: 30, summary: 'Who grabs what, and who shuts off what',
     why: 'With jobs decided ahead of time, nobody does everything and nothing is forgotten.',
     tasks: [
       { key: 'bags', type: 'check', label: 'Pack a bag for each person', yearly: true, info: 'Your own kit list is on Home, under your next step.' },
@@ -74,16 +74,16 @@ export const FAMILY: SetupStep[] = [
 
 export const RELATIVES: SetupStep[] = [
   {
-    id: 'homes', title: 'One person for each home', minutes: 10, summary: 'So every home is in, without chasing everyone',
-    why: 'One adult can answer for a whole home. That is enough to know that everyone is okay.',
+    id: 'homes', title: 'Invite one person from each home', minutes: 10, summary: 'So every home is in, without chasing everyone',
+    why: 'This group is for relatives who live in different homes. One adult can answer for a whole home. That is enough to know that everyone is okay.',
     tasks: [
-      { key: 'invite', type: 'check', label: 'Invite one adult from each home', go: 'invite', auto: (f) => f.members >= 3, sees: 'Three people are here' },
+      { key: 'invite', type: 'check', label: 'Invite one adult from each relative’s home', go: 'invite', auto: (f) => f.members >= 3, sees: 'Three people are here' },
       { key: 'second', type: 'check', label: 'Name a second organizer', go: 'people', auto: (f) => f.organizers >= 2, sees: 'This group has two organizers', info: 'Tap their name, then “Make an organizer too”.' },
       { key: 'paper', type: 'check', label: 'Add relatives without a smartphone', go: 'paper', info: 'Give each a buddy who checks on them by phone or in person.' },
     ],
   },
   {
-    id: 'needs', title: 'Who may need help', minutes: 15, summary: 'Which homes, and who would need a hand',
+    id: 'needs', title: 'Find out who may need help', minutes: 15, summary: 'Which homes, and who would need a hand',
     why: 'Knowing this ahead of time means the first call goes to the right person.',
     tasks: [
       { key: 'list', type: 'check', label: 'List each home, and which town it is in', info: 'On paper is fine. No need for exact addresses here.' },
@@ -91,7 +91,7 @@ export const RELATIVES: SetupStep[] = [
     ],
   },
   {
-    id: 'far', title: 'A contact far away', minutes: 5, summary: 'One person everyone reports to',
+    id: 'far', title: 'Choose a contact far away', minutes: 5, summary: 'One person everyone reports to',
     why: 'If phones are down where you are, someone in another area can pass on the news.',
     tasks: [
       { key: 'contact', type: 'check', label: 'Choose one relative in another area, and a backup' },
@@ -99,7 +99,7 @@ export const RELATIVES: SetupStep[] = [
     ],
   },
   {
-    id: 'checkin', title: 'How you check in', minutes: 10, summary: 'One check-in here instead of twenty calls',
+    id: 'checkin', title: 'Agree how to check in', minutes: 10, summary: 'One check-in here instead of twenty calls',
     why: 'A shared habit stops the worry, and keeps phone lines free for people who need them.',
     tasks: [
       { key: 'here', type: 'check', label: 'Agree to check in here first', info: 'Tap “I’m safe” once and everyone sees it, even if it arrives later.' },
@@ -108,7 +108,7 @@ export const RELATIVES: SetupStep[] = [
     ],
   },
   {
-    id: 'stay', title: 'A place to stay', minutes: 10, summary: 'Who could take someone in',
+    id: 'stay', title: 'Line up a place to stay', minutes: 10, summary: 'Who could take someone in',
     why: 'Most people who have to leave home go to family. Settle it now and nobody has to ask on the worst day.',
     tasks: [
       { key: 'host', type: 'check', label: 'Offer what you can: beds, how many people, pets or not', go: 'offers', auto: (f) => f.offers >= 1, sees: 'Someone has offered something' },
@@ -116,7 +116,7 @@ export const RELATIVES: SetupStep[] = [
     ],
   },
   {
-    id: 'older', title: 'Care for older relatives', minutes: 20, summary: 'Keys, medicines and care homes',
+    id: 'older', title: 'Plan care for older relatives', minutes: 20, summary: 'Keys, medicines and care homes',
     why: 'Older relatives are often the ones most at risk, and the least likely to ask.',
     tasks: [
       { key: 'keys', type: 'check', label: 'Three people have a key', info: 'Do not write here who has one. Tell the people who need to know.' },
@@ -125,7 +125,7 @@ export const RELATIVES: SetupStep[] = [
     ],
   },
   {
-    id: 'test', title: 'Test it together', minutes: 15, summary: 'Try it once, then once a year',
+    id: 'test', title: 'Test a check-in together', minutes: 15, summary: 'Try it once, then once a year',
     why: 'A test shows whose app is not set up yet, while it does not matter.',
     tasks: [
       { key: 'ask', type: 'check', label: 'Check on everyone, as a test', go: 'group', auto: (f) => f.asked >= 1, sees: 'You checked on everyone in the last year', yearly: true, info: 'Tell people first that it is a test. Then tap “Check on everyone” on the group’s page.' },
@@ -137,7 +137,7 @@ export const RELATIVES: SetupStep[] = [
 
 export const FRIENDS: SetupStep[] = [
   {
-    id: 'invite', title: 'Invite them', minutes: 5, summary: 'The friends you would call first',
+    id: 'invite', title: 'Invite your friends', minutes: 5, summary: 'The friends you would call first',
     why: 'A few people who will really answer are worth more than a long list.',
     tasks: [
       { key: 'first', type: 'check', label: 'Invite the friends you would call first', go: 'invite', auto: (f) => f.members >= 3, sees: 'Three people are here' },
@@ -169,7 +169,7 @@ export const FRIENDS: SetupStep[] = [
     tasks: [{ key: 'timer', type: 'check', label: 'Try a timed check-in on your next hike or drive', go: 'trip', info: 'Say when you will be back. If you have not checked in by then, the people you chose are told.' }],
   },
   {
-    id: 'test', title: 'Test it', minutes: 5, summary: 'Try it once, then once a year',
+    id: 'test', title: 'Test your check-in', minutes: 5, summary: 'Try it once, then once a year',
     why: 'A test shows whose app is not set up yet, while it does not matter.',
     tasks: [
       { key: 'ask', type: 'check', label: 'Check on everyone, as a test', go: 'group', auto: (f) => f.asked >= 1, sees: 'You checked on everyone in the last year', yearly: true, info: 'Tell people first that it is a test. Then tap “Check on everyone” on the group’s page.' },

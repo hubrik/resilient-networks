@@ -35,7 +35,7 @@ export default function SetupStepPage() {
   };
 
   return (
-    <Page title={step.title} sub={w.group.name}>
+    <Page title={step.title} group={w.group}>
       <LockGate>
         {p.complete ? (
           <Card style={{ gap: 10 }}>

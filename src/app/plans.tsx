@@ -30,7 +30,7 @@ export default function Plans() {
   const found = all && owners ? gaps(all, now).filter((g) => !g.talk && owners.some((o) => o.id === g.owner)).length : 0;
   const one = owners?.length === 1 ? owners[0] : undefined;
   return (
-    <Page title="Plans" sub={group ? one?.name : undefined}>
+    <Page title="Plans" group={group ? one : undefined}>
       {!!owners && (
         <>
           <P>What to do, and in what order. Read one now, while it is calm, and make it fit you.</P>

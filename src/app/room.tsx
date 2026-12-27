@@ -18,7 +18,7 @@ export default function Room() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   const organizer = !!group && (group.state === 'local' || (group.state === 'active' && group.role === 'organizer'));
   return (
-    <Page title="Organizers’ room" sub={group?.name}>
+    <Page title="Organizers’ room" group={group}>
       <LockGate>{organizer ? <Body id={id} /> : <P>Only organizers can open this page.</P>}</LockGate>
     </Page>
   );
@@ -36,7 +36,7 @@ function Body({ id }: { id: string }) {
       <P>A private place for planning notes, news you are not ready to send, and people who may need help. Members cannot read it.</P>
       <P>You start alone in it, and choose which organizers to let in. Everyone in the group can see that a room was opened, but not what is in it.</P>
       {!!note && <P>{note}</P>}
-      <Button label={busy ? 'Opening' : 'Open the room'} onPress={() => {
+      <Button busy={busy} label={busy ? 'Opening' : 'Open the room'} onPress={() => {
         if (busy) return;
         setBusy(true);
         setNote('');

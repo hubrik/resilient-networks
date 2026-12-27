@@ -15,6 +15,7 @@ import { hasAlerts } from '../lib/alerts';
 import { useHere } from '../lib/here';
 import { getSpots } from '../lib/spots';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 const home: LinkRow = { href: '/new-place?type=home', icon: 'home-outline', title: 'Save your home', detail: 'So the app can say when an official alert covers it' };
 
@@ -25,13 +26,13 @@ export default function Places() {
   // One group's places are a page of that group. All of them together have a place in the bottom bar.
   if (!only) return <Screen title="Places" action={{ icon: 'add', label: 'Add a place', href: '/new-place' }}><Body /></Screen>;
   const add = g?.role === 'organizer' ? { icon: 'add', label: 'Add a place', onPress: () => router.push(`/new-place?group=${only}`) } as const : undefined;
-  return <Page title="Places" sub={g?.name} action={add}><Body only={only} canAdd={!!add} /></Page>;
+  return <Page title="Places" group={g} action={add}><Body only={only} canAdd={!!add} /></Page>;
 }
 
 function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
   const t = useTheme();
   const { here, allowed, ask } = useHere();
-  const items = useQuery((d): Promise<(Item & { group?: string })[] | null> => getPlaces(d, only), null, only);
+  const items = useQuery((d): Promise<(Item & { group?: string; type?: string })[] | null> => getPlaces(d, only), null, only);
   const pack = usePack(useQuery((d) => getSetting<string | null>(d, 'mapShown', null), null));
   const noHome = useQuery(async (d) => (await hasAlerts(d)) && !(await getSpots(d)).some((s) => s.mine), false);
   const Lib = loadMap();
@@ -54,7 +55,7 @@ function Body({ only, canAdd = true }: { only?: string; canAdd?: boolean }) {
             const far = away(here, i);
             return {
               key: i.id, href: `/place/${i.id}`, icon: typeIcon(i.data.type), title: i.data.what,
-              detail: [`${typeName(i.data.type)}${far ? `, ${far}` : ''}`, only ? '' : i.group ?? 'Only on this phone'].filter(Boolean).join(' · '),
+              detail: [`${typeName(i.data.type)}${far ? `, ${far}` : ''}`, only ? '' : i.group ? named({ name: i.group, type: i.type }) : 'Only on this phone'].filter(Boolean).join(' · '),
               tone: i.data.type === 'hazard' ? t.redText : undefined,
             };
           })}

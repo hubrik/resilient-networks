@@ -10,6 +10,7 @@ import { getGroup, getGroups, getItem, getLive, NO_LIVE, useQuery } from '../../
 import { petFacts, petOf, sharePet, sharedWith, type Pet } from '../../lib/core/pets.ts';
 import { useEngine } from '../../lib/sync';
 import { useTheme } from '../../lib/theme';
+import { named } from '../../lib/core/kind.ts';
 
 export default function PetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,7 +63,7 @@ function InGroups({ pet }: { pet: Pet }) {
     <>
       <H size={17}>Show {pet.what} to a group</H>
       <P mute size={14}>Every member sees a small photo and the details above, and gets your changes. They never see the microchip number or who could take {pet.what} in.</P>
-      {groups.map((g) => <Toggle key={g.id} label={g.name} value={!!shared[g.id]} onChange={(on) => void sharePet(db, engine, pet.id, g.id, on)} />)}
+      {groups.map((g) => <Toggle key={g.id} label={named(g)} value={!!shared[g.id]} onChange={(on) => void sharePet(db, engine, pet.id, g.id, on)} />)}
     </>
   );
 }

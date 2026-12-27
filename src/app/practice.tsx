@@ -18,6 +18,7 @@ import { drillAnswers, openDrill } from '../lib/core/together.ts';
 import { useOwners } from '../lib/plans';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 const NEXT: Record<Status, Status> = { unknown: 'safe', safe: 'help', help: 'unknown' };
 const LABEL: Record<Status, string> = { unknown: 'No word yet', safe: 'Safe', help: 'Needs help' };
@@ -111,7 +112,7 @@ export default function Practice() {
           {groups.map((g) => (
             <Pressable key={g.id} onPress={() => setGroupId(g.id)} accessibilityRole="button" accessibilityState={{ selected: groupId === g.id }} style={{ borderWidth: 2, borderColor: groupId === g.id ? t.fire : t.line, borderRadius: 14, padding: 12 }}>
               <Text style={{ color: t.ink, fontWeight: '700' }}>{g.name}</Text>
-              <P mute size={13}>{g.kind}</P>
+              <P mute size={13}>{g.type}</P>
             </Pressable>
           ))}
         </View>
@@ -198,7 +199,7 @@ export default function Practice() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}>
-        <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 18 }}>PRACTICE{data.group ? ` · ${data.group.name}` : ''}</Text>
+        <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 18 }}>PRACTICE{data.group ? ` · ${named(data.group)}` : ''}</Text>
         <Pressable onPress={() => router.back()} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#ffffff26', justifyContent: 'center' }}>
           <Text maxFontSizeMultiplier={1.5} style={{ color: '#fff', fontWeight: '700' }}>Close</Text>
         </Pressable>

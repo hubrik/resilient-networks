@@ -19,7 +19,7 @@ export default function News() {
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   if (!group) return <Page title="News"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={older ? 'Older posts' : 'News'} sub={group.name}>
+    <Page title={older ? 'Older posts' : 'News'} group={group}>
       <LockGate>{older ? <Older id={id} /> : <Current id={id} organizer={group.role === 'organizer'} />}</LockGate>
     </Page>
   );

@@ -7,7 +7,7 @@ const IN_ROOM = 'Everyone in the group can read this page. Keep names and phone 
 
 export const CITY: SetupStep[] = [
   {
-    id: 'lead', title: 'Who runs this', minutes: 30, summary: 'The local government or residents, and what for',
+    id: 'lead', title: 'Decide who runs this', minutes: 30, summary: 'The local government or residents, and what for',
     why: 'People trust a group when they know who is behind it, and what it will and will not do.',
     tasks: [
       { key: 'who', type: 'choices', label: 'Who runs this group?', options: ['The local government', 'Residents', 'Both together'] },
@@ -16,7 +16,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'team', title: 'A planning team', minutes: 60, summary: 'Fire, health, schools, First Nations and more',
+    id: 'team', title: 'Form a planning team', minutes: 60, summary: 'Fire, health, schools, First Nations and more',
     why: 'A plan made without the people it is about leaves them out when it matters.',
     tasks: [
       { key: 'ask', type: 'check', label: 'Invite the people who should plan with you', go: 'invite', info: 'Fire, health, schools, social services, utilities, First Nations and disability groups. Ask each how they want to take part.' },
@@ -26,7 +26,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'risks', title: 'The risks here', minutes: 45, summary: 'What could happen, and the three to plan for',
+    id: 'risks', title: 'List the risks here', minutes: 45, summary: 'What could happen, and the three to plan for',
     why: 'A plan for everything is a plan for nothing. Three real dangers are enough to start.',
     tasks: [
       { key: 'official', type: 'check', label: 'Read the official risk assessment', info: 'Ask the emergency program for it.' },
@@ -35,7 +35,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'hoods', title: 'Neighbourhoods and gaps', minutes: 45, summary: 'Which areas have a group, and which have none',
+    id: 'hoods', title: 'Map neighbourhoods and gaps', minutes: 45, summary: 'Which areas have a group, and which have none',
     why: 'Neighbours reach each other first. The city’s job is to make sure every area has someone.',
     tasks: [
       { key: 'list', type: 'check', label: 'List the neighbourhood and community groups', yearly: true },
@@ -44,7 +44,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'places', title: 'Places people can go', minutes: 45, summary: 'Reception centres, cool rooms, clean air, water',
+    id: 'places', title: 'Choose places people can go', minutes: 45, summary: 'Reception centres, cool rooms, clean air, water',
     why: 'People go where they already know to go. Tell them before they need it.',
     tasks: [
       { key: 'save', type: 'check', label: 'Save the places on the map', go: 'place', auto: (f) => f.places >= 3, sees: 'Three places are saved', info: 'Reception centres, cooling and clean-air rooms, water, and open areas to meet. Ask the emergency program first which ones it would open.' },
@@ -53,7 +53,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'news', title: 'How news goes out', minutes: 45, summary: 'Who writes, who approves, and in which languages',
+    id: 'news', title: 'Plan how news goes out', minutes: 45, summary: 'Who writes, who approves, and in which languages',
     why: 'In the first hour there is no time to agree on wording. Agree now.',
     tasks: [
       { key: 'who', type: 'check', label: 'Agree who may post, and who approves it', go: 'room', yearly: true, info: 'Keep a post in the organizers’ room until it is approved.' },
@@ -64,7 +64,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'risk', title: 'People at higher risk', minutes: 60, summary: 'Through the agencies that already know them',
+    id: 'risk', title: 'Plan for people at higher risk', minutes: 60, summary: 'Through the agencies that already know them',
     why: 'Older people, and people who rely on power or medicine, are often the first to be in danger.',
     tasks: [
       { key: 'agencies', type: 'check', label: 'Meet the agencies that already know them', yearly: true, info: 'Home care, health clinics, shelters and disability groups. They keep the names, so you do not need a list of your own.' },
@@ -73,7 +73,7 @@ export const CITY: SetupStep[] = [
     ],
   },
   {
-    id: 'exercise', title: 'Exercise and review', minutes: 120, summary: 'Around a table first, then with neighbourhoods',
+    id: 'exercise', title: 'Run an exercise and review it', minutes: 120, summary: 'Around a table first, then with neighbourhoods',
     why: 'It costs little to find a mistake at a table, and a lot to find it on the day.',
     tasks: [
       { key: 'table', type: 'check', label: 'Talk through one danger around a table', yearly: true },
@@ -85,7 +85,7 @@ export const CITY: SetupStep[] = [
 
 export const REGION: SetupStep[] = [
   {
-    id: 'who', title: 'Who is part of it', minutes: 60, summary: 'Local governments and First Nations',
+    id: 'who', title: 'Decide who is part of it', minutes: 60, summary: 'Local governments and First Nations',
     why: 'Each community decides for itself. Ask how they want to take part before deciding anything for them.',
     tasks: [
       { key: 'list', type: 'check', label: 'List the local governments and First Nations', yearly: true },
@@ -94,7 +94,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'contacts', title: 'One contact for each community', minutes: 45, summary: 'A name, a stand-in, and tested numbers',
+    id: 'contacts', title: 'Name a contact for each community', minutes: 45, summary: 'A name, a stand-in, and tested numbers',
     why: 'On the day, one call to the right person is worth more than a long list.',
     tasks: [
       { key: 'names', type: 'check', label: 'Get a name and a stand-in for each community', go: 'room', yearly: true, info: IN_ROOM },
@@ -103,7 +103,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'risks', title: 'Risks you share', minutes: 45, summary: 'What crosses from one community to the next',
+    id: 'risks', title: 'List the risks you share', minutes: 45, summary: 'What crosses from one community to the next',
     why: 'Fires, floods and closed roads do not stop at a boundary.',
     tasks: [
       { key: 'dangers', type: 'choices', label: 'What could hit several communities at once?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage', 'Highway closure'] },
@@ -111,7 +111,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'lend', title: 'Help you can lend', minutes: 60, summary: 'What each place has, and what it would need',
+    id: 'lend', title: 'List help you can lend', minutes: 60, summary: 'What each place has, and what it would need',
     why: 'It is easier to ask for help when both sides agreed on it beforehand.',
     tasks: [
       { key: 'have', type: 'check', label: 'List what each community can lend', yearly: true, info: 'People, pumps, generators, buses, halls.' },
@@ -120,7 +120,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'routes', title: 'Routes and host towns', minutes: 60, summary: 'Ways out, and where people can stay',
+    id: 'routes', title: 'Agree on routes and host towns', minutes: 60, summary: 'Ways out, and where people can stay',
     why: 'When a whole town has to leave, everyone needs to know where the others can take them in.',
     tasks: [
       { key: 'routes', type: 'text', label: 'What are the main routes, and the other ways out?', ask: 'When a road is closed, everyone needs the same second choice.' },
@@ -130,7 +130,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'message', title: 'One clear message', minutes: 45, summary: 'Who speaks for what',
+    id: 'message', title: 'Agree on one clear message', minutes: 45, summary: 'Who speaks for what',
     why: 'Two communities saying different things is how rumours start.',
     tasks: [
       { key: 'who', type: 'check', label: 'Agree who speaks for what', yearly: true },
@@ -139,7 +139,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'backup', title: 'Backup ways to talk', minutes: 60, summary: 'Radio, satellite, and people with messages',
+    id: 'backup', title: 'Set up backup ways to talk', minutes: 60, summary: 'Radio, satellite, and people with messages',
     why: 'One cut cable can take a whole valley offline.',
     tasks: [
       { key: 'ways', type: 'choices', label: 'What can you use with no internet or phones?', options: ['Amateur radio', 'Two-way radios', 'Satellite phone', 'Satellite internet', 'Local radio station', 'People carrying messages'] },
@@ -148,7 +148,7 @@ export const REGION: SetupStep[] = [
     ],
   },
   {
-    id: 'exercise', title: 'Exercise and review', minutes: 180, summary: 'One exercise across three communities or more',
+    id: 'exercise', title: 'Run an exercise and review it', minutes: 180, summary: 'One exercise across three communities or more',
     why: 'Help between communities only works if they have tried it together.',
     tasks: [
       { key: 'drill', type: 'check', label: 'Run one exercise with at least three communities', go: 'practice', auto: (f) => f.drills >= 1, sees: 'You practised in the last year', yearly: true },

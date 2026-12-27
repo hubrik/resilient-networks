@@ -33,7 +33,7 @@ export default function PlaceScreen() {
   const unfit = DANGERS.filter(([k]) => i.data.unfit?.includes(k)).map(([, label]) => label.toLowerCase());
   const goodFor = [i.data.far && 'For when you cannot stay near home.', unfit.length > 0 && `Not a good place in: ${unfit.join(', ')}.`].filter(Boolean);
   return (
-    <Page title={i.data.what} sub={i.group_id ? group?.name : 'Only on this phone'}>
+    <Page title={i.data.what} group={group} sub={i.group_id ? undefined : 'Only on this phone'}>
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20 }}>
         {turn !== null && (
           <Text accessible={false} style={{ fontSize: 64, lineHeight: 76, fontWeight: '800', color: i.data.type === 'hazard' ? t.redText : t.lakeText, transform: [{ rotate: `${turn - (heading ?? 0)}deg` }] }}>↑</Text>

@@ -16,7 +16,7 @@ export default function Yearly() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const w = useWork(id);
   if (!w.group) return <Page title="Yearly check"><P>This group is not on this phone.</P></Page>;
-  return <Page title="Yearly check" sub={w.group.name}><LockGate><Body id={id} w={w} /></LockGate></Page>;
+  return <Page title="Yearly check" group={w.group}><LockGate><Body id={id} w={w} /></LockGate></Page>;
 }
 
 function Body({ id, w }: { id: string; w: ReturnType<typeof useWork> }) {

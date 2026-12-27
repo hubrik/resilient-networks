@@ -56,7 +56,7 @@ function OfGroup({ id }: { id: string }) {
     return out;
   }, [] as Pet[], id);
   return (
-    <Page title="Pets" sub={group?.name}>
+    <Page title="Pets" group={group}>
       <LockGate>
         {theirs.length > 0 && <PetRows pets={theirs} />}
         {mine.length > 0 && <><H size={18}>Mine, shown here</H><PetRows pets={mine} /></>}

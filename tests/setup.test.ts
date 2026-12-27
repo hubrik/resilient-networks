@@ -76,6 +76,11 @@ test('changing who does a task keeps its tick, and works with no group key or co
   assert.equal((await p.all('SELECT * FROM setup')).length, 0);
 });
 
+test('a step’s title says what to do, also where it stands alone', () => {
+  const VERBS = 'Agree|Check|Choose|Decide|Find|Form|Get|Host|Invite|Know|Learn|Line up|Link|List|Look out|Map|Meet|Name|Offer|Pack|Pair up|Plan|Pool|Practise|Reach|Run|Set up|Stock|Test';
+  const all = KINDS.filter((x) => !x.hidden).flatMap((k) => setupOf({ kind: k.as?.kind ?? k.kind }, Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }])))!.steps);
+  assert.deepEqual(all.map((s) => s.title).filter((x) => !new RegExp(`^(${VERBS}) `).test(x)), []);
+});
 test('each kind has its own steps, and answers bring tasks in or take them out', () => {
   const titles = new Set<string>();
   for (const k of KINDS.filter((x) => !x.hidden)) titles.add(setupOf({ kind: k.as?.kind ?? k.kind }, Object.fromEntries(Object.entries(k.as?.rows ?? {}).map(([key, v]) => [key, { v }])))!.steps.map((s) => s.title).join());

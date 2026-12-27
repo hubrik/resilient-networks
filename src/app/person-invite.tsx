@@ -16,6 +16,7 @@ import { inviteText } from '../lib/core/invitetext.ts';
 import { linkFor } from '../lib/invites';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
+import { named } from '../lib/core/kind.ts';
 
 export default function PersonInvite() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,7 +54,7 @@ function Body({ id, name, phone }: { id: string; name: string; phone: string | n
     try {
       const list = [];
       for (const g of chosen) {
-        const inv = await engine.invite(g.id, { code: true, single: true, approval: !!kindOf(g.kind)?.confirm });
+        const inv = await engine.invite(g.id, { code: true, single: true, name: `For ${name}`, approval: !!kindOf(g.kind)?.confirm });
         made.push(inv);
         const row = await db.getFirstAsync<{ code: string | null }>('SELECT code FROM invites WHERE id = ?', inv);
         list.push({ group: g.name, link: linkFor((await engine.invitePayload(inv))!), code: row?.code ?? null });
@@ -78,8 +79,8 @@ function Body({ id, name, phone }: { id: string; name: string; phone: string | n
       {!!me && (
         <>
           <P>{free.length ? `Choose the groups to invite ${name} to.` : `${name} is already in every group you organize, or waiting to be let in.`}</P>
-          {free.map((g) => <CheckRow key={g.id} plain label={g.name} checked={picked.includes(g.id)} onToggle={() => setPicked(picked.includes(g.id) ? picked.filter((x) => x !== g.id) : [...picked, g.id])} />)}
-          {groups.filter((g) => g.there).map((g) => <Row key={g.id} title={g.name} detail={g.there === 'active' ? 'Already in this group' : 'Waiting for an organizer to let them in'} />)}
+          {free.map((g) => <CheckRow key={g.id} plain label={named(g)} checked={picked.includes(g.id)} onToggle={() => setPicked(picked.includes(g.id) ? picked.filter((x) => x !== g.id) : [...picked, g.id])} />)}
+          {groups.filter((g) => g.there).map((g) => <Row key={g.id} title={g.name} detail={`${g.type} · ${g.there === 'active' ? 'Already in this group' : 'Waiting for an organizer to let them in'}`} />)}
           {!!note && <Card><P>{note}</P></Card>}
           {chosen.length > 0 && (
             <>

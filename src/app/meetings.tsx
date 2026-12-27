@@ -13,7 +13,7 @@ export default function MeetingsPage() {
   const x = useMeetings(id);
   if (!x.group) return <Page title="Meetings"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title="Meetings" sub={x.group.name}>
+    <Page title="Meetings" group={x.group}>
       <LockGate>{x.group.broadcast ? <P>Members do not see each other in this group, so it has no meetings.</P> : <Lists id={id} x={x} />}</LockGate>
     </Page>
   );

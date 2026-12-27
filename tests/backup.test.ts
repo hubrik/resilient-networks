@@ -22,7 +22,7 @@ test('everything moves to a new phone by QR frames, keys included', async () => 
   await b.runAsync("INSERT INTO people (id, name, circle) VALUES ('old', 'Replaced', 'family')");
   await restoreMove(b, m);
   assert.equal(m.identity, toB64(a.me.entropy));
-  for (const t of ['groups', 'group_keys', 'paper', 'invites', 'ops', 'people']) assert.deepEqual(b.raw.prepare(`SELECT * FROM ${t}`).all(), a.db.raw.prepare(`SELECT * FROM ${t}`).all(), t);
+  for (const t of ['groups', 'group_keys', 'paper', 'invites', 'invite_uses', 'ops', 'people']) assert.deepEqual(b.raw.prepare(`SELECT * FROM ${t}`).all(), a.db.raw.prepare(`SELECT * FROM ${t}`).all(), t);
   assert.equal((await b.getFirstAsync<any>('SELECT photos FROM record')).photos, '[]');
 });
 
