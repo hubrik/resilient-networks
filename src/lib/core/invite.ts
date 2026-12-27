@@ -44,3 +44,13 @@ export function decodeInvite(text: string): InvitePayload | null {
 /** With a web address configured the link works for people without the app; the secret stays after the #. */
 export const inviteLink = (payload: string, webBase?: string) =>
   webBase ? `${webBase.replace(/\/$/, '')}/join#i=${payload}` : `resilientnetworks://join?i=${payload}`;
+
+const DAY = 86400_000;
+/** How long the codes on a poster last. A link or a code read aloud lasts a week. */
+export const POSTER_DAYS = 30;
+export type Way = 'person' | 'distance' | 'poster';
+/** Which of the three invite pages an invitation belongs to. Each one is listed, and can be cancelled, on one page only. */
+export const wayOf = (i: { in_person: number; created_at: number; expires_at: number }): Way =>
+  i.in_person ? 'person' : i.expires_at - i.created_at > 7 * DAY ? 'poster' : 'distance';
+/** A code made for today is shown again while it has half its day left. After that a new one is made. */
+export const stillGood = (i: { expires_at: number }, now: number) => i.expires_at - now > DAY / 2;
