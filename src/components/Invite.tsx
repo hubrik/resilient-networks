@@ -4,7 +4,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState, type ReactNode } from 'react';
 import { kindOf } from '../content/kinds';
 import { getGroup, getInvite, getSetting, useQuery } from '../db';
-import { named } from '../lib/core/kind.ts';
 import { linkFor } from '../lib/invites';
 import { useEngine } from '../lib/sync';
 import { Links } from './List';
@@ -49,7 +48,7 @@ export function useInviting(id: string) {
 export function InvitePage({ x, title, children }: { x: ReturnType<typeof useInviting>; title: string; children: ReactNode }) {
   if (!x.group || !x.engine) return null;
   return (
-    <Page title={title} sub={named(x.group)}>
+    <Page title={title} group={x.group}>
       <MyName />
       {x.ready && children}
       {!!x.note && <Card><P>{x.note}</P></Card>}

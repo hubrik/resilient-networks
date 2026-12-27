@@ -10,7 +10,6 @@ import { Button, Card, Field, H, P } from '../components/ui';
 import { getInvite, getInviteUses, nameInvite, useQuery, type Invite } from '../db';
 import { daysLeft, titleOf, wayOf } from '../lib/core/invite.ts';
 import { inviteText } from '../lib/core/invitetext.ts';
-import { named } from '../lib/core/kind.ts';
 import { printPoster } from '../lib/print';
 import { useTheme } from '../lib/theme';
 
@@ -38,7 +37,7 @@ function Body({ invite: i }: { invite: Invite }) {
   const code = !!i.code && <Text accessibilityLabel={i.code.split('').join(' ')} style={{ color: '#000', fontSize: 28, fontWeight: '800', letterSpacing: 2, textAlign: 'center' }}>{i.code}</Text>;
 
   return (
-    <Page title={titleOf(i)} sub={named(group)}>
+    <Page title={titleOf(i)} group={group}>
       <LockGate>
         {made && (
           // White like the paper, in dark mode too.
