@@ -347,10 +347,17 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   /**
    * Opens the organizers' room: a small group of its own inside a group, with its own key. Needs a connection, so
    * that two organizers cannot each make one. Only this person is in it until they let others in.
+   * Someone is waiting, so it takes a turn of its own and brings only this group up to date. The rest follows after.
    */
   async function openRoom(groupId: string): Promise<string> {
+    while (running) await running.catch(() => {});
+    return new Promise((resolve, reject) => {
+      takeTurn(() => makeRoom(groupId).then((id) => (resolve(id), true), (e) => (reject(e), false))).catch(() => {});
+    });
+  }
+  async function makeRoom(groupId: string): Promise<string> {
     await goOnline(groupId);
-    if (!(await sync())) throw new Error('This needs a connection. Try again when you have one.');
+    if (!(await pass(groupId))) throw new Error('This needs a connection. Try again when you have one.');
     const have = await roomOf(groupId);
     if (have) return have.id;
     const g = await group(groupId);
@@ -381,7 +388,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       await undo();
       throw new Error('Another organizer has already opened the room. Ask them to let you in.');
     }
-    await sync(); // brings the room in, the same way as on every other phone
+    await pass(groupId); // brings the room in, the same way as on every other phone
     await note(groupId, 'Opened a private room for organizers');
     changed();
     const room = await roomOf(groupId);
@@ -935,7 +942,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   const signerOf = async (user: string, uid: string) =>
     user === uid ? me.signPub : (await db.getFirstAsync<{ sign_pub: string }>('SELECT sign_pub FROM peers WHERE user_id = ?', user))?.sign_pub;
 
-  async function pullGroups(uid: string) {
+  /** With `only`, everything is checked but only that group and its room are brought up to date. */
+  async function pullGroups(uid: string, only?: string) {
     const s = server();
     const groups = check(await s.from('groups').select('id, name, kind, epoch, sealed_meta, needs_rekey, broadcast')) as RemoteGroup[];
     const members = check(await s.from('group_members').select('group_id, user_id, role, status, hello, invited_by').limit(5000)) as RemoteMember[];
@@ -969,7 +977,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
     for (const r of groups) {
       const my = mine.get(r.id);
-      if (!my) continue;
+      if (!my || (only && r.id !== only && rooms.get(r.id) !== only)) continue;
       if (await db.getFirstAsync("SELECT id FROM ops WHERE kind = 'leave' AND json_extract(body, '$.remote') = ?", r.id)) continue;
       let g = await db.getFirstAsync<LocalGroup>('SELECT * FROM groups WHERE remote_id = ?', r.id);
       // Which group is a room, and whose, is for an organizer to say (see ITEM_RULES), not the server. One that only the
@@ -1464,13 +1472,15 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       if (!keep.includes(i.owner)) await db.runAsync('DELETE FROM items WHERE id = ?', i.id);
   }
   /** Sends whatever this phone wrote that a group does not have yet, or has only under an old key. */
-  async function publish(uid: string) {
-    await countUp(uid);
+  async function publish(uid: string, only?: string) {
+    if (!only) await countUp(uid);
     const name = await myName();
     const nameAt = await setting('myNameAt', 1);
     const timer = await setting<MyTimer | null>('timer', null);
     const where = await setting<MyLocation | null>('location', null);
     for (const g of await db.getAllAsync<LocalGroup>("SELECT * FROM groups WHERE state = 'active'")) {
+      // A group that was not brought up to date may have a newer key, made because someone was removed.
+      if (only && g.id !== only && g.room_of !== only) continue;
       const out: [string, Payload, number?][] = [];
       // Always sent, even without a name: it is how the others know this phone holds the key (see vouch).
       out.push(['profile|v2', { t: 'profile', name, box: me.boxPub, at: nameAt }]);
@@ -1688,7 +1698,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   let running: Promise<boolean> | null = null;
   let again = false;
-  async function pass(): Promise<boolean> {
+  /** With `only`, brings just that group and its room up to date, for something a person is waiting for. */
+  async function pass(only?: string): Promise<boolean> {
     if (!sb || !online()) return false;
     // Someone who has not joined, shared or connected anything never touches the server.
     const needed = await db.getFirstAsync("SELECT 1 FROM ops WHERE error IS NULL UNION SELECT 1 FROM groups WHERE remote_id IS NOT NULL AND state != 'left' UNION SELECT 1 FROM settings WHERE key = 'account' UNION SELECT 1 FROM relay WHERE uploaded = 0");
@@ -1699,6 +1710,13 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       await runOps(uid);
       await uploadRelay();
       await flushOutbox(uid); // first, with the key we have: a check-in should not wait for everything else
+      if (only) {
+        const remote = (await group(only))?.remote_id;
+        if (!remote) return false;
+        await pullGroups(uid, remote);
+        await publish(uid, only);
+        return true;
+      }
       await pullGroups(uid);
       await flushOutbox(uid);
       await publish(uid);
@@ -1711,21 +1729,23 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       refreshed();
     }
   }
-  function sync(): Promise<boolean> {
-    if (running) {
-      again = true;
-      return running;
-    }
+  /** One thing at a time talks to the server. A sync asked for meanwhile comes after it. */
+  function takeTurn(first: () => Promise<boolean>): Promise<boolean> {
     running = (async () => {
-      let ok = false;
-      do {
+      let ok = await first();
+      while (again) {
         again = false;
         ok = await pass();
-      } while (again);
+      }
       return ok;
     })().finally(() => {
       running = null;
     });
+    return running;
+  }
+  function sync(): Promise<boolean> {
+    if (!running) return takeTurn(() => pass());
+    again = true;
     return running;
   }
 
