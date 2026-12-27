@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SCENARIOS } from '../src/content/scenarios.ts';
-import { LATER, PRACTISE_EVERY, practiceFor, whatNext, type NextInput } from '../src/lib/core/next.ts';
+import { moreLine, LATER, PRACTISE_EVERY, practiceFor, whatNext, type NextInput } from '../src/lib/core/next.ts';
 import { basics, whose } from '../src/lib/core/plans.ts';
 
 const DAY = 86400_000;
@@ -85,4 +85,12 @@ test('a step of a group’s setup says what it is about, and leads to the whole 
 });
 test('setting up a group says what kind of group it is', () => {
   assert.equal(whatNext(input({ setups: [setup('The Lees', { type: 'Extended family' })] })).list[0].label, 'Set up The Lees · Extended family');
+});
+
+test('the row for everything else on Home says what is behind it, and never hides a failed alert check', () => {
+  const none = { unsure: false, news: 0, joining: 0, promised: 0, ideas: 0 };
+  assert.equal(moreLine({ ...none, news: 1, joining: 1, ideas: 4 }), 'News, someone to confirm and ideas');
+  assert.equal(moreLine({ ...none, ideas: 1 }), 'Ideas');
+  assert.equal(moreLine({ ...none, news: 2, unsure: true }), 'Official alerts could not be checked');
+  assert.equal(moreLine(none), 'Official alerts');
 });

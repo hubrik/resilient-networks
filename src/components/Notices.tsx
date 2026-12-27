@@ -18,7 +18,7 @@ const DAY = 86400_000;
 export const LABEL = 'From an organizer. Not an official alert.';
 
 const useSeen = () => useQuery((d) => getSetting<string[]>(d, 'noticesSeen', []), []);
-const short = (p: Post) => { const s = p.title || p.body.split('\n')[0]; return s.length > 60 ? `${s.slice(0, 60)}…` : s; };
+export const short = (p: Post) => { const s = p.title || p.body.split('\n')[0]; return s.length > 60 ? `${s.slice(0, 60)}…` : s; };
 /** Written by someone else, lately, and not read since its words last changed. */
 const isFresh = (p: Post, seen: string[], now: number) => !!p.owner && (p.changed ?? p.posted) > now - 7 * DAY && !seen.includes(seenKey(p));
 
@@ -90,22 +90,28 @@ export function PostCard({ p, group, unsent, note }: { p: Post; group: string; u
   );
 }
 
-/** New posts, on the home screen until read. An urgent one stays until it is answered. */
-export function FreshNotices() {
-  const db = useSQLiteContext();
-  const t = useTheme();
-  const engine = useEngine();
+/** New posts in every group until read. An urgent one stays until it is answered. */
+export function useFreshPosts() {
   const now = useNow();
   const seen = useSeen();
   const shared = useQuery((d) => getShared(d, 'notice', 'reply'), []);
   const replies = shared.filter((i) => i.kind === 'reply') as unknown as Answer[];
   const answered = (p: Post) => answersTo(p, replies).acks.some((r) => !r.owner);
-  const list = shared.filter((i) => i.kind === 'notice').map((i) => ({ i, p: postOf(i as never) }))
+  return shared.filter((i) => i.kind === 'notice').map((i) => ({ i, p: postOf(i as never) }))
     .filter(({ p }) => !p.until || p.until > now)
     .filter(({ p }) => (p.type === 'urgent' ? !!p.owner && p.posted > now - 7 * DAY && !answered(p) : isFresh(p, seen, now)))
     .sort((a, b) => Number(b.p.type === 'urgent') - Number(a.p.type === 'urgent') || b.p.posted - a.p.posted).slice(0, 3);
+}
+
+/** Urgent posts, in full on the home screen. The others are a row under "More things". */
+export function UrgentNotices() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const engine = useEngine();
+  const seen = useSeen();
+  const list = useFreshPosts().filter(({ p }) => p.type === 'urgent');
   return list.map(({ i, p }) => (
-    <Card key={i.id} style={p.type === 'urgent' ? { borderLeftWidth: 4, borderColor: t.red } : undefined}>
+    <Card key={i.id} style={{ borderLeftWidth: 4, borderColor: t.red }}>
       <Text style={{ color: t.ink, fontWeight: '800' }}>{i.group}</Text>
       <PostLine p={p} />
       {!!p.title && <Text style={{ fontWeight: '800', fontSize: 17, color: t.ink }}>{p.title}</Text>}
@@ -115,7 +121,7 @@ export function FreshNotices() {
       <Button ghost label={p.options.length ? 'Answer' : 'Read it'} onPress={() => router.push(`/post?group=${i.group_id}&id=${i.id}`)} />
       <Button ghost label="Got it" onPress={() => {
         void setSetting(db, 'noticesSeen', [...seen, seenKey(p)].slice(-200));
-        if (p.type === 'urgent') void engine?.saveItem(i.group_id, 'reply', { to: i.id, ack: true, of: p.changed ?? 0 });
+        void engine?.saveItem(i.group_id, 'reply', { to: i.id, ack: true, of: p.changed ?? 0 });
       }} />
     </Card>
   ));

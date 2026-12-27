@@ -1,4 +1,4 @@
-// Official alerts on the home screen: only what is active, with a way in.
+// Official alerts: what is active, large on the home screen, and one row for when nothing is.
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, Text, View } from 'react-native';
@@ -8,28 +8,30 @@ import { coversWhat, isEvacuation, touches } from '../lib/core/alerts.ts';
 import { enqueue } from '../lib/outbox';
 import { useTheme } from '../lib/theme';
 import { LeaveHome } from './LeaveHome';
-import { Links } from './List';
+import type { LinkRow } from './List';
 import { when } from '../lib/when';
 import { Button, Card, P } from './ui';
+
+/** The row for when nothing is active. `unsure` when the last check did not work. */
+export function useQuietAlerts(): { unsure: boolean; row: LinkRow } | null {
+  const { alerts, sources, region } = useAlerts();
+  if (!sources.length || alerts.length) return null;
+  const unsure = sources.some((s) => s.failed || !s.at);
+  const at = Math.min(...sources.map((s) => s.at));
+  return { unsure, row: {
+    href: '/alerts', icon: unsure ? 'alert-circle-outline' : 'shield-checkmark-outline',
+    title: unsure ? 'Official alerts could not be checked' : 'No official alerts found',
+    detail: `${region}${at ? `, checked ${when(at)}` : ''}`,
+  } };
+}
 
 export function AlertsCard() {
   const db = useSQLiteContext();
   const t = useTheme();
-  const { alerts, sources, region } = useAlerts();
+  const { alerts, sources } = useAlerts();
   const answered = useQuery((d) => getSetting<string[]>(d, 'alertAnswered', []), []);
-  if (!sources.length) return null;
   const top = alerts[0];
-  const unsure = sources.some((s) => s.failed || !s.at);
-  if (!top) {
-    const at = Math.min(...sources.map((s) => s.at));
-    return (
-      <Links rows={[{
-        href: '/alerts', icon: unsure ? 'alert-circle-outline' : 'shield-checkmark-outline',
-        title: unsure ? 'Official alerts could not be checked' : 'No official alerts found',
-        detail: `${region}${at ? `, checked ${when(at)}` : ''}`,
-      }]} />
-    );
-  }
+  if (!sources.length || !top) return null;
   // Ask once per evacuation order or alert that covers where this phone is.
   const ask = alerts.find((a) => a.here && isEvacuation(a) && !answered.includes(a.id));
   const answer = (kind: 'checkin' | 'help') => {

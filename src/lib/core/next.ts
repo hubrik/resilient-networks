@@ -124,3 +124,11 @@ export function whatNext(x: NextInput): Nexts {
   const list = out.filter((n) => !off(n.key));
   return { list, putOff: out.length - list.length, stepsDone: x.steps.length - open.length, practisedAt: home ? last(home) : 0 };
 }
+
+/** What is behind "7 more things" on Home, in a few words. Alerts that could not be checked are always said. */
+export function moreLine(n: { unsure: boolean; news: number; joining: number; promised: number; ideas: number }): string {
+  if (n.unsure) return 'Official alerts could not be checked';
+  const parts = [n.news && 'news', n.joining && 'someone to confirm', n.promised && 'something you took on', n.ideas && 'ideas'].filter(Boolean) as string[];
+  const line = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? 'official alerts';
+  return line[0].toUpperCase() + line.slice(1);
+}

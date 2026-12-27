@@ -1,47 +1,20 @@
-// What to do next on Home: the most important thing large, and a few more below it.
+// What to do next on Home: only the most important thing.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Polyline } from 'react-native-svg';
-import { useQuery } from '../db';
-import { PRACTISE_EVERY, type Next } from '../lib/core/next.ts';
-import { bringBack, getNext, kitChecked, putOffNext } from '../lib/next';
+import { PRACTISE_EVERY, type Next, type Nexts } from '../lib/core/next.ts';
+import { bringBack, kitChecked, putOffNext } from '../lib/next';
 import { useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
-import { Links, type LinkRow } from './List';
 import { Button, Card, H, P } from './ui';
 
-/** How many are offered under the main one. */
-const MORE = 3;
 const month = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-/** `also` is a row that is always at the bottom. */
-export function NextUp({ also }: { also: LinkRow }) {
-  // Nothing is drawn until it is worked out, so that Home never shows one thing and then another.
-  const found = useQuery(getNext, null);
-  if (!found) return null;
-  const { list, putOff, steps, stepsDone, practisedAt } = found;
-  const [top, ...rest] = list;
-  // A promise with no page of its own waits for its turn in the large card.
-  const more = rest.filter((n) => n.href).slice(0, MORE);
-  return (
-    <>
-      {top ? <TopCard n={top} steps={steps} stepsDone={stepsDone} /> : <AllClear putOff={putOff} practisedAt={practisedAt} />}
-      {more.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <H size={17}>Also worth doing</H>
-          <Links rows={more.map((n) => ({ key: n.key, href: n.href as Href, icon: `${n.icon}-outline` as const, title: n.title, detail: n.label }))} />
-        </View>
-      )}
-      <Links
-        rows={[
-          ...(top?.step ? [] : [{ href: '/steps', icon: 'checkmark-circle-outline', title: 'Getting ready', detail: stepsDone === steps ? `All ${steps} steps done` : `${stepsDone} of ${steps} steps done` } as LinkRow]),
-          also,
-        ]}
-      />
-    </>
-  );
+export function NextUp({ found }: { found: Nexts & { steps: number } }) {
+  const { list: [top], putOff, steps, stepsDone, practisedAt } = found;
+  return top ? <TopCard n={top} steps={steps} stepsDone={stepsDone} /> : <AllClear putOff={putOff} practisedAt={practisedAt} />;
 }
 
 function TopCard({ n, steps, stepsDone }: { n: Next; steps: number; stepsDone: number }) {
