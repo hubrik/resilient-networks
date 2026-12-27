@@ -7,7 +7,7 @@ const NO_NAMES = 'Write down places and who will reach them, never personal deta
 
 export const COMMUNITY: SetupStep[] = [
   {
-    id: 'team', title: 'An organizing team', minutes: 30, summary: 'One person from each part of the community',
+    id: 'team', title: 'Form an organizing team', minutes: 30, summary: 'One person from each part of the community',
     why: 'People listen to someone they already know, so the team should look like the community.',
     tasks: [
       { key: 'parts', type: 'check', label: 'Ask one person from each part of the community', go: 'invite', info: 'Different ages, areas, languages, faiths and clubs.' },
@@ -37,7 +37,7 @@ export const COMMUNITY: SetupStep[] = [
     ],
   },
   {
-    id: 'hall', title: 'A gathering place', minutes: 45, summary: 'Where people go when homes are cold or dark',
+    id: 'hall', title: 'Choose a gathering place', minutes: 45, summary: 'Where people go when homes are cold or dark',
     why: 'One known place, open and warm, does more than a hundred messages.',
     tasks: [
       { key: 'choose', type: 'check', label: 'Choose a hall or other building', go: 'place', auto: (f) => f.meetingPlaces >= 1, sees: 'A meeting place is saved', info: 'Ask whoever owns it, and ask the emergency program how it fits with official reception centres.' },
@@ -46,7 +46,7 @@ export const COMMUNITY: SetupStep[] = [
     ],
   },
   {
-    id: 'missed', title: 'People who could be missed', minutes: 30, summary: 'Care homes, camps, farms, visitors',
+    id: 'missed', title: 'Plan for people who could be missed', minutes: 30, summary: 'Care homes, camps, farms, visitors',
     why: 'Those hardest to reach are the ones most often left out of a plan.',
     tasks: [
       { key: 'places', type: 'check', label: 'List care homes, camps, farms, and places visitors stay', info: NO_NAMES },
@@ -55,7 +55,7 @@ export const COMMUNITY: SetupStep[] = [
     ],
   },
   {
-    id: 'jobs', title: 'Volunteers and jobs', minutes: 45, summary: 'Two people for each job',
+    id: 'jobs', title: 'Find volunteers for each job', minutes: 45, summary: 'Two people for each job',
     why: 'People want to help. A clear job lets them start at once.',
     tasks: [
       { key: 'check', type: 'text', label: 'Which two people will organize checking on others?' },
@@ -66,7 +66,7 @@ export const COMMUNITY: SetupStep[] = [
     ],
   },
   {
-    id: 'news', title: 'News with no internet', minutes: 20, summary: 'A board, a radio, or people on foot',
+    id: 'news', title: 'Plan for news with no internet', minutes: 20, summary: 'A board, a radio, or people on foot',
     why: 'When phones are out, rumours travel faster than facts.',
     tasks: [
       { key: 'board', type: 'text', label: 'Where is the notice board, and when is it updated?' },
@@ -75,7 +75,7 @@ export const COMMUNITY: SetupStep[] = [
     ],
   },
   {
-    id: 'practice', title: 'Practise', minutes: 120, summary: 'Two hours at the hall, then talk it through',
+    id: 'practice', title: 'Practise together', minutes: 120, summary: 'Two hours at the hall, then talk it through',
     why: 'You find out what does not work while there is still time to fix it.',
     tasks: [
       { key: 'drill', type: 'check', label: 'Run a two-hour exercise at the hall', go: 'practice', auto: (f) => f.drills >= 1, sees: 'You practised in the last year', yearly: true },
@@ -87,7 +87,7 @@ export const COMMUNITY: SetupStep[] = [
 
 export const ORGANIZATION: SetupStep[] = [
   {
-    id: 'lead', title: 'A lead and a stand-in', minutes: 10, summary: 'Who decides, and who if they are away',
+    id: 'lead', title: 'Choose a lead and a stand-in', minutes: 10, summary: 'Who decides, and who if they are away',
     why: 'In the first hour, people need to know whose word counts.',
     tasks: [
       { key: 'two', type: 'check', label: 'Name a lead, and someone who can act for them', go: 'people', auto: (f) => f.organizers >= 2, sees: 'This group has two organizers', info: 'Invite them, then tap their name and choose “Make an organizer too”.' },
@@ -95,7 +95,7 @@ export const ORGANIZATION: SetupStep[] = [
     ],
   },
   {
-    id: 'work', title: 'Work that must go on', minutes: 45, summary: 'What cannot stop, and who can do it',
+    id: 'work', title: 'List the work that must go on', minutes: 45, summary: 'What cannot stop, and who can do it',
     why: 'You cannot protect everything. Decide now what comes first.',
     tasks: [
       { key: 'list', type: 'check', label: 'List what cannot stop, and for how long it could wait' },
@@ -104,7 +104,7 @@ export const ORGANIZATION: SetupStep[] = [
     ],
   },
   {
-    id: 'risks', title: 'Risks where you work', minutes: 45, summary: 'Walk through, and fix what you can',
+    id: 'risks', title: 'Check for risks where you work', minutes: 45, summary: 'Walk through, and fix what you can',
     why: 'Most injuries come from things that fall, block a door or catch fire. Many are easy to fix.',
     tasks: [
       { key: 'dangers', type: 'choices', label: 'What could happen here?', options: ['Wildfire', 'Smoke', 'Flood', 'Landslide', 'Earthquake', 'Winter storm', 'Extreme heat', 'Long power outage', 'Internet outage', 'Cyber attack'] },
@@ -136,7 +136,7 @@ export const ORGANIZATION: SetupStep[] = [
     ],
   },
   {
-    id: 'elsewhere', title: 'Keep working elsewhere', minutes: 60, summary: 'If the building is closed',
+    id: 'elsewhere', title: 'Plan to keep working elsewhere', minutes: 60, summary: 'If the building is closed',
     why: 'A closed door should not mean a closed organization.',
     tasks: [
       { key: 'backups', type: 'check', label: 'Keep backups away from the building, and test one', yearly: true },
@@ -147,7 +147,7 @@ export const ORGANIZATION: SetupStep[] = [
     ],
   },
   {
-    id: 'supplies', title: 'Supplies on site', minutes: 30, summary: 'For the people who are usually there',
+    id: 'supplies', title: 'Stock supplies on site', minutes: 30, summary: 'For the people who are usually there',
     why: 'People may have to stay for hours, or overnight.',
     tasks: [
       { key: 'water', type: 'check', label: 'Water and food for the people usually there', yearly: true },

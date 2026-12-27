@@ -7,14 +7,13 @@ import { Page } from '../components/Page';
 import { Button, Card, H, P } from '../components/ui';
 import { heads, isOver, nextDate, rsvps, type Meeting } from '../lib/core/meetings.ts';
 import { when } from '../lib/when';
-import { named } from '../lib/core/kind.ts';
 
 export default function MeetingsPage() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const x = useMeetings(id);
   if (!x.group) return <Page title="Meetings"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title="Meetings" sub={named(x.group)}>
+    <Page title="Meetings" group={x.group}>
       <LockGate>{x.group.broadcast ? <P>Members do not see each other in this group, so it has no meetings.</P> : <Lists id={id} x={x} />}</LockGate>
     </Page>
   );
