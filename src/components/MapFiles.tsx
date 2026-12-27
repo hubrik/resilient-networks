@@ -33,6 +33,7 @@ export function MapFiles() {
         .map((m) => (
           <Button
             key={m.id}
+            busy={busy === m.id}
             label={busy === m.id ? 'Downloading… keep the app open' : `${packs.some((p) => p.id === m.id) ? 'Update' : 'Download'} map of ${m.name} (${megabytes(m.bytes)})`}
             onPress={async () => {
               if (busy) return;

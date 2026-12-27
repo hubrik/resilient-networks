@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNetworkState } from 'expo-network';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import type { Help, Link } from '../content/steps';
 import { useTheme } from '../lib/theme';
 
@@ -23,22 +23,27 @@ export function P({ children, mute, size = 16 }: { children: ReactNode; mute?: b
   return <Text style={{ fontSize: size, lineHeight: size * 1.4, color: mute ? t.mute : t.ink }}>{children}</Text>;
 }
 
-/** `spoken` is what a screen reader says, when that is more than the label. */
-export function Button({ label, spoken = label, icon, onPress, color, ghost, big, style, max }: { spoken?: string; max?: number; big?: boolean; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
+/**
+ * `spoken` is what a screen reader says, when that is more than the label. `busy` is for something that takes a
+ * moment: a spinner takes the icon's place, and the button is dimmed and cannot be pressed again.
+ */
+export function Button({ label, spoken = label, icon, onPress, color, ghost, big, busy, style, max }: { spoken?: string; busy?: boolean; max?: number; big?: boolean; label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; ghost?: boolean; style?: ViewStyle }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={busy}
       accessibilityRole="button"
       accessibilityLabel={spoken}
+      accessibilityState={{ busy: !!busy, disabled: !!busy }}
       style={({ pressed }) => [
         styles.btn,
         ghost ? { borderWidth: 1, borderColor: t.line } : { backgroundColor: color ?? t.lake },
-        { transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { transform: [{ scale: pressed ? 0.97 : 1 }], opacity: busy ? 0.6 : 1 },
         style,
       ]}
     >
-      {icon && <Ionicons name={icon} size={big ? 24 : 20} color={ghost ? t.ink : '#fff'} />}
+      {busy ? <ActivityIndicator color={ghost ? t.ink : '#fff'} /> : icon && <Ionicons name={icon} size={big ? 24 : 20} color={ghost ? t.ink : '#fff'} />}
       <Text maxFontSizeMultiplier={max} style={[styles.btnText, big && { fontSize: 21 }, { color: ghost ? t.ink : '#fff' }]}>{label}</Text>
     </Pressable>
   );
