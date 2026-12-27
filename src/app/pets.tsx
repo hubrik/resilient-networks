@@ -11,7 +11,6 @@ import { getPets, getSharedPets, type SharedPet } from '../lib/pets';
 import { sharedWith } from '../lib/core/pets.ts';
 import { useRegion } from '../lib/region';
 import { useTheme } from '../lib/theme';
-import { named } from '../lib/core/kind.ts';
 
 const add = () => router.push('/pet-edit');
 
@@ -57,7 +56,7 @@ function OfGroup({ id }: { id: string }) {
     return out;
   }, [] as Pet[], id);
   return (
-    <Page title="Pets" sub={named(group)}>
+    <Page title="Pets" group={group}>
       <LockGate>
         {theirs.length > 0 && <PetRows pets={theirs} />}
         {mine.length > 0 && <><H size={18}>Mine, shown here</H><PetRows pets={mine} /></>}

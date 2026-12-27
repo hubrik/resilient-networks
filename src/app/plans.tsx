@@ -10,7 +10,6 @@ import { PLANS, type PlanScenario } from '../content/plans';
 import { gaps } from '../lib/core/gaps.ts';
 import { byDanger, sidesFor } from '../lib/core/plans.ts';
 import { useOwners, type Owner } from '../lib/plans';
-import { named } from '../lib/core/kind.ts';
 
 /** The one thing to know about a plan: practised, made their own, or as it came. */
 const stateOf = (o: Owner, p: PlanScenario) => {
@@ -31,7 +30,7 @@ export default function Plans() {
   const found = all && owners ? gaps(all, now).filter((g) => !g.talk && owners.some((o) => o.id === g.owner)).length : 0;
   const one = owners?.length === 1 ? owners[0] : undefined;
   return (
-    <Page title="Plans" sub={group ? named(one) : undefined}>
+    <Page title="Plans" group={group ? one : undefined}>
       {!!owners && (
         <>
           <P>What to do, and in what order. Read one now, while it is calm, and make it fit you.</P>

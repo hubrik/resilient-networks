@@ -17,7 +17,7 @@ import { REPLIES_KEY } from '../lib/core/news.ts';
 import { fromOldSteps, type SetupRows } from '../lib/core/setup.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
-import { named, otherKind } from '../lib/core/kind.ts';
+import { otherKind } from '../lib/core/kind.ts';
 
 export default function Setup() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -26,7 +26,7 @@ export default function Setup() {
   const type = w.group.type;
   const about = kindOf(type)?.about;
   return (
-    <Page title={w.setup.title} sub={named(w.group)}>
+    <Page title={w.setup.title} group={w.group}>
       <LockGate>
         <View style={{ gap: 6 }}>
           <Progress done={w.done} total={w.steps.length} />

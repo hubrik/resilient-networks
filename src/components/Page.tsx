@@ -1,18 +1,24 @@
 // A page that opens on top of a main screen, with a title and a way back.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { named } from '../lib/core/kind.ts';
 import { useWhere } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 import { Button, Card, H, KEYBOARD, P } from './ui';
 
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+type Whose = { id: string; name: string; type?: string };
+
 /** `closeLabel` puts a worded button on the right instead of the back arrow. Null leaves out both. */
-export function Page({ title, sub, closeLabel, onClose = close, action, fixed, children }: {
-  title: string; sub?: string; closeLabel?: string | null; onClose?: () => void; children: ReactNode;
+export function Page({ title, sub, group, closeLabel, onClose = close, action, fixed, children }: {
+  title: string; sub?: string;
+  /** Whose page this is. Its name stands under the title and opens the group. */
+  group?: Whose | null;
+  closeLabel?: string | null; onClose?: () => void; children: ReactNode;
   /** One icon on the right, such as a gear. `label` is read aloud. `busy` shows a spinner in its place. */
   action?: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; busy?: boolean; disabled?: boolean };
   /** The page does not scroll: its content fills the space, as a map does. */
@@ -31,6 +37,7 @@ export function Page({ title, sub, closeLabel, onClose = close, action, fixed, c
         )}
         <View style={{ flex: 1 }}>
           <H size={18} max={1.7}>{title}</H>
+          {!!group && <GroupName group={group} />}
           {!!sub && <P mute size={13}>{sub}</P>}
         </View>
         {closeLabel && <Button label={closeLabel} ghost onPress={onClose} max={1.5} />}
@@ -46,6 +53,22 @@ export function Page({ title, sub, closeLabel, onClose = close, action, fixed, c
         </ScrollView>
       )}
     </SafeAreaView>
+  );
+}
+
+/** The name is small, so the area to tap reaches up under the title. This phone's own home has no page to open. */
+function GroupName({ group }: { group: Whose }) {
+  const t = useTheme();
+  const name = named(group);
+  if (!group.id) return <P mute size={13}>{name}</P>;
+  return (
+    <Pressable
+      onPress={() => router.push(`/group/${group.id}` as Href)} accessibilityRole="link" accessibilityLabel={`Open ${name}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, minHeight: 44, marginTop: -20, paddingTop: 20, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '700', color: t.lakeText }}>{name}</Text>
+      <Ionicons name="chevron-forward" size={14} color={t.lakeText} />
+    </Pressable>
   );
 }
 

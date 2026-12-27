@@ -53,10 +53,14 @@ function TopCard({ n, steps, stepsDone }: { n: Next; steps: number; stepsDone: n
   return (
     <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: n.step ? t.lake2 : t.lake }}>
       <View style={{ padding: 18, paddingBottom: n.step ? 4 : 10, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {!n.step && <Ionicons name={`${n.icon}-outline`} size={20} color="#fff" />}
-          <Text style={{ flex: 1, color: '#fff', fontSize: 15 }}>{n.label}</Text>
-        </View>
+        {n.all && !n.step ? (
+          <Pressable
+            onPress={() => router.push(n.all!.href as Href)} accessibilityRole="button" accessibilityLabel={`${n.label}. See all steps`}
+            style={({ pressed }) => ({ minHeight: 44, marginVertical: -10, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          >
+            <Why n={n} />
+          </Pressable>
+        ) : <Why n={n} />}
         <Text accessibilityRole="header" style={{ color: '#fff', fontSize: 25, lineHeight: 30, fontWeight: '800' }}>{n.title}</Text>
         <Text style={{ color: '#fff', fontSize: 16, lineHeight: 22 }}>{n.detail}</Text>
       </View>
@@ -66,9 +70,21 @@ function TopCard({ n, steps, stepsDone }: { n: Next; steps: number; stepsDone: n
         {!!done && !!n.href && <Button label="This is done" color="#ffffff22" onPress={finish} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', columnGap: 16 }}>
           <TextButton label="Not now" spoken={`Not now: ${n.title}. It comes back in two weeks`} onPress={() => void putOffNext(db, n.key)} />
-          {n.step && <TextButton label={`${stepsDone} of ${steps} done. See all`} onPress={() => router.push('/steps')} />}
+          {n.all && <TextButton label={n.all.label} onPress={() => router.push(n.all!.href as Href)} />}
         </View>
       </View>
+    </View>
+  );
+}
+
+/** Why this is here. With an arrow when it opens the whole list of steps. */
+function Why({ n }: { n: Next }) {
+  const opens = !!n.all && !n.step;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {!n.step && <Ionicons name={`${n.icon}-outline`} size={20} color="#fff" />}
+      <Text style={{ flexShrink: 1, color: '#fff', fontSize: 15, fontWeight: opens ? '700' : '400' }}>{n.label}</Text>
+      {opens && <Ionicons name="chevron-forward" size={18} color="#fff" />}
     </View>
   );
 }

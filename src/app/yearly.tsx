@@ -8,7 +8,6 @@ import { yearlyKey, type YearlyKey } from '../lib/core/yearly.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
 import { yearlyFor } from '../lib/yearly';
-import { named } from '../lib/core/kind.ts';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -17,7 +16,7 @@ export default function Yearly() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const w = useWork(id);
   if (!w.group) return <Page title="Yearly check"><P>This group is not on this phone.</P></Page>;
-  return <Page title="Yearly check" sub={named(w.group)}><LockGate><Body id={id} w={w} /></LockGate></Page>;
+  return <Page title="Yearly check" group={w.group}><LockGate><Body id={id} w={w} /></LockGate></Page>;
 }
 
 function Body({ id, w }: { id: string; w: ReturnType<typeof useWork> }) {

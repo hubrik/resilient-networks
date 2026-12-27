@@ -18,7 +18,7 @@ export default function CheckPlans() {
   const all = gaps(owners, now);
   const rows = (list: Gap[]) => <Links rows={list.map((g) => ({ key: g.key, href: g.href as Href, title: g.title, detail: g.detail }))} />;
   return (
-    <Page title="Check my plans" sub={group ? named(shown[0]) : undefined}>
+    <Page title="Check my plans" group={group ? shown[0] : undefined}>
       <P>What could go wrong because it is not written down or agreed yet. Fix one now, and leave the rest for later.</P>
       {shown.map((o) => {
         const mine = all.filter((g) => g.owner === o.id);

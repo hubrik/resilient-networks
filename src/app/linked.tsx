@@ -10,13 +10,12 @@ import { NO_LIVE, getGroup, getGroups, getItems, getLinks, getLive, useQuery, ty
 import { ANSWER_FRESH, FEWEST, inWords, linksTo, received, sum } from '../lib/core/links.ts';
 import { useEngine } from '../lib/sync';
 import { when } from '../lib/when';
-import { named } from '../lib/core/kind.ts';
 
 export default function Linked() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   if (!group || group.state !== 'active') return <Page title="Linked groups"><P>Invite someone to this group first. Then you can link it.</P></Page>;
-  return <Page title="Linked groups" sub={named(group)}><LockGate><Totals group={group} /><Larger group={group} /></LockGate></Page>;
+  return <Page title="Linked groups" group={group}><LockGate><Totals group={group} /><Larger group={group} /></LockGate></Page>;
 }
 
 /** Numbers from smaller groups. Never who. */

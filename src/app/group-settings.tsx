@@ -16,14 +16,14 @@ import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
-import { named, otherKind } from '../lib/core/kind.ts';
+import { otherKind } from '../lib/core/kind.ts';
 
 const CALLED: Record<string, string> = { Family: 'a family', 'Extended family': 'an extended family' };
 
 export default function GroupSettings() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
-  return <Page title="Group settings" sub={named(group)}><LockGate><Body id={id} /></LockGate></Page>;
+  return <Page title="Group settings" group={group}><LockGate><Body id={id} /></LockGate></Page>;
 }
 
 function Body({ id }: { id: string }) {
