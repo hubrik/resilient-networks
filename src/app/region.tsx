@@ -67,7 +67,7 @@ export default function RegionScreen() {
         <H size={24}>Where are you?</H>
         <P>Alerts, sign-up pages and local advice differ from place to place. Pick your region and the app loads the right guidance and keeps it on your phone.</P>
 
-        <Button label={busy === 'here' ? 'Finding you…' : 'Use my location'} color={t.fire} onPress={useLocation} />
+        <Button busy={busy === 'here'} label={busy === 'here' ? 'Finding you…' : 'Use my location'} color={t.fire} onPress={useLocation} />
         <P mute size={14}>Your location is only used on this phone to pick from the list. It is not sent anywhere.</P>
 
         {!!note && <Card><P>{note}</P></Card>}
