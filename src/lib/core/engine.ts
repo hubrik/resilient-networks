@@ -12,6 +12,7 @@ import {
   relayTag, sealMessage, sealTo, sealWith, toB64, unwrapKey, uuid, wrapKey, type Identity,
 } from './crypto.ts';
 import { CONNECTION, encodeInvite, type InvitePayload } from './invite.ts';
+import { otherKind } from './kind.ts';
 import { count, linksTo, type TotalsAnswers } from './links.ts';
 import { mayShare } from './places.ts';
 import { PLAN_KEY, PLAN_MAX, anyonePlans, type Change } from './plans.ts';
@@ -219,7 +220,8 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   // ------------------------------------------------- things the person does
-  const metaOf = (g: { name: string; purpose: string }) => ({ name: g.name, purpose: g.purpose });
+  /** `kind` only where it can change: everyone else has it from their invitation. The server keeps the kind the group was started as. */
+  const metaOf = (g: { name: string; purpose: string; kind?: string }) => ({ name: g.name, purpose: g.purpose, ...(g.kind && otherKind(g.kind) ? { kind: g.kind } : {}) });
   const metaContext = (remote: string, epoch: number) => `rn/meta/v1|${remote}|${epoch}`;
 
   /** Lets others join a group that was only on this phone. Works offline. */
@@ -461,6 +463,29 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // The name travels with the key, so a change is a new key.
     if (g?.remote_id && g.state === 'active') await addOp('rekey', groupId);
     changed();
+  }
+
+  /** Between a family and an extended family. It travels sealed with the name, so the server can neither read nor change it. */
+  async function setKind(groupId: string, kind: string) {
+    const g = await group(groupId);
+    if (!g || otherKind(g.kind) !== kind || !(g.state === 'local' || (g.state === 'active' && g.role === 'organizer'))) throw new Error('This group cannot be changed.');
+    await turnInto(g, kind);
+    if (g.remote_id && g.state === 'active') await addOp('rekey', groupId, { kind });
+    changed();
+  }
+  /** What a change of kind means on this phone. */
+  async function turnInto(g: LocalGroup, kind: string) {
+    // Read the group from the start again: who may change its plans is different now.
+    await db.runAsync('UPDATE groups SET kind = ?, cursor = 0 WHERE id = ?', kind, g.id);
+    if (kind === 'Family') return;
+    // What was meant for one home does not go to relatives in other homes, unless this person shares it again.
+    await db.runAsync('UPDATE groups SET household = 0 WHERE id = ?', g.id);
+    for (const i of await db.getAllAsync<{ id: string; data: string }>("SELECT id, data FROM items WHERE group_id = ? AND kind = 'place' AND owner = '' AND removed = 0", g.id)) {
+      const data = JSON.parse(i.data) as Record<string, unknown>;
+      if (mayShare(data.type as string | undefined, kind)) continue;
+      await saveItem('', 'place', data);
+      await removeItem(i.id);
+    }
   }
 
   async function startRollcall(groupId: string) {
@@ -822,7 +847,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       }
       case 'rekey':
         await rotate(g, uid);
-        return note(g.id, 'Changed the group’s name or purpose');
+        return note(g.id, body.kind ? `Changed this to ${body.kind === 'Family' ? 'a family' : 'an extended family'} group` : 'Changed the group’s name or purpose');
     }
   }
 
@@ -855,16 +880,37 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   const optional = <T>(r: unknown): T[] => ((r as Res<T[]>).status === 400 ? [] : check(r as Res<T[]>));
   type RemoteMember = { group_id: string; user_id: string; role: string; status: string; hello: string | null; invited_by: string | null };
 
+  type Meta = { name: string; purpose: string; kind?: unknown };
+  const readMeta = async (remote: string, epoch: number, sealed: string | null) => {
+    const key = sealed && (await keyFor(remote, epoch));
+    return key ? openWith<Meta>(key, sealed, metaContext(remote, epoch)) : null;
+  };
+  const kindToSend = (groupId: string) =>
+    db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'rekey' AND error IS NULL AND json_extract(body, '$.kind') IS NOT NULL", groupId);
+  /** Follows a change of kind made on another phone, unless this one has a change of its own still to send. */
+  async function readKind(g: LocalGroup, meta: Meta | null): Promise<LocalGroup> {
+    if (typeof meta?.kind !== 'string' || otherKind(g.kind) !== meta.kind) return g;
+    if (await kindToSend(g.id)) return g;
+    await turnInto(g, meta.kind);
+    return (await group(g.id))!;
+  }
+
   async function rotate(g: LocalGroup, uid: string) {
     const remote = g.remote_id!;
     const s = server();
-    const r = check(await s.from('groups').select('epoch').eq('id', remote).single()) as { epoch: number };
+    const r = check(await s.from('groups').select('epoch, sealed_meta').eq('id', remote).single()) as { epoch: number; sealed_meta: string | null };
     const ms = check(await s.from('group_members').select('user_id').eq('group_id', remote).eq('status', 'active')) as { user_id: string }[];
     if (r.epoch < g.epoch) return; // see pullGroups: never back to an earlier key
+    // Another organizer may have changed the kind since this phone last looked. A new key must not change it back.
+    if (r.sealed_meta && !(await keyFor(remote, r.epoch))) await pullKeys(g, uid);
+    const now = await readMeta(remote, r.epoch, r.sealed_meta);
+    g = await readKind(g, now);
+    // Unread, it may differ from what this phone has. Without it, others keep the kind they know.
+    const told = now || !r.sealed_meta || (await kindToSend(g.id)) ? g : { ...g, kind: undefined };
     const epoch = r.epoch + 1;
     const key = randomBytes(32);
     const wraps = await wrapsFor(remote, epoch, key, uid, ms.map((m) => m.user_id));
-    const ok = await call<boolean>('rotate_key', { gid: remote, new_epoch: epoch, p_meta: sealWith(key, metaOf(g), metaContext(remote, epoch)), p_wraps: wraps });
+    const ok = await call<boolean>('rotate_key', { gid: remote, new_epoch: epoch, p_meta: sealWith(key, metaOf(told), metaContext(remote, epoch)), p_wraps: wraps });
     if (!ok) return;
     await saveKey(remote, epoch, key);
     await db.runAsync('UPDATE groups SET epoch = ? WHERE id = ?', epoch, g.id);
@@ -1011,10 +1057,10 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
         await rotate(g, uid);
         g = (await group(g.id))!;
       } else {
-        const key = await keyFor(r.id, r.epoch);
-        const meta = key && r.sealed_meta ? openWith<{ name: string; purpose: string }>(key, r.sealed_meta, metaContext(r.id, r.epoch)) : null;
+        const meta = await readMeta(r.id, r.epoch, r.sealed_meta);
         const renaming = await db.getFirstAsync("SELECT id FROM ops WHERE group_id = ? AND kind = 'rekey' AND error IS NULL", g.id);
         if (meta && !renaming && g.kind !== CONNECTION) await db.runAsync('UPDATE groups SET name = ?, purpose = ? WHERE id = ?', meta.name, meta.purpose, g.id);
+        g = await readKind(g, meta);
       }
       const key = await keyFor(r.id, g.epoch);
       if (!key) continue; // someone in the group will pass it on when their phone connects
@@ -1677,7 +1723,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
 
   return {
     me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
-    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, startRollcall, endRollcall, assign, savePaper, removePaper,
+    approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, setKind, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, setPlan, givePlans, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,
   };

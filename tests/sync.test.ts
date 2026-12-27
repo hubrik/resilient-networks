@@ -645,3 +645,47 @@ test('someone who never joins or shares anything never contacts the server', opt
   await a.sync();
   assert.equal((await a.sb.auth.getSession()).data.session, null);
 });
+
+test('an organizer can change a family to an extended family and back, on every phone', opts, async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const { g, rid, ids } = await together(a, [b], 'Family');
+  const kinds = async () => [(await a.one('SELECT kind FROM groups WHERE id = ?', g))!.kind, (await b.one('SELECT kind FROM groups WHERE id = ?', ids[0]))!.kind];
+  const places = async (p: Phone, group: string) => (await p.all("SELECT data FROM items WHERE kind = 'place' AND removed = 0 AND group_id = ? ORDER BY data", group)).map((r) => JSON.parse(r.data).what);
+  await a.engine.setSetup(g, 'bags.bags', { v: true });
+  await a.engine.saveItem(g, 'place', { what: 'Our house', type: 'home' });
+  await a.engine.saveItem(g, 'place', { what: 'The mailboxes', type: 'meet' });
+  await b.engine.setHousehold(ids[0], true);
+  await rounds(a, b);
+  assert.deepEqual(await places(b, ids[0]), ['Our house', 'The mailboxes']);
+
+  await assert.rejects(b.engine.setKind(ids[0], 'Extended family'), 'only an organizer');
+  await assert.rejects(a.engine.setKind(g, 'Organization'), 'only between these two');
+  await a.engine.setKind(g, 'Extended family');
+  await rounds(a, b);
+  assert.deepEqual(await kinds(), ['Extended family', 'Extended family']);
+  assert.deepEqual([await places(b, ids[0]), await places(a, g), await places(a, '')], [['The mailboxes'], ['The mailboxes'], ['Our house']], 'a home goes back to whoever added it');
+  assert.equal((await b.one('SELECT household FROM groups WHERE id = ?', ids[0]))!.household, 0);
+  assert.equal((await b.all("SELECT * FROM setup WHERE key = 'bags.bags'")).length, 1, 'what was done is kept');
+  assert.equal(sql(`select kind from public.groups where id = '${rid}'`), 'Family', 'the server is not told');
+  await assert.rejects(b.engine.setPlan(ids[0], 'wildfire', 'x.y', { v: true }), 'only organizers change the plans now');
+
+  await a.engine.setKind(g, 'Family');
+  await rounds(a, b);
+  assert.deepEqual(await kinds(), ['Family', 'Family']);
+  await b.engine.setPlan(ids[0], 'wildfire', 'x.y', { v: true });
+  await rounds(b, a);
+  assert.equal((await a.all('SELECT * FROM plans')).length, 1, 'in a family, anyone changes the plans');
+});
+
+test('a phone that has not heard of a change of kind does not undo it', opts, async () => {
+  const [a, b] = [await phone('Ana'), await phone('Ben')];
+  const { g, ids } = await together(a, [b], 'Extended family');
+  await a.engine.makeOrganizer(g, await b.uid());
+  await rounds(a, b);
+  // Ben renames the group while offline, and Ana changes its kind before he is back.
+  await b.engine.setGroupInfo(ids[0], 'The Lees', '');
+  await a.engine.setKind(g, 'Family');
+  await a.sync();
+  await rounds(b, a);
+  for (const [p, id] of [[a, g], [b, ids[0]]] as const) assert.deepEqual({ ...(await p.one('SELECT name, kind FROM groups WHERE id = ?', id)) }, { name: 'The Lees', kind: 'Family' });
+});

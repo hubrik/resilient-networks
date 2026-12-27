@@ -16,7 +16,9 @@ import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
-import { named } from '../lib/core/kind.ts';
+import { named, otherKind } from '../lib/core/kind.ts';
+
+const CALLED: Record<string, string> = { Family: 'a family', 'Extended family': 'an extended family' };
 
 export default function GroupSettings() {
   const { group: id = '' } = useLocalSearchParams<{ group?: string }>();
@@ -36,6 +38,7 @@ function Body({ id }: { id: string }) {
   const local = group.state === 'local';
   const kind = kindOf(group.kind);
   const small = kind?.part === 'close';
+  const other = otherKind(group.kind);
 
   return (
     <>
@@ -82,6 +85,18 @@ function Body({ id }: { id: string }) {
           <Button label="Cancel" ghost onPress={() => setEdit(null)} />
         </Card>
       ) : <Button label="Change the name or purpose" ghost onPress={() => setEdit({ name: group.name, purpose: group.purpose })} />)}
+      {((group.role === 'organizer' && on) || local) && engine && kind && other && (
+        <>
+          <P>{`This is ${CALLED[group.kind]} group: ${kind.about[0].toLowerCase() + kind.about.slice(1)}.`}</P>
+          <Confirm
+            label={`Change to ${CALLED[other]} group`}
+            sure={other === 'Family'
+              ? `A family group is for the people in one home. Setup shows the steps for a home, and keeps what you did so far in case you change back. ${local ? '' : 'Everyone in the group can then change its plans.'}`.trim()
+              : `An extended family group is for relatives in several homes. Setup shows the steps for relatives, and keeps what you did so far in case you change back. ${local ? 'Your home, work and school places go back to being yours alone.' : 'Only organizers can then change its plans. Homes, workplaces and schools saved here go back to whoever added them, and “We live together” turns off for everyone.'}`}
+            onConfirm={() => void engine.setKind(id, other)}
+          />
+        </>
+      )}
       {on && group.role === 'organizer' && engine && !group.broadcast && group.kind !== 'Organization' && (
         <Toggle label="Replies to news" hint="Members can write short replies under a post. Everyone sees them." value={work.rows[REPLIES_KEY]?.v !== false} onChange={(v) => engine.setSetup(id, REPLIES_KEY, { v })} />
       )}
