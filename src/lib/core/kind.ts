@@ -7,6 +7,10 @@ export const TYPE = `CASE WHEN g.kind != 'City or region' THEN g.kind ELSE coale
   FROM setup s WHERE s.group_id = g.id AND s.key = 'about.area'), g.kind) END`;
 export const NAMED = `g.name || ' · ' || ${TYPE}`;
 
+/** Kinds a group can be changed between. They keep the same things private, so nothing anyone agreed to when joining changes. */
+const SWAP: Record<string, string> = { Family: 'Extended family', 'Extended family': 'Family' };
+export const otherKind = (kind: string): string | undefined => (Object.hasOwn(SWAP, kind) ? SWAP[kind] : undefined);
+
 /** “Logtenberg · Extended family”. This phone's own home has no type. */
 export function named(g: { name: string; type?: string }): string;
 export function named(g?: { name: string; type?: string } | null): string | undefined;
