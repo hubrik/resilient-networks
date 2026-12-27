@@ -58,7 +58,7 @@ export function PetRows({ pets }: { pets: (Pet & { by?: string; group?: string }
   );
 }
 
-/** In the household and kit steps: the way to the pets, once there are any. */
+/** In the household, bag and kit steps: the way to the pets, once there are any. */
 export function PetsRow({ calm }: { calm: boolean }) {
   const pets = useQuery(getHomePets, []);
   const has = useQuery(async (d) => (((await getAnswers(d)).household?.pets as string[] | undefined) ?? []).some((p) => p !== 'None'), false);

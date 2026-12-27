@@ -20,7 +20,7 @@ for (const s of STEPS) {
   DOCS.push({ src: s.title, text: s.why });
   if (s.tasks !== 'kit') s.tasks.forEach((t) => DOCS.push({ src: s.title, text: t.info ? `${t.label}. ${t.info}` : t.label }));
 }
-DOCS.push({ src: 'Grab-and-go kit', text: `Your kit: ${kitItems(undefined).join('; ')}.` });
+DOCS.push({ src: 'Household kit', text: `For everyone at home: ${kitItems(undefined).join('; ')}.` });
 RECOVERY_STEPS.forEach((text) => DOCS.push({ src: 'Recovery', text }));
 SUPPORT.forEach((s) => DOCS.push({ src: 'Support', text: `${s.title}: ${s.body}` }));
 DOCS.push({

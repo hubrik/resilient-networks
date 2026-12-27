@@ -56,7 +56,7 @@ const a = (title: string, icon: IconName, steps: (string | [text: string, go: Go
 
 export const CALL: Go = { label: 'Call 911', tel: '911' };
 export const ALERTS: Go = { label: 'See alerts', href: '/alerts' };
-export const KIT: Go = { label: 'Open my kit list', href: '/step/kit?now=1' };
+export const KIT: Go = { label: 'Open my bag list', href: '/step/bag?now=1' };
 export const PEOPLE: Go = { label: 'See my people', href: '/people' };
 export const PLACES: Go = { label: 'See my places', href: '/places' };
 

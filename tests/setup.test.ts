@@ -93,6 +93,9 @@ test('each kind has its own steps, and answers bring tasks in or take them out',
   assert.deepEqual(keys(), ['pickup', 'pets', 'medicine', 'keys'], 'never asked, so nothing is hidden');
   assert.deepEqual(keys([]), ['keys']);
   assert.deepEqual(keys(['Pets']), ['pets', 'keys']);
+  const dangers = SETUPS.Family!.steps.find((s) => s.id === 'dangers')!;
+  const fire = (main?: string[]) => fitting(dangers, main ? { 'dangers.main': { v: main } } : {}).some((t) => t.key === 'fire');
+  assert.deepEqual([fire(), fire(['Flood']), fire(['Flood', 'Wildfire'])], [false, false, true], 'only a family that wildfire could reach');
   const street = setupOf({ kind: 'Community' }, { 'about.steps': { v: ['One street or building'] } })!;
   assert.equal(street.steps, SETUPS.Neighbourhood!.steps);
   assert.equal(street.questions, SETUPS.Community!.questions, 'and it can be changed back');
