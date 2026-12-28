@@ -191,10 +191,41 @@ test('approval: a pending person sees nothing until an organizer says yes', opts
   const m = await a.one("SELECT * FROM members WHERE status = 'pending'");
   assert.equal(m.name, 'Ben');
   assert.ok((await b.sb.rpc('approve_member', { gid: await remote(a, g), uid: await b.uid() })).error, 'cannot approve yourself');
-  await a.engine.approve(g, m.user_id);
-  await rounds(a, b);
+  // Without a connection the yes is kept, and a second one does not double it.
+  a.net.on = false;
+  assert.equal(await a.engine.approve(g, m.user_id), 'later');
+  assert.equal(await a.engine.approve(g, m.user_id), 'later');
+  assert.equal((await a.all("SELECT * FROM ops WHERE kind = 'approve'")).length, 1);
+  a.net.on = true;
+  // With one it is done, and shows on this phone, by the time it says so. Also while a sync is under way.
+  const busy = a.engine.sync();
+  assert.equal(await a.engine.approve(g, m.user_id), 'added');
+  assert.equal(await busy, true);
+  assert.equal((await a.one('SELECT status FROM members WHERE user_id = ?', m.user_id))!.status, 'active');
+  await b.sync();
   assert.equal((await b.one('SELECT state FROM groups WHERE id = ?', id))!.state, 'active');
   assert.equal((await b.all('SELECT * FROM group_keys')).length, 1);
+});
+
+test('approval: says so when it could not be done', opts, async () => {
+  const [a, b, c] = [await phone('Ana'), await phone('Ben'), await phone('Cy')];
+  const g = await a.group('Careful');
+  const inv = await a.engine.invite(g, { approval: true });
+  await a.sync();
+  const pay = decodeInvite((await a.engine.invitePayload(inv))!)!;
+  const id = await b.engine.acceptPayload(pay, false);
+  await c.engine.acceptPayload(pay, false);
+  await rounds(b, c, a);
+  await b.engine.leave(id);
+  await b.sync();
+  await assert.rejects(a.engine.approve(g, await b.uid()), /no longer asking/);
+  // Refused by the server: nothing is left behind, so it can be tried again.
+  const rpc = a.sb.rpc.bind(a.sb);
+  a.sb.rpc = ((fn: string, args: object) => (fn === 'approve_member' ? Promise.resolve({ data: null, error: { message: 'not an organizer' }, status: 400 }) : rpc(fn, args))) as never;
+  await assert.rejects(a.engine.approve(g, await c.uid()), /did not work/);
+  assert.equal((await a.all("SELECT * FROM ops WHERE kind = 'approve'")).length, 0);
+  a.sb.rpc = rpc as never;
+  assert.equal(await a.engine.approve(g, await c.uid()), 'added');
 });
 
 test('person to person: both get each other, and ending it ends it for both', opts, async () => {
