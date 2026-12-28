@@ -168,9 +168,9 @@ function Joining({ group, members }: { group: Group; members: LiveMember[] }) {
             return (
               <Card key={m.user_id}>
                 <Text style={{ fontWeight: '700', color: t.ink }}>{nameOf(m)}</Text>
-                {!working && approving.includes(m.user_id) ? <P mute>You said yes. They will be added when this phone next connects.</P> : (
+                {!working && approving.includes(m.user_id) ? <P mute>Accepted. They will be added when this phone next connects.</P> : (
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button label={working ? 'Adding' : 'Yes, I know them'} spoken={working ? `Adding ${nameOf(m)}` : undefined} busy={working} color={t.safe} style={{ flex: 1 }} onPress={() => void approve(m.user_id)} />
+                    <Button label={working ? 'Adding' : 'Accept'} spoken={`${working ? 'Adding' : 'Accept'} ${nameOf(m)}`} busy={working} color={t.safe} style={{ flex: 1 }} onPress={() => void approve(m.user_id)} />
                     {!working && <Button label="No" ghost style={{ flex: 1 }} onPress={() => engine?.removeMember(group.id, m.user_id, false)} />}
                   </View>
                 )}
