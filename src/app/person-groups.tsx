@@ -26,7 +26,7 @@ export default function PersonGroups() {
         ) : (
           <>
             <P>{`Your phone is not connected to ${person.name}’s, so the app cannot tell which groups you share.`}</P>
-            {!person.no_phone && <Links rows={[{ href: '/connect', icon: 'phone-portrait-outline', title: 'Connect in person', detail: 'When you are together' }]} />}
+            {!person.no_phone && <Links rows={[{ href: `/connect?from=${id}`, icon: 'phone-portrait-outline', title: 'Connect in person', detail: 'When you are together' }]} />}
           </>
         ))}
       </LockGate>

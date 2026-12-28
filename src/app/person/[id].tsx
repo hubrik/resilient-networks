@@ -9,6 +9,7 @@ import { Links } from '../../components/List';
 import { LockGate } from '../../components/LockGate';
 import { close, Confirm, Page } from '../../components/Page';
 import { Button, Card, Chip, Field, P } from '../../components/ui';
+import { couldBe } from '../../db/connected';
 import type { Circle } from '../../content/recover';
 import { addPerson, getPeople, removePerson, updatePerson, useQuery, type Person } from '../../db';
 import { openCard, pickContact, shareMoreContacts } from '../../lib/contacts';
@@ -43,6 +44,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
   const [f, setF] = useState(person
     ? { name: person.name, ...readRole(person.role, person.circle), circle: person.circle, phone: person.phone ?? '', key: !!person.key_contact, check: !!person.i_check_on, noPhone: !!person.no_phone }
     : BLANK);
+  const twice = useQuery(async (d) => (await couldBe(d, id)).length > 0, false, id);
   const [phones, setPhones] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [open, setOpen] = useState<boolean | null>(null);
@@ -125,7 +127,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
           { icon: 'call', label: 'Call', off: !f.phone, onPress: () => dial('tel') },
           { icon: 'chatbubble', label: 'Text', off: !f.phone, onPress: () => dial('sms') },
           { icon: 'id-card', label: 'Contact info', onPress: () => void card() },
-          { icon: peer ? 'checkmark-circle' : 'phone-portrait', label: peer ? 'Connected' : 'Connect', off: !peer && f.noPhone, open: peer ? showPeer : undefined, onPress: () => (peer ? setOpen(!showPeer) : f.noPhone ? setNote(NO_PHONE) : router.push('/connect')) },
+          { icon: peer ? 'checkmark-circle' : 'phone-portrait', label: peer ? 'Connected' : 'Connect', off: !peer && f.noPhone, open: peer ? showPeer : undefined, onPress: () => (peer ? setOpen(!showPeer) : f.noPhone ? setNote(NO_PHONE) : router.push(`/connect?from=${id}`)) },
           { icon: 'people', label: 'Groups', onPress: () => router.push(`/person-groups?id=${id}`) },
           { icon: 'person-add', label: 'Invite to group', off: f.noPhone, onPress: () => (f.noPhone ? setNote(NO_PHONE) : router.push(`/person-invite?id=${id}`)) },
         ]} />
@@ -150,6 +152,7 @@ function PersonForm({ id, pick, person }: { id: string; pick?: string; person?: 
             <P mute size={13}>Blocking disconnects you and hides anything they send in groups you share. They are not told.</P>
           </Card>
         )}
+        {twice && <Links rows={[{ href: `/connected?id=${id}`, title: 'Is this someone you already added?', detail: 'Keep one entry instead of two', icon: 'people-outline' }]} />}
         {theirs && <Links rows={[{ href: `/sheet-view?from=${theirs}`, title: 'Their rescue sheet', detail: 'Who is in their home, and where to look', icon: 'home-outline' }]} />}
         <Field label="Name" value={f.name} onChangeText={(name) => put({ name })} placeholder="e.g. Jordan" />
         <Field label="Phone number" value={f.phone} onChangeText={(phone) => put({ phone })} keyboardType="phone-pad" placeholder="Used for calls and texts" />
