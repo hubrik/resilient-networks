@@ -1,6 +1,7 @@
 // Accept an invitation: scanned, opened from a link, or typed as a short code.
 // Shows who is asking, and what they will see, before anything is shared.
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { MyName, useMyName } from '../components/MyName';
 import { close, Page, Toggle } from '../components/Page';
@@ -15,7 +16,8 @@ import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
 export default function Join() {
-  const params = useLocalSearchParams<{ i?: string; '#'?: string }>();
+  const params = useLocalSearchParams<{ i?: string; '#'?: string; from?: string }>();
+  const db = useSQLiteContext();
   const t = useTheme();
   const engine = useEngine();
   const goHome = useGoHome();
@@ -66,8 +68,10 @@ export default function Join() {
         {!!name && (
           <Button label={connection ? 'Connect' : 'Join'} color={t.fire} onPress={() => run(async () => {
             const id = p ? await engine.acceptPayload(p, wasScanned(p), share) : await engine.acceptCode(code, preview!, share);
-            if (connection) goHome('/people');
-            else router.replace(`/group/${id}`);
+            if (!connection) return router.replace(`/group/${id}`);
+            const who = await db.getFirstAsync<{ id: string }>('SELECT id FROM people WHERE remote_user IN (?, ?)', p!.u, `key:${p!.v}`);
+            if (who) router.replace(`/connected?id=${who.id}${params.from ? `&from=${params.from}` : ''}`);
+            else goHome('/people');
           })} />
         )}
         {!online && <P mute size={14}>You are offline. That is fine: it finishes by itself when you have a connection.</P>}
