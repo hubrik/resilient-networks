@@ -90,6 +90,20 @@ npx eas-cli@latest build --profile production --auto-submit # TestFlight and Pla
 
 The server address and publishable key are in `eas.json`. They are not secrets: they ship inside the app. These need Apple and Google developer accounts. To let invitation links open from any text message, host a page with app links on your own domain and set `EXPO_PUBLIC_INVITE_URL`; until then invitations also include a short code to type.
 
+## Tell people about a new version
+
+Phones look at the public `app_releases` table when the app opens, at most every six hours. If it has a higher build number than theirs, a notice with an **Update** button shows on the main screens, and in Settings. "Not now" hides the notice for two weeks, or until the next version.
+
+Change the row only once everyone can install the build (for TestFlight, after Apple approves it for outside testers):
+
+```sql
+insert into app_releases (platform, build, url, note)
+values ('ios', 9, 'itms-beta://beta.itunes.apple.com/v1/app/6851782129', 'What is new, in a few words')
+on conflict (platform) do update set build = excluded.build, url = excluded.url, note = excluded.note, updated_at = now();
+```
+
+`url` must be a TestFlight, App Store or Google Play address (`src/lib/core/update.ts`); anything else is ignored. Once the app is in the App Store, change it to the App Store address. Copies of the app older than this feature show nothing.
+
 ## Run it
 
 ```bash

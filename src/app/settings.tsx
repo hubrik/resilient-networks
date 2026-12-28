@@ -6,12 +6,14 @@ import { Links, type LinkRow } from '../components/List';
 import { LockGate, unlock } from '../components/LockGate';
 import { Page, Toggle } from '../components/Page';
 import { P } from '../components/ui';
+import { UpdateCard } from '../components/UpdateToast';
 import { getSetting, setSetting, useQuery } from '../db';
 import { confirmOwner } from '../lib/account';
 import { disablePush, enablePush, pushPossible, type PushState } from '../lib/push';
 import { useRegion } from '../lib/region';
 import { enableReminders, remindersPossible } from '../lib/reminders';
 import { useEngine } from '../lib/sync';
+import { VERSION } from '../lib/update';
 
 const PUSH: Record<PushState, string> = {
   on: '', later: 'On. This finishes when you have a connection.', unavailable: 'Notifications are not available in this version of the app.',
@@ -34,6 +36,7 @@ function Menu() {
   const lock = useQuery((d) => getSetting(d, 'appLock', false), false);
   return (
     <>
+      <UpdateCard />
       <Links
         rows={[
           { href: '/sharing', title: "What I'm sharing", detail: 'Who sees your check-ins and where you are', icon: 'eye-outline' },
@@ -50,6 +53,7 @@ function Menu() {
         unlock();
         await setSetting(db, 'appLock', v);
       }} />
+      {!!VERSION && <P mute size={14}>Version {VERSION}</P>}
     </>
   );
 }
