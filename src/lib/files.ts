@@ -8,7 +8,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 /** The camera and picker leave copies in the app's temporary folder. */
-function discard(uri: string) {
+export function discard(uri: string) {
   try {
     if (/\/caches?\//i.test(uri)) new File(uri).delete();
   } catch {}

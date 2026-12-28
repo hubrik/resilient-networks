@@ -55,11 +55,13 @@ export type Person = {
 export const getPeople = (db: SQLiteDatabase) => db.getAllAsync<Person>('SELECT * FROM people ORDER BY name');
 const newId = (prefix: string) => `${prefix}${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
 export async function addPerson(db: SQLiteDatabase, p: Pick<Person, 'name' | 'role' | 'circle'> & { phone?: string; iCheckOn?: boolean; noPhone?: boolean; keyContact?: boolean }) {
+  const id = newId('p');
   await db.runAsync(
     'INSERT INTO people (id, name, role, circle, phone, i_check_on, no_phone, key_contact) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    newId('p'), p.name, p.role, p.circle, p.phone || null, p.iCheckOn ? 1 : 0, p.noPhone ? 1 : 0, p.keyContact ? 1 : 0,
+    id, p.name, p.role, p.circle, p.phone || null, p.iCheckOn ? 1 : 0, p.noPhone ? 1 : 0, p.keyContact ? 1 : 0,
   );
   changed();
+  return id;
 }
 export async function updatePerson(db: SQLiteDatabase, id: string, p: Pick<Person, 'name' | 'role' | 'circle' | 'phone' | 'i_check_on' | 'no_phone' | 'key_contact'>) {
   await db.runAsync(
@@ -70,6 +72,7 @@ export async function updatePerson(db: SQLiteDatabase, id: string, p: Pick<Perso
 }
 export async function removePerson(db: SQLiteDatabase, id: string) {
   await db.runAsync('DELETE FROM group_members WHERE person_id = ?', id);
+  await db.runAsync('DELETE FROM files WHERE id = ?', `person:${id}`);
   await db.runAsync('DELETE FROM people WHERE id = ?', id);
   changed();
 }

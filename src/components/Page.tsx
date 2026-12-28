@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { named } from '../lib/core/kind.ts';
 import { useWhere } from '../lib/nav';
 import { useTheme } from '../lib/theme';
+import { Face } from './Face';
 import { Button, Card, H, KEYBOARD, P } from './ui';
 
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -14,8 +15,10 @@ export const close = () => (router.canGoBack() ? router.back() : router.replace(
 type Whose = { id: string; name: string; type?: string };
 
 /** `closeLabel` puts a worded button on the right instead of the back arrow. Null leaves out both. */
-export function Page({ title, sub, group, link, closeLabel, onClose = close, action, fixed, children }: {
+export function Page({ title, sub, face, group, link, closeLabel, onClose = close, action, fixed, children }: {
   title: string; sub?: string;
+  /** The photo of the group this page is about. */
+  face?: string;
   /** Whose page this is. Its name stands under the title and opens the group. */
   group?: Whose | null;
   /** Something else to open from under the title. `spoken` is read aloud. */
@@ -37,6 +40,7 @@ export function Page({ title, sub, group, link, closeLabel, onClose = close, act
             <Ionicons name="chevron-back" size={28} color={t.lakeText} />
           </Pressable>
         )}
+        {!!face && <View style={{ marginRight: 8 }}><Face square name={title} src={face} size={40} /></View>}
         <View style={{ flex: 1 }}>
           <H size={18} max={1.7}>{title}</H>
           {!!group && <GroupName group={group} />}

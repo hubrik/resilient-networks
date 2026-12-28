@@ -1,4 +1,4 @@
-// The few things to do with someone, side by side at the top of their page.
+// The few things to do with someone, in a grid at the top of their page.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, Text, View } from 'react-native';
 import { useTheme } from '../lib/theme';
@@ -9,7 +9,14 @@ export type Action = { icon: keyof typeof Ionicons.glyphMap; label: string; onPr
   /** For one that shows or hides something below. */
   open?: boolean };
 
+const ACROSS = 3;
+
 export function Actions({ rows }: { rows: Action[] }) {
+  const lines = Array.from({ length: Math.ceil(rows.length / ACROSS) }, (_, i) => rows.slice(i * ACROSS, (i + 1) * ACROSS));
+  return <View style={{ gap: 8 }}>{lines.map((line) => <Line key={line[0].label} rows={line} />)}</View>;
+}
+
+function Line({ rows }: { rows: Action[] }) {
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -28,6 +35,8 @@ export function Actions({ rows }: { rows: Action[] }) {
           <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 13, fontWeight: '700', textAlign: 'center', color: t.ink }}>{label}</Text>
         </Pressable>
       ))}
+      {/* A short last line keeps its buttons as wide as the others. */}
+      {Array.from({ length: ACROSS - rows.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
     </View>
   );
 }

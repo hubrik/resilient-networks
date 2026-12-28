@@ -3,6 +3,8 @@ import test from 'node:test';
 import { getInvitable, getSharedGroups } from '../src/db/shared.ts';
 import { KINDS } from '../src/content/kinds.ts';
 import { NAMED, TYPE, named } from '../src/lib/core/kind.ts';
+import { findCard } from '../src/lib/core/contactmatch.ts';
+import { initials } from '../src/lib/core/initials.ts';
 import { inviteText } from '../src/lib/core/invitetext.ts';
 import { circleOf, readRole, writeRole } from '../src/lib/core/types.ts';
 import { migrate } from '../src/db/schema.ts';
@@ -93,4 +95,25 @@ test('one message carries every invitation', () => {
   assert.equal(inviteText([a]), 'Join Home on Resilient Networks, so we can check on each other in an emergency.\nx://a\nOr open the app and type the code AAA\nThis invitation expires in 7 days.');
   const both = inviteText([a, { group: 'Street', link: 'x://b', code: null }]);
   for (const part of ['Home (code AAA):\nx://a', 'Street:\nx://b', 'These invitations expire in 7 days.']) assert.ok(both.includes(part), part);
+});
+
+test('someone is found in this phone’s contacts by number, then by name, and never by guessing', () => {
+  const card = (id: string, name: string, ...phones: string[]) => ({ id, name, phoneNumbers: phones.map((number) => ({ number })) });
+  const cards = [card('a', 'Mom', '+1 250-555-0101'), card('b', 'Sam Lee', '(250) 555-0199'), card('c', 'Ana Lee', '250 555 0199'), card('d', 'Jo'), card('e', 'Jo', '911')];
+  const find = (name: string, phone: string) => findCard(cards, { name, phone })?.id ?? null;
+  assert.equal(find('Sonja', '(250) 555-0101'), 'a');
+  assert.equal(find('Ana Lee', '2505550199'), 'c', 'a shared number goes to the one with the name');
+  assert.equal(find('ana  lee', '2505550000'), 'c', 'an old number still finds the name');
+  assert.equal(find('Jo', ''), null, 'two with the same name');
+  assert.equal(find('Fire', '911'), 'e');
+  assert.equal(find('Nobody', ''), null);
+});
+
+test('initials stand in for a photo', () => {
+  assert.equal(initials('Sam Lee'), 'SL');
+  assert.equal(initials('Ana Maria de la Cruz'), 'AC');
+  assert.equal(initials('mom'), 'M');
+  assert.equal(initials('Émile (neighbour)'), 'É');
+  assert.equal(initials('Fire hall 2'), 'F2');
+  assert.equal(initials('  '), '');
 });

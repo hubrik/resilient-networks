@@ -4,10 +4,11 @@ import { Finder } from '../components/Finder';
 import { LockGate } from '../components/LockGate';
 import { Page } from '../components/Page';
 import { Button, P } from '../components/ui';
-import { CIRCLES } from '../content/recover';
+import { CIRCLES, type Circle } from '../content/recover';
 import { getPeople, useQuery, type Person } from '../db';
 import { getSharedGroups, type SharedGroup } from '../db/shared';
-import { byCircle, personRow } from '../lib/people';
+import { getFaces } from '../lib/faces';
+import { personRow } from '../lib/people';
 import { useTheme } from '../lib/theme';
 
 const add = () => router.push('/person/new?pick=1');
@@ -20,6 +21,7 @@ function Body() {
   const t = useTheme();
   const people = useQuery(getPeople, null as Person[] | null);
   const shared = useQuery(getSharedGroups, [] as SharedGroup[]);
+  const faces = useQuery((d) => getFaces(d), {} as Record<string, string>);
   if (!people) return null;
   if (!people.length) return (
     <>
@@ -27,6 +29,9 @@ function Body() {
       <Button label="Add from my contacts" color={t.fire} onPress={add} />
     </>
   );
-  const part = (local: boolean) => people.filter((p) => (p.circle === 'resources') === local).sort(byCircle).map((p) => personRow(p, t, shared));
-  return <Finder label="Search my people" parts={[{ rows: part(false) }, { title: CIRCLES.resources, rows: part(true) }]} />;
+  const parts = (Object.keys(CIRCLES) as Circle[])
+    .map((c) => ({ title: CIRCLES[c], rows: people.filter((p) => p.circle === c).map((p) => personRow(p, t, shared, faces[p.id])) }))
+    .filter((x) => x.rows.length);
+  // One heading over everyone says nothing.
+  return <Finder label="Search my people" parts={parts.length > 1 ? parts : [{ rows: parts[0].rows }]} />;
 }

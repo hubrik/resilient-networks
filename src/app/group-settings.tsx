@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FacePicker } from '../components/FacePicker';
 import { LeaveGroup } from '../components/LeaveGroup';
 import { Links, type LinkRow } from '../components/List';
 import { LocationShare } from '../components/LocationShare';
@@ -14,7 +15,9 @@ import { kindOf } from '../content/kinds';
 import { NO_LIVE, getGroup, getLive, getPeople, getRoom, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
 import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
+import { THUMB_MAX } from '../lib/core/pets.ts';
 import { PURPOSE_KEY, purposeOf } from '../lib/core/setup.ts';
+import { getGroupFaces } from '../lib/faces';
 import { useEngine } from '../lib/sync';
 import { useWork } from '../lib/todo';
 import { otherKind } from '../lib/core/kind.ts';
@@ -33,6 +36,7 @@ function Body({ id }: { id: string }) {
   const { group, members } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
   const { work } = useWork(id);
   const people = useQuery(getPeople, []).filter((p) => p.circle !== 'resources');
+  const face = useQuery(async (d) => (await getGroupFaces(d, id))[id], undefined as string | undefined, id);
   const [edit, setEdit] = useState<{ name: string; purpose: string } | null>(null);
   if (!group) return null;
   const on = group.state === 'active';
@@ -43,6 +47,9 @@ function Body({ id }: { id: string }) {
 
   return (
     <>
+      {((group.role === 'organizer' && on) || local) && engine && (
+        <FacePicker square name={group.name} src={face} max={THUMB_MAX} who={local ? 'People you invite to this group will see it.' : 'Everyone in this group sees it.'} onSave={(data) => engine.setGroupPhoto(id, data)} />
+      )}
       {!local && group.state !== 'left' && (
         <>
           <H size={17}>What this group can see</H>

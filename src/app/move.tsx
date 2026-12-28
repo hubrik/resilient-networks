@@ -66,7 +66,7 @@ export default function Move() {
     return (
       <Page title="Moved" closeLabel={null}>
         <P>Everything is on this phone now. On the old phone, tap “Erase this phone”. Your groups update here the next time you are online.</P>
-        <P mute size={14}>Damage photos stay on the old phone. Save any you need before erasing it.</P>
+        <P mute size={14}>Damage photos and photos of your people stay on the old phone. Save any you need before erasing it.</P>
         <Button label="Done" color={t.fire} onPress={() => { router.replace('/'); restart(); }} />
       </Page>
     );

@@ -11,6 +11,7 @@ import { Page } from '../../components/Page';
 import { Tile, Tiles } from '../../components/Tile';
 import { Button, Card, H, P, Progress } from '../../components/ui';
 import { getGroup, getSetting, setSetting, useQuery, type Group } from '../../db';
+import { getGroupFaces } from '../../lib/faces';
 import { joinError } from '../../lib/invites';
 import { useGroupParts } from '../../lib/groupparts';
 import { useTheme } from '../../lib/theme';
@@ -19,9 +20,10 @@ import { purposeOf } from '../../lib/core/setup.ts';
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { group } = useQuery((d) => getGroup(d, id), { group: null, members: [] }, id);
+  const face = useQuery(async (d) => (await getGroupFaces(d, id))[id], undefined as string | undefined, id);
   if (!group) return <Page title="Group"><P>This group is not on this phone.</P></Page>;
   return (
-    <Page title={group.name} sub={group.type} action={{ icon: 'settings-outline', label: 'Group settings', onPress: () => router.push(`/group-settings?group=${id}`) }}>
+    <Page title={group.name} sub={group.type} face={face} action={{ icon: 'settings-outline', label: 'Group settings', onPress: () => router.push(`/group-settings?group=${id}`) }}>
       <LockGate><GroupBody id={id} /></LockGate>
     </Page>
   );
