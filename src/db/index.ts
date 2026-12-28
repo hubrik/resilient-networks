@@ -249,6 +249,10 @@ export async function getRoom(db: SQLiteDatabase, groupId: string) {
 export const getStepDown = (db: SQLiteDatabase, groupId: string) =>
   db.getFirstAsync<{ error: string | null }>("SELECT error FROM ops WHERE group_id = ? AND kind = 'stepdown' ORDER BY id DESC LIMIT 1", groupId);
 
+/** People this organizer said yes to, whose yes has not reached the server yet. */
+export const getApproving = async (db: SQLiteDatabase, groupId: string) =>
+  (await db.getAllAsync<{ user: string }>("SELECT json_extract(body, '$.user') AS user FROM ops WHERE group_id = ? AND kind = 'approve' AND error IS NULL", groupId)).map((r) => r.user);
+
 /** What this phone wrote for a group and has not sent yet, by id. */
 export async function getUnsent(db: SQLiteDatabase, groupId: string): Promise<string[]> {
   return (await db.getAllAsync<{ id: string }>(

@@ -429,7 +429,35 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     changed();
   }
   const removeMember = (groupId: string, user: string, ban: boolean) => addOp('remove', groupId, { user, ban });
-  const approve = (groupId: string, user: string) => addOp('approve', groupId, { user });
+  /**
+   * Lets someone in who asked to join. The organizer is waiting to see it happen, so like opening the room it takes a
+   * turn of its own and brings only this group up to date. `later`: kept, and sent at the next connection.
+   */
+  async function approve(groupId: string, user: string): Promise<'added' | 'later'> {
+    const asked = () => db.getFirstAsync<{ error: string | null }>(
+      "SELECT error FROM ops WHERE group_id = ? AND kind = 'approve' AND json_extract(body, '$.user') = ? ORDER BY id DESC LIMIT 1", groupId, user,
+    );
+    // Not `changed`: that would start a full sync, and this one would have to wait for it.
+    if (!(await asked())) await db.runAsync("INSERT INTO ops (kind, group_id, body) VALUES ('approve', ?, ?)", groupId, JSON.stringify({ user }));
+    refreshed();
+    if (!sb || !online()) return 'later';
+    while (running) await running.catch(() => {});
+    const done = await new Promise<boolean>((resolve, reject) => {
+      takeTurn(() => pass(groupId).then((ok) => (resolve(ok), ok), (e) => (reject(e), false))).catch(() => {});
+    });
+    const op = await asked();
+    if (op?.error) {
+      await db.runAsync("DELETE FROM ops WHERE group_id = ? AND kind = 'approve' AND json_extract(body, '$.user') = ?", groupId, user);
+      refreshed();
+      throw new Error('That did not work. Check that you are still an organizer of this group, then try again.');
+    }
+    if (op) return 'later';
+    // The server says yes too when they are no longer there, so look.
+    if (done && !(await db.getFirstAsync("SELECT 1 FROM members WHERE group_id = ? AND user_id = ? AND status = 'active'", groupId, user))) {
+      throw new Error('They are no longer asking to join. They can ask again with an invitation.');
+    }
+    return 'added';
+  }
   /** Hands over without leaving. The server refuses it for the only organizer. */
   async function stepDown(groupId: string) {
     await db.runAsync("DELETE FROM ops WHERE group_id = ? AND kind = 'stepdown'", groupId);

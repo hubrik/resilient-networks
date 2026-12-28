@@ -1,14 +1,14 @@
 // Everyone in one group: how each person is, and what you can do for them.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Linking, Platform, Pressable, Text, View } from 'react-native';
 import { LockGate } from '../components/LockGate';
 import { Confirm, Page } from '../components/Page';
 import { when } from '../lib/when';
 import { ReadyScore } from '../components/Readiness';
 import { Button, Card, Chip, H, P } from '../components/ui';
-import { getGroup, useQuery } from '../db';
+import { getApproving, getGroup, useQuery, type Group, type LiveMember } from '../db';
 import { checkInTree } from '../lib/core/plan.ts';
 import { useRoster } from '../lib/roster';
 import { useEngine } from '../lib/sync';
@@ -24,7 +24,7 @@ export default function Everyone() {
 function Body({ id }: { id: string }) {
   const t = useTheme();
   const engine = useEngine();
-  const { group, live, organizer, active, lines, timers, late, pending, hidden } = useRoster(id);
+  const { group, live, organizer, active, lines, timers, late, hidden } = useRoster(id);
   const places = Object.fromEntries(useQuery((d) => d.getAllAsync<{ user_id: string; lat: number; lon: number; exact: number; at: number }>('SELECT * FROM locations WHERE group_id = ? AND lat IS NOT NULL', id), [], id).map((x) => [x.user_id, x]));
   const [open, setOpen] = useState<string | null>(null);
   if (!group || !engine || group.state !== 'active') return <P>This group is not active on this phone.</P>;
@@ -37,21 +37,7 @@ function Body({ id }: { id: string }) {
 
   return (
     <>
-      {organizer && pending.length > 0 && (
-        <>
-          <H size={17}>Would like to join</H>
-          {pending.map((m) => (
-            <Card key={m.user_id}>
-              <Text style={{ fontWeight: '700', color: t.ink }}>{m.name || 'Someone new'}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button label="Yes, I know them" color={t.safe} style={{ flex: 1 }} onPress={() => engine?.approve(id, m.user_id)} />
-                <Button label="No" ghost style={{ flex: 1 }} onPress={() => engine?.removeMember(id, m.user_id, false)} />
-              </View>
-            </Card>
-          ))}
-          <H size={17}>In the group</H>
-        </>
-      )}
+      {organizer && <Joining group={group} members={live.members} />}
       {rollcall && <P mute size={14}>Asking everyone since {when(rollcall.started_at)}. Tap a name to choose who checks on them.</P>}
       {lines.length === 0 && <P mute>No one else has joined yet.</P>}
       {lines.map((l) => {
@@ -130,3 +116,71 @@ function Body({ id }: { id: string }) {
     </>
   );
 }
+
+/** People who asked to join, and what came of each yes given here. */
+function Joining({ group, members }: { group: Group; members: LiveMember[] }) {
+  const t = useTheme();
+  const engine = useEngine();
+  const approving = useQuery((d) => getApproving(d, group.id), [], group.id);
+  /** Everyone said yes to since this page opened. */
+  const [yes, setYes] = useState<Record<string, 'working' | 'later' | 'added'>>({});
+  const [problem, setProblem] = useState('');
+  const nameOf = (m: LiveMember) => m.name || 'Someone new';
+  const pending = members.filter((m) => m.status === 'pending' && yes[m.user_id] !== 'added');
+  // Also when a yes given without a connection goes through while the page is open.
+  const added = members.filter((m) => yes[m.user_id] === 'added' || (yes[m.user_id] === 'later' && m.status === 'active'));
+  const text = added.length ? `${listed(added.map(nameOf))} ${added.length === 1 ? 'has' : 'have'} been added to ${group.name}.` : '';
+  // Android reads both out by itself, from the live regions below.
+  const news = problem || text;
+  useEffect(() => {
+    if (news && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(news);
+  }, [news]);
+
+  const approve = async (user: string) => {
+    if (!engine || yes[user] === 'working') return;
+    const set = (to?: 'working' | 'later' | 'added') => setYes(({ [user]: _, ...rest }) => (to ? { ...rest, [user]: to } : rest));
+    setProblem('');
+    set('working');
+    try {
+      set(await engine.approve(group.id, user));
+    } catch (e) {
+      set();
+      setProblem((e as Error).message);
+    }
+  };
+
+  return (
+    <>
+      {!!text && (
+        <View accessibilityLiveRegion="polite">
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Ionicons name="checkmark-circle" size={28} color={t.safeText} />
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: t.ink }}>{text}</Text>
+          </Card>
+        </View>
+      )}
+      {!!problem && <View accessibilityLiveRegion="polite"><Card><P>{problem}</P></Card></View>}
+      {pending.length > 0 && (
+        <>
+          <H size={17}>Would like to join</H>
+          {pending.map((m) => {
+            const working = yes[m.user_id] === 'working';
+            return (
+              <Card key={m.user_id}>
+                <Text style={{ fontWeight: '700', color: t.ink }}>{nameOf(m)}</Text>
+                {!working && approving.includes(m.user_id) ? <P mute>You said yes. They will be added when this phone next connects.</P> : (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Button label={working ? 'Adding' : 'Yes, I know them'} spoken={working ? `Adding ${nameOf(m)}` : undefined} busy={working} color={t.safe} style={{ flex: 1 }} onPress={() => void approve(m.user_id)} />
+                    {!working && <Button label="No" ghost style={{ flex: 1 }} onPress={() => engine?.removeMember(group.id, m.user_id, false)} />}
+                  </View>
+                )}
+              </Card>
+            );
+          })}
+        </>
+      )}
+      {(pending.length > 0 || added.length > 0) && <H size={17}>In the group</H>}
+    </>
+  );
+}
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
