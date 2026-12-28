@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { Loaded, Loading } from '../components/Loading';
 import { MenuFrame } from '../components/Menu';
 import { ReadyBridge } from '../components/Readiness';
+import { UpdateToast } from '../components/UpdateToast';
 import { DatabaseProvider } from '../db/provider';
 import { AlertsBridge } from '../lib/alerts';
 import { BluetoothBridge } from '../lib/bluetooth';
@@ -14,6 +15,7 @@ import { PushBridge } from '../lib/push';
 import { RegionBridge } from '../lib/region';
 import { RemindersBridge } from '../lib/reminders';
 import { SyncProvider } from '../lib/sync';
+import { UpdateBridge } from '../lib/update';
 import { WhereaboutsBridge } from '../lib/whereabouts';
 
 const full = { presentation: 'fullScreenModal', animation: 'slide_from_bottom' } as const;
@@ -44,14 +46,18 @@ export default function RootLayout() {
           <WhereaboutsBridge />
           <ReadyBridge />
           <BluetoothBridge />
-          <MenuFrame>
-            <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light', ...(loading && plain) }}>
-              {HOMES.map((name) => <Stack.Screen key={name} name={name} />)}
-              <Stack.Screen name="welcome" options={plain} />
-              {FULL_SCREEN.map((name) => <Stack.Screen key={name} name={name} options={full} />)}
-              {PAGES.map((name) => <Stack.Screen key={name} name={name} options={{ ...page, ...plain }} />)}
-            </Stack>
-          </MenuFrame>
+          <UpdateBridge />
+          <View style={{ flex: 1 }}>
+            <MenuFrame>
+              <Stack screenOptions={{ headerShown: false, animation: 'fade', statusBarStyle: 'light', ...(loading && plain) }}>
+                {HOMES.map((name) => <Stack.Screen key={name} name={name} />)}
+                <Stack.Screen name="welcome" options={plain} />
+                {FULL_SCREEN.map((name) => <Stack.Screen key={name} name={name} options={full} />)}
+                {PAGES.map((name) => <Stack.Screen key={name} name={name} options={{ ...page, ...plain }} />)}
+              </Stack>
+            </MenuFrame>
+            <UpdateToast />
+          </View>
           <BottomBar />
           <Loaded onReady={onReady} />
         </SyncProvider>
