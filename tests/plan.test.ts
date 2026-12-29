@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { covers, evacuations, weatherAlerts, type Ring } from '../src/lib/core/alerts.ts';
-import { checkInTree, dayAt, overdue, readDate, reminders } from '../src/lib/core/plan.ts';
+import { migrate } from '../src/db/schema.ts';
+import { checkinSent, timerSent } from '../src/lib/core/sent.ts';
+import { nodeDb } from './helpers.ts';
+import { answerTo, checkInTree, dayAt, overdue, readDate, reminders } from '../src/lib/core/plan.ts';
 
 const NOW = Date.parse('2026-12-21T06:00:00Z');
 const square = (x: number, y: number, s: number): Ring => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
@@ -62,7 +65,7 @@ test('dates that do not exist are refused', () => {
 test('reminders: only future ones, one per late person, and no names on the lock screen', () => {
   const HOUR = 3600_000;
   const r = reminders({
-    now: NOW, mine: { due: NOW + HOUR, done: false }, seasonal: true,
+    now: NOW, mine: { id: 't1', due: NOW + HOUR, done: false }, seasonal: true,
     others: [
       { user: 'ben', due: NOW + HOUR, done: 0, at: NOW, safeAt: null }, { user: 'ben', due: NOW + HOUR, done: 0, at: NOW, safeAt: null },
       { user: 'cy', due: NOW + HOUR, done: 1, at: NOW, safeAt: null }, { user: 'dee', due: NOW + HOUR, done: 0, at: NOW - 5, safeAt: NOW },
@@ -72,12 +75,51 @@ test('reminders: only future ones, one per late person, and no names on the lock
   assert.deepEqual(r.filter((x) => x.id.startsWith('late')).map((x) => x.id), ['late-ben']);
   assert.ok(!r.some((x) => /\b(ben|cy|dee)\b/.test(x.title + x.body)));
   assert.deepEqual(r.filter((x) => x.id.startsWith('kit')).map((x) => x.id), ['kit-k']);
-  assert.equal(r.filter((x) => x.id.startsWith('mine')).length, 2);
+  const mine = r.filter((x) => x.id.startsWith('mine'));
+  assert.deepEqual(mine.map((x) => x.id), ['mine-soon', 'mine-due', 'mine-again']);
+  assert.ok(mine.every((x) => x.ask?.timer === 't1' && x.ask.due === NOW + HOUR));
+  assert.ok(mine[2].at < r.find((x) => x.id === 'late-ben')!.at, 'asked again before others are told');
+  assert.ok(r.every((x) => x.id.startsWith('mine') || !x.ask), 'only my own check-in has buttons');
   assert.equal(r.filter((x) => x.id.startsWith('season')).length, 4);
   assert.ok(r.every((x) => x.at > NOW));
+});
+
+test('the buttons on a check-in reminder', () => {
+  const HOUR = 3600_000;
+  const timer = { id: 't1', due: NOW, done: false };
+  const ask = { timer: 't1', due: NOW };
+  assert.deepEqual(answerTo(timer, ask, 'safe', NOW), { do: 'safe' });
+  assert.deepEqual(answerTo(timer, ask, 'hour', NOW - 15 * 60_000), { do: 'extend', due: NOW + HOUR }, 'an hour from the deadline when early');
+  assert.deepEqual(answerTo(timer, ask, 'hour', NOW + 60_000), { do: 'extend', due: NOW + 60_000 + HOUR }, 'an hour from now when late');
+  // The same press arriving twice, or an old reminder still on the screen.
+  const moved = { ...timer, due: NOW + HOUR };
+  assert.deepEqual(answerTo(moved, ask, 'hour', NOW), { do: 'nothing' });
+  assert.deepEqual(answerTo(moved, ask, 'safe', NOW), { do: 'safe' });
+  for (const t of [null, { ...timer, done: true }, { ...timer, id: 't2' }]) for (const a of ['safe', 'hour'] as const) assert.deepEqual(answerTo(t, ask, a, NOW), { do: 'nothing' });
 });
 
 test('a meeting takes its day from one picker and its time from the other', () => {
   const at = dayAt(readDate('2027-03-14', '23:59')!, readDate('2026-12-22', '19:30')!);
   assert.equal(at, readDate('2027-03-14', '19:30'));
+});
+
+test('"Sent" is only said once every group has it', async () => {
+  const db = nodeDb();
+  await migrate(db);
+  assert.equal(await timerSent(db, 5), false, 'no groups');
+  for (const id of ['a', 'b']) await db.runAsync("INSERT INTO groups (id, name, kind, created_at, share_status, state) VALUES (?, ?, 'Neighbourhood', 1, 1, 'active')", id, id);
+  const have = (id: string, at: number) => db.runAsync("INSERT OR REPLACE INTO published (group_id, key, epoch, at) VALUES (?, 'timer', 1, ?)", id, at);
+  await have('a', 5);
+  assert.equal(await timerSent(db, 5), false, 'one group is missing');
+  await have('b', 4);
+  assert.equal(await timerSent(db, 5), false, 'one group has the old time');
+  await have('b', 6);
+  assert.equal(await timerSent(db, 5), true);
+
+  const id = (await db.runAsync("INSERT INTO outbox (kind, body, created_at) VALUES ('checkin', 'x', 1)")).lastInsertRowId;
+  assert.equal(await checkinSent(db, id), false);
+  await db.runAsync("UPDATE outbox SET done = 1, via = 'expired' WHERE id = ?", id);
+  assert.equal(await checkinSent(db, id), false, 'given up on');
+  await db.runAsync('UPDATE outbox SET sent_at = 2 WHERE id = ?', id);
+  assert.equal(await checkinSent(db, id), true);
 });

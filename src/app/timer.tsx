@@ -68,7 +68,7 @@ export default function Timer() {
           </Card>
           <Button label="Text my key contacts instead" ghost onPress={() => textKeyContacts(db, `I will check in by ${when(timer.due)}. If you have not heard from me by then, please call me. ${timer.note}`.trim()).then((r) => setSaid(r === 'sent' ? 'Text sent.' : r === 'no-contacts' ? 'No key contacts with a phone number yet. Add them in People.' : ''), () => {})} />
           {!!said && <P>{said}</P>}
-          <P mute size={14}>Extending or cancelling needs a connection to reach them. They get a sound only if they turned on Reminders.</P>
+          <P mute size={14}>Extending or cancelling needs a connection to reach them. They get a sound only if they turned on Reminders. You can also answer on the reminder itself: press and hold it for the buttons.</P>
         </>
       ) : (
         <>
