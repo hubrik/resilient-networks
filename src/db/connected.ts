@@ -35,7 +35,7 @@ export async function joinEntries(db: Writes, connected: string, byHand: string)
   const c = await db.getFirstAsync<{ remote_user: string | null }>('SELECT remote_user FROM people WHERE id = ?', connected);
   if (!c?.remote_user) return false;
   const kept = await db.runAsync(
-    `UPDATE people SET remote_user = c.remote_user, no_phone = 0, i_check_on = max(people.i_check_on, c.i_check_on), key_contact = max(people.key_contact, c.key_contact),
+    `UPDATE people SET remote_user = c.remote_user, member_user = NULL, no_phone = 0, i_check_on = max(people.i_check_on, c.i_check_on), key_contact = max(people.key_contact, c.key_contact),
        status = CASE WHEN coalesce(c.status_at, 0) > coalesce(people.status_at, 0) THEN c.status ELSE people.status END,
        status_at = CASE WHEN coalesce(c.status_at, 0) > coalesce(people.status_at, 0) THEN c.status_at ELSE people.status_at END
      FROM (SELECT * FROM people WHERE id = ?) AS c WHERE people.id = ? AND people.remote_user IS NULL`, connected, byHand,

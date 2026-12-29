@@ -51,6 +51,8 @@ export type Person = {
   id: string; name: string; role: string; circle: Circle; phone: string | null;
   status: Status; status_at: number | null; i_check_on: number; no_phone: number;
   key_contact: number; remote_user: string | null;
+  /** The group member I said this is. Never proof of who they are, and never used for check-ins. */
+  member_user: string | null;
 };
 export const getPeople = (db: SQLiteDatabase) => db.getAllAsync<Person>('SELECT * FROM people ORDER BY name');
 const newId = (prefix: string) => `${prefix}${Date.now()}${Math.random().toString(36).slice(2, 6)}`;

@@ -9,7 +9,7 @@ export interface Db {
   getAllAsync<T>(sql: string, ...args: (string | number | null)[]): Promise<T[]>;
 }
 
-const VERSION = 19;
+const VERSION = 20;
 
 export async function migrate(db: Db) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -167,5 +167,9 @@ export async function migrate(db: Db) {
   `);
   // Read every group again: the last version skipped the photo of a group.
   if (v < 19) await db.execAsync('UPDATE groups SET cursor = 0');
+  if (v < 20) await db.execAsync(`
+    -- The group member this phone's owner says this person is. Only used to show groups: unlike remote_user, it is not a connection.
+    ALTER TABLE people ADD COLUMN member_user TEXT;
+  `);
   await db.execAsync(`PRAGMA user_version = ${VERSION}`);
 }
