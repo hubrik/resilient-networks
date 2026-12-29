@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getInvitable, getSharedGroups } from '../src/db/shared.ts';
+import { getInvitable, getMembers, getSaid, getSharedGroups, setSaid } from '../src/db/shared.ts';
 import { KINDS } from '../src/content/kinds.ts';
 import { NAMED, TYPE, named } from '../src/lib/core/kind.ts';
 import { findCard } from '../src/lib/core/contactmatch.ts';
@@ -8,6 +8,7 @@ import { initials } from '../src/lib/core/initials.ts';
 import { inviteText } from '../src/lib/core/invitetext.ts';
 import { circleOf, readRole, writeRole } from '../src/lib/core/types.ts';
 import { migrate } from '../src/db/schema.ts';
+import { joinEntries } from '../src/db/connected.ts';
 import { nodeDb } from './helpers.ts';
 
 test('someone can be several types, with own words after them', () => {
@@ -51,6 +52,64 @@ test('shared groups come only from connected phones, and never show hidden membe
   await group('not let in yet', { status: 'pending' });
   const got = await getSharedGroups(db);
   assert.deepEqual(got.map((g) => [g.person, g.name]), [['linked', 'hidden, I organize'], ['linked', 'street']]);
+});
+
+test('I can say which member someone is, which shows our groups and nothing more', async () => {
+  const db = nodeDb();
+  await migrate(db);
+  await db.runAsync("INSERT INTO people (id, name, circle, remote_user) VALUES ('sonja', 'Sonja', 'family', NULL), ('ben', 'Ben', 'family', 'u2'), ('new', 'Sonja L', 'family', NULL)");
+  const group = (id: string, o: { kind?: string; broadcast?: number; role?: string; room?: string } = {}) =>
+    db.runAsync("INSERT INTO groups (id, name, kind, created_at, state, role, broadcast, room_of) VALUES (?, ?, ?, 1, 'active', ?, ?, ?)", id, id, o.kind ?? 'Family', o.role ?? 'member', o.broadcast ?? 0, o.room ?? null);
+  const join = (g: string, u: string, name: string, status = 'active') => db.runAsync("INSERT INTO members (group_id, user_id, role, status, name) VALUES (?, ?, 'member', ?, ?)", g, u, status, name);
+  await group('home');
+  await group('street');
+  await group('hidden', { broadcast: 1 });
+  await group('hidden, mine', { broadcast: 1, role: 'organizer' });
+  await group('one to one', { kind: 'Connection' });
+  await group('room', { room: 'street' });
+  for (const g of ['home', 'street', 'hidden', 'hidden, mine', 'one to one', 'room']) await join(g, 'u1', 'Sonja');
+  await join('home', 'me', 'Me');
+  await join('home', 'u2', 'Ben');
+  await join('home', 'u3', 'Sonja');
+  await join('home', 'u4', 'Blocked');
+  await join('home', 'u5', '');
+  await join('home', 'u6', 'Waiting', 'pending');
+  await join('hidden', 'u7', 'Hidden organizer');
+  await db.runAsync("INSERT INTO peers (user_id, sign_pub, box_pub, blocked) VALUES ('u4', 's', 'b', 1), ('u1', 's', 'b', 0)");
+  const members = async () => (await getMembers(db as never, 'me')).map((m) => ({ ...m }));
+  const shared = async (id: string) => (await getSharedGroups(db as never)).filter((g) => g.person === id).map((g) => g.name);
+
+  assert.deepEqual(await shared('sonja'), [], 'nobody is matched by name');
+  const list = await members();
+  assert.deepEqual(list.map((m) => m.user).sort(), ['u1', 'u3']);
+  assert.equal(list.find((m) => m.user === 'u1')!.groups, 'hidden, mine, home, street');
+
+  assert.equal(await setSaid(db as never, 'sonja', 'u1'), true);
+  assert.deepEqual(await shared('sonja'), ['hidden, mine', 'home', 'street']);
+  assert.deepEqual({ ...(await getSaid(db as never, 'sonja')) }, { name: 'Sonja', verified: 0 });
+  assert.deepEqual((await members()).map((m) => m.user), ['u3'], 'one member is one person');
+  assert.equal((await getInvitable(db as never, 'sonja')).find((g) => g.name === 'hidden, mine')!.there, 'active');
+  assert.equal((await db.getFirstAsync<{ remote_user: string | null }>("SELECT remote_user FROM people WHERE id = 'sonja'"))!.remote_user, null, 'not a connection');
+  await db.runAsync("UPDATE peers SET verified = 1 WHERE user_id = 'u1'");
+  assert.equal((await getSaid(db as never, 'sonja'))!.verified, 1);
+
+  await setSaid(db as never, 'sonja', null);
+  assert.deepEqual(await shared('sonja'), []);
+  assert.equal(await setSaid(db as never, 'ben', 'u1'), false, 'a connection is never replaced');
+
+  // Connecting in person replaces a wrong choice.
+  await setSaid(db as never, 'new', 'u3');
+  await db.runAsync("INSERT INTO people (id, name, circle, remote_user) VALUES ('scanned', 'Sonja', 'family', 'u1')");
+  await joinEntries(db as never, 'scanned', 'new');
+  assert.deepEqual(await shared('new'), ['hidden, mine', 'home', 'street']);
+  assert.equal(await getSaid(db as never, 'new'), null);
+  assert.ok((await members()).some((m) => m.user === 'u3'));
+
+  // Someone who leaves every group can be chosen again later.
+  await setSaid(db as never, 'sonja', 'u3');
+  await db.runAsync("DELETE FROM members WHERE user_id = 'u3'");
+  assert.deepEqual(await shared('sonja'), []);
+  assert.equal(await getSaid(db as never, 'sonja'), null);
 });
 
 test('a group’s name comes with the type it was started as, also when it is saved under another', async () => {

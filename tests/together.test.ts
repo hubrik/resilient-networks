@@ -152,6 +152,7 @@ test('upgrading turns off location sharing that an older version had switched on
   await db.execAsync("ALTER TABLE members DROP COLUMN organizer_until");
   await db.execAsync("ALTER TABLE groups DROP COLUMN room_of");
   for (const c of ['name', 'approval']) await db.execAsync(`ALTER TABLE invites DROP COLUMN ${c}`);
+  await db.execAsync("ALTER TABLE people DROP COLUMN member_user");
   await db.execAsync('PRAGMA user_version = 5');
   await migrate(db);
   assert.equal((await db.getFirstAsync<{ share_location: number }>('SELECT share_location FROM groups'))!.share_location, 0);
