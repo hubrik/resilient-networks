@@ -9,6 +9,7 @@ import { newIdentity, sealMessage } from '../src/lib/core/crypto.ts';
 import { decodeInvite } from '../src/lib/core/invite.ts';
 import { LETTER_FIELDS, looksSecret } from '../src/lib/core/letter.ts';
 import { THUMB_MAX, type PetData } from '../src/lib/core/pets.ts';
+import { timerSent } from '../src/lib/core/sent.ts';
 import { reminders } from '../src/lib/core/plan.ts';
 import { ageOf, giveSheet, gotSheets, HELP, pack, PEOPLE_MAX, refreshSheets, sentSheets, SHEET_FIELDS, sheetFor, sheetPeople, unpack, type Sheet } from '../src/lib/core/sheet.ts';
 import { overdueWords, readTrip, TRIP_FIELDS, tripOf } from '../src/lib/core/trip.ts';
@@ -244,7 +245,10 @@ test('trip details go with a timed check-in, stay out of groups that hide member
   // Bo sets out. Ana organizes both groups, so she gets both timers.
   await b.db.runAsync('UPDATE groups SET share_status = 1');
   await b.engine.startTimer(Date.now() + 3600_000, 'Hiking', { route: 'Pulpit Rock' });
+  const at = JSON.parse((await b.one("SELECT value FROM settings WHERE key = 'timer'"))!.value).at as number;
+  assert.equal(await timerSent(b.db, at), false, 'not sent until it is');
   await rounds(b, a);
+  assert.equal(await timerSent(b.db, at), true);
   const trips = () => a.all<{ name: string; trip: string }>('SELECT g.name, t.trip FROM timers t JOIN groups g ON g.id = t.group_id ORDER BY g.name');
   assert.deepEqual((await trips()).map((r) => [r.name, r.trip]), [['Elm', '{"route":"Pulpit Rock"}'], ['Town', '']]);
   await b.engine.endTimer();

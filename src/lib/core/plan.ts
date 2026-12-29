@@ -36,10 +36,22 @@ export function dayAt(day: number, time: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h.getHours(), h.getMinutes()).getTime();
 }
 
-export type Reminder = { id: string; at: number; title: string; body: string; url: string };
+export type Reminder = { id: string; at: number; title: string; body: string; url: string; ask?: Ask };
+/** Which timed check-in a reminder asks about. Such a reminder has buttons to answer it. */
+export type Ask = { timer: string; due: number };
+export type Answer = 'safe' | 'hour';
+/**
+ * What to do when a button on a reminder is pressed. An old reminder can still be on the screen after the
+ * check-in is over or has moved, and the same press can arrive twice, so "1 more hour" only counts once.
+ */
+export function answerTo(timer: { id: string; due: number; done: boolean } | null, ask: Ask, answer: Answer, now: number): { do: 'safe' } | { do: 'extend'; due: number } | { do: 'nothing' } {
+  if (!timer || timer.done || timer.id !== ask.timer) return { do: 'nothing' };
+  if (answer === 'safe') return { do: 'safe' };
+  return timer.due === ask.due ? { do: 'extend', due: Math.max(timer.due, now) + 3600_000 } : { do: 'nothing' };
+}
 export type ReminderInput = {
   now: number;
-  mine: { due: number; done: boolean } | null;
+  mine: { id: string; due: number; done: boolean } | null;
   others: { user: string; due: number; done: number; at: number; safeAt: number | null }[];
   kit: { id: string; what: string; expires: number }[];
   meetings: { id: string; what: string; when: number }[];
@@ -63,8 +75,11 @@ export function reminders(x: ReminderInput): Reminder[] {
     if (r.at > x.now) out.push(r);
   };
   if (x.mine && !x.mine.done) {
-    add({ id: 'mine-soon', at: x.mine.due - 15 * MIN, title: 'Check in soon', body: 'Your timed check-in is due in 15 minutes.', url: '/timer' });
-    add({ id: 'mine-due', at: x.mine.due, title: 'Are you okay?', body: 'Your timed check-in is due now. Tap to tell your people you are safe.', url: '/timer' });
+    const ask = { timer: x.mine.id, due: x.mine.due };
+    add({ id: 'mine-soon', at: x.mine.due - 15 * MIN, title: 'Check in soon', body: 'Your timed check-in is due in 15 minutes.', url: '/timer', ask });
+    add({ id: 'mine-due', at: x.mine.due, title: 'Are you okay?', body: 'Your timed check-in is due now. Tap to tell your people you are safe.', url: '/timer', ask });
+    // Once more before their phones say you are late, in case the first was missed or the answer was not saved.
+    add({ id: 'mine-again', at: x.mine.due + 3 * MIN, title: 'Are you okay?', body: 'No answer from you yet. Your people will soon see you as late.', url: '/timer', ask });
   }
   const seen = new Set<string>();
   for (const o of x.others) {

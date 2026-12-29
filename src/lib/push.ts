@@ -3,11 +3,14 @@
 // decrypted here on the phone.
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { router } from 'expo-router';
+import type { NotificationResponse } from 'expo-notifications';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { getSetting, setSetting } from '../db';
+import type { Ask } from './core/plan.ts';
+import { answerOf, answerReminder } from './reminders';
 import { supabase, syncNow, useEngine } from './sync';
 
 // Push does not work in Expo Go, and on Android even loading it there fails.
@@ -75,13 +78,19 @@ export function PushBridge() {
         void syncNow();
         if (typeof url === 'string' && ROUTES.includes(url)) router.push(url as '/people');
       };
+      const respond = (r: NotificationResponse, late: boolean) => {
+        N.clearLastNotificationResponse(); // or it would count again the next time this runs
+        const data = r.notification.request.content.data;
+        const answer = answerOf(r.actionIdentifier);
+        // An iPhone can hold a press until the app is next opened, maybe hours later. "I'm safe" would then
+        // carry the wrong time, so the check-in opens instead.
+        if (answer && data?.ask && !(late && Platform.OS === 'ios' && AppState.currentState !== 'background')) void answerReminder(db, engine, answer, data.ask as Ask).catch(() => {});
+        else open(data?.url);
+      };
       const last = N.getLastNotificationResponse();
-      if (last) {
-        open(last.notification.request.content.data?.url);
-        N.clearLastNotificationResponse();
-      }
+      if (last) respond(last, true);
       const a = N.addNotificationReceivedListener(() => void syncNow());
-      const b = N.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data?.url));
+      const b = N.addNotificationResponseReceivedListener((r) => respond(r, false));
       off = () => {
         a.remove();
         b.remove();
