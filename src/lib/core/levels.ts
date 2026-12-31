@@ -8,6 +8,8 @@ export type Levels = Record<Level, LevelState>;
 
 export type LevelInfo = {
   id: Level; name: string; icon: 'home' | 'people' | 'business';
+  /** Who is in it, in a few words. */
+  who: string;
   /** The kinds of group someone can start here, the usual one first. */
   kinds: string[];
   /** Said on Home, and at the top of its page. */
@@ -23,14 +25,14 @@ export type LevelInfo = {
 
 export const LEVELS: LevelInfo[] = [
   {
-    id: 'family', name: 'Family', icon: 'home', kinds: ['Family'],
+    id: 'family', name: 'Family', who: 'The people at home, or closest to you', icon: 'home', kinds: ['Family'],
     title: 'Find or start your family group', why: 'The people at home, or closest to you. You share one plan, and see that everyone is okay.',
     ask: 'Does your family already have a group?',
     message: 'I’m getting ready for emergencies with the Resilient Networks app. Does our family already have a group there? If so, please send me an invitation. If not, I’ll start one.',
     none: 'If you live alone, start one with whoever is closest to you.',
   },
   {
-    id: 'near', name: 'Circles', icon: 'people', kinds: ['Neighbourhood', 'Extended family', 'Friends', 'Community'],
+    id: 'near', name: 'Circles', who: 'Neighbours, relatives and friends', icon: 'people', kinds: ['Neighbourhood', 'Extended family', 'Friends', 'Community'],
     title: 'Find or start a group in your circles', why: 'The people beyond your home you can count on: neighbours, relatives and friends. Neighbours can often reach you first.',
     ask: 'Do your circles already have a group?',
     message: 'I’m getting ready for emergencies with the Resilient Networks app. Do you have a group there for our neighbourhood, relatives or friends? If so, please send me an invitation. If not, I’d like to start one.',
@@ -38,7 +40,7 @@ export const LEVELS: LevelInfo[] = [
     none: 'Two groups for the same people split them up, so check first.',
   },
   {
-    id: 'town', name: 'Town', icon: 'business', kinds: ['City', 'Region'],
+    id: 'town', name: 'Town', who: 'Everyone in your town', icon: 'business', kinds: ['City', 'Region'],
     title: 'Find or start your town’s group', why: 'So the whole town hears the same news, and neighbourhoods can help each other.',
     ask: 'Does your town already have a group?',
     message: 'I’m getting ready for emergencies with the Resilient Networks app. Do you know if our town already has a group there? If so, please send me an invitation.',
