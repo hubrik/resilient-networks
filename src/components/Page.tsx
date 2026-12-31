@@ -2,13 +2,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { named } from '../lib/core/kind.ts';
 import { useWhere } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 import { Face } from './Face';
-import { Button, Card, H, KEYBOARD, P } from './ui';
+import { ScrollAway } from './ScrollAway';
+import { Button, Card, H, P } from './ui';
 
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -32,33 +33,31 @@ export function Page({ title, sub, face, group, link, closeLabel, onClose = clos
   const t = useTheme();
   const { home, covered } = useWhere();
   const barBelow = !!home && !covered;
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 60, paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
+      {closeLabel === undefined && (
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <Ionicons name="chevron-back" size={28} color={t.lakeText} />
+        </Pressable>
+      )}
+      {!!face && <View style={{ marginRight: 8 }}><Face square name={title} src={face} size={40} /></View>}
+      <View style={{ flex: 1 }}>
+        <H size={18} max={1.7}>{title}</H>
+        {!!group && <GroupName group={group} />}
+        {link && <SubLink {...link} />}
+        {!!sub && <P mute size={13}>{sub}</P>}
+      </View>
+      {closeLabel && <Button label={closeLabel} ghost onPress={onClose} max={1.5} />}
+      {action && (
+        <Pressable onPress={action.onPress} disabled={action.busy || action.disabled} accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{ busy: !!action.busy, disabled: !!(action.busy || action.disabled) }} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: action.disabled ? 0.4 : pressed ? 0.6 : 1 })}>
+          {action.busy ? <ActivityIndicator color={t.lakeText} /> : <Ionicons name={action.icon} size={24} color={t.lakeText} />}
+        </Pressable>
+      )}
+    </View>
+  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.card }} edges={barBelow ? ['top', 'left', 'right'] : undefined}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 60, paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: t.line }}>
-        {closeLabel === undefined && (
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Ionicons name="chevron-back" size={28} color={t.lakeText} />
-          </Pressable>
-        )}
-        {!!face && <View style={{ marginRight: 8 }}><Face square name={title} src={face} size={40} /></View>}
-        <View style={{ flex: 1 }}>
-          <H size={18} max={1.7}>{title}</H>
-          {!!group && <GroupName group={group} />}
-          {link && <SubLink {...link} />}
-          {!!sub && <P mute size={13}>{sub}</P>}
-        </View>
-        {closeLabel && <Button label={closeLabel} ghost onPress={onClose} max={1.5} />}
-        {action && (
-          <Pressable onPress={action.onPress} disabled={action.busy || action.disabled} accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{ busy: !!action.busy, disabled: !!(action.busy || action.disabled) }} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: action.disabled ? 0.4 : pressed ? 0.6 : 1 })}>
-            {action.busy ? <ActivityIndicator color={t.lakeText} /> : <Ionicons name={action.icon} size={24} color={t.lakeText} />}
-          </Pressable>
-        )}
-      </View>
-      {fixed ? <View style={{ flex: 1 }}>{children}</View> : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} {...KEYBOARD}>
-          {children}
-        </ScrollView>
-      )}
+      <ScrollAway gap={14} fixed={fixed} header={header}>{children}</ScrollAway>
     </SafeAreaView>
   );
 }
