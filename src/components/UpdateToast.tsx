@@ -4,9 +4,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
+import { barsAway, useBarHeight } from '../lib/bars';
 import { isEvacuation, touches } from '../lib/core/alerts.ts';
 import type { Release } from '../lib/core/update.ts';
 import { useMenu } from '../lib/menu';
@@ -32,13 +33,14 @@ export function UpdateToast() {
 function Toast({ release }: { release: Release }) {
   const t = useTheme();
   const db = useSQLiteContext();
+  const bar = useBarHeight();
   const [failed, setFailed] = useState(false);
   // Android reads it out by itself, from the live region below.
   useEffect(() => {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(TITLE);
   }, []);
   return (
-    <View pointerEvents="box-none" style={styles.place}>
+    <Animated.View pointerEvents="box-none" style={[styles.place, { bottom: bar + 34, transform: [{ translateY: barsAway.interpolate({ inputRange: [0, 1], outputRange: [0, bar] }) }] }]}>
       <View accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: t.lake, borderColor: t.dark ? t.line : t.lake }]}>
         <View style={{ flex: 1, minWidth: 150, gap: 2, paddingVertical: 4 }}>
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>{TITLE}</Text>
@@ -51,7 +53,7 @@ function Toast({ release }: { release: Release }) {
           </Pressable>
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -73,8 +75,8 @@ export function UpdateCard() {
 }
 
 const styles = StyleSheet.create({
-  // Clear of the Emergency button, which stands out above the bar.
-  place: { position: 'absolute', left: 0, right: 0, bottom: 34, paddingHorizontal: 12, alignItems: 'center' },
+  // `bottom` keeps it clear of the Emergency button, which stands out above the bar.
+  place: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 12, alignItems: 'center' },
   toast: {
     width: '100%', maxWidth: 560, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderRadius: 18, borderWidth: 1, paddingLeft: 16, paddingRight: 4, paddingVertical: 8,
     shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8,

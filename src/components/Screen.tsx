@@ -2,14 +2,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIsBottom } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 import { Mark, useMark } from './Mark';
 import { MenuButton } from './Menu';
 import { Page } from './Page';
-import { KEYBOARD, useOnline } from './ui';
+import { ScrollAway } from './ScrollAway';
+import { useOnline } from './ui';
 
 /** One icon on the right of the title. `label` is read aloud. */
 type Action = { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href };
@@ -58,10 +59,7 @@ export function Screen({ title, action, logo, children }: { title: string; actio
   if (!bottom) return <Page title={title} action={action && { ...action, onPress: () => router.push(action.href) }}>{children}</Page>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.lake }} edges={['top']}>
-      <Header title={title} action={action} logo={logo} />
-      <ScrollView style={{ flex: 1, backgroundColor: t.card }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} {...KEYBOARD}>
-        {children}
-      </ScrollView>
+      <ScrollAway gap={16} header={<Header title={title} action={action} logo={logo} />}>{children}</ScrollAway>
     </SafeAreaView>
   );
 }

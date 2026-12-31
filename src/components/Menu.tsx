@@ -4,6 +4,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBarHeight } from '../lib/bars';
 import { setMenu, useMenu } from '../lib/menu';
 import { HOMES, useGoHome, useWhere, type HomeHref } from '../lib/nav';
 import { useTheme } from '../lib/theme';
@@ -50,6 +51,7 @@ function Drawer({ open }: { open: boolean }) {
   const t = useTheme();
   const { home } = useWhere();
   const goHome = useGoHome();
+  const bar = useBarHeight();
   const [slide] = useState(() => new Animated.Value(0));
   // Stays drawn until it has slid away.
   const [drawn, setDrawn] = useState(false);
@@ -94,7 +96,7 @@ function Drawer({ open }: { open: boolean }) {
             <Text style={styles.brandText} maxFontSizeMultiplier={1.3}>Resilient Networks</Text>
           </View>
         </SafeAreaView>
-        <ScrollView contentContainerStyle={{ padding: 10, paddingBottom: 44, gap: 2 }}>
+        <ScrollView contentContainerStyle={{ padding: 10, paddingBottom: 44 + bar, gap: 2 }}>
           {ITEMS.map(({ href, part = href, label, detail, icon }) => {
             const on = part === home;
             return (
