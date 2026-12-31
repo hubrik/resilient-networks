@@ -4,10 +4,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSetting, useQuery } from '../db';
 import { useAlerts } from '../lib/alerts';
-import { barsAway, useBarHeight } from '../lib/bars';
+import { useBarHeight } from '../lib/bars';
 import { isEvacuation, touches } from '../lib/core/alerts.ts';
 import type { Release } from '../lib/core/update.ts';
 import { useMenu } from '../lib/menu';
@@ -40,7 +40,7 @@ function Toast({ release }: { release: Release }) {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(TITLE);
   }, []);
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.place, { bottom: bar + 34, transform: [{ translateY: barsAway.interpolate({ inputRange: [0, 1], outputRange: [0, bar] }) }] }]}>
+    <View pointerEvents="box-none" style={[styles.place, { bottom: bar + 34 }]}>
       <View accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: t.lake, borderColor: t.dark ? t.line : t.lake }]}>
         <View style={{ flex: 1, minWidth: 150, gap: 2, paddingVertical: 4 }}>
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>{TITLE}</Text>
@@ -53,7 +53,7 @@ function Toast({ release }: { release: Release }) {
           </Pressable>
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
