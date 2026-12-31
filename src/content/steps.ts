@@ -20,7 +20,7 @@ export type Task = Help & {
 } & ({ type: 'check' } | { type: 'text' } | { type: 'number' } | { type: 'choices'; options: string[]; none?: string });
 
 /** What the app can see for itself. */
-export type Seen = 'card' | 'notify' | 'map' | 'practice' | 'people' | 'docs' | 'group' | 'family';
+export type Seen = 'card' | 'notify' | 'map' | 'practice' | 'people' | 'docs';
 
 export type Step = {
   id: string;
@@ -150,19 +150,6 @@ export const STEPS: Step[] = [
       { key: 'gas', type: 'check', label: 'Have a way to travel', info: 'With a car, keep it at least half full or half charged. Without one, agree now with someone who could take you.' },
     ],
   },
-  {
-    id: 'groups',
-    title: 'Join or set up your groups',
-    minutes: 10,
-    summary: 'You are ready. Now get ready together',
-    why: 'People who know each other\'s plans find each other sooner, and share what they have.',
-    tasks: [
-      { key: 'first', type: 'check', label: 'Join a group, or start one', go: { label: 'Join or start a group', href: '/add' }, auto: 'group', sees: 'You are in a group' },
-      { key: 'family', type: 'check', label: 'If you live with others, set up a Family group', go: { label: 'Start a Family group', href: '/new-group?kind=Family' }, auto: 'family', sees: 'You have a Family group', info: 'Everyone at home can then share one household plan: where you meet, who you call, and who picks up the kids or pets. If you live alone, tick this and move on.' },
-      { key: 'near', type: 'check', label: 'Ask if there is a group where you live, work or study', info: 'Your street, building, school or workplace may have one. If not, you can start it.' },
-    ],
-  },
-
   {
     id: 'household',
     title: 'Say who is at home',

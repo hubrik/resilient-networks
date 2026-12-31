@@ -8,9 +8,9 @@ import { nodeDb } from './helpers.ts';
 
 const step = (id: string) => STEPS.find((s) => s.id === id)!;
 
-test('a person’s own list is about them, and ends with groups', () => {
+test('a person’s own list is only about them. Groups come after it', () => {
   const ids = personal(STEPS).map((s) => s.id);
-  assert.deepEqual(ids, ['app', 'warnings', 'people', 'papers', 'bag', 'stay', 'routes', 'groups']);
+  assert.deepEqual(ids, ['app', 'warnings', 'people', 'papers', 'bag', 'stay', 'routes']);
   // Supplies and the ways out are the same for everyone at home. The rest is never sent.
   assert.deepEqual(ids.filter((x) => !PERSONAL.includes(x)), ['stay', 'routes']);
   assert.deepEqual(STEPS.filter((s) => s.home).map((s) => s.id), ['household', 'plan', 'kit', 'firesmart']);

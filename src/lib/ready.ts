@@ -1,7 +1,7 @@
 // How far this person is with getting ready: what they answered, and what the app can see for itself.
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Seen, Step } from '../content/steps';
-import { getAnswers, getGroups, getSetting, type AllAnswers } from '../db';
+import { getAnswers, getSetting, type AllAnswers } from '../db';
 import { isBlank } from './core/card.ts';
 import { getOwners } from './plans';
 import { getMyCard } from './vital';
@@ -10,7 +10,6 @@ export type Ready = { answers: AllAnswers; seen: Seen[] };
 export const NOT_READ: Ready = { answers: {}, seen: [] };
 
 export async function getReady(db: SQLiteDatabase): Promise<Ready> {
-  const groups = (await getGroups(db)).filter((g) => g.state !== 'left');
   const any = async (sql: string) => !!(await db.getFirstAsync(sql));
   const facts: Record<Seen, boolean> = {
     card: !isBlank(await getMyCard(db)),
@@ -19,8 +18,6 @@ export async function getReady(db: SQLiteDatabase): Promise<Ready> {
     practice: await any('SELECT id FROM drills WHERE ended_at IS NOT NULL LIMIT 1'),
     people: await any('SELECT id FROM people LIMIT 1'),
     docs: await any("SELECT id FROM items WHERE group_id = '' AND kind = 'doc' AND removed = 0 LIMIT 1"),
-    group: groups.length > 0,
-    family: groups.some((g) => g.kind === 'Family'),
   };
   return { answers: await getAnswers(db), seen: (Object.keys(facts) as Seen[]).filter((k) => facts[k]) };
 }

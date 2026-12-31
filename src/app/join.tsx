@@ -2,21 +2,22 @@
 // Shows who is asking, and what they will see, before anything is shared.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MyName, useMyName } from '../components/MyName';
 import { close, Page, Toggle } from '../components/Page';
 import { Scanner } from '../components/Qr';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
 import { kindOf } from '../content/kinds';
 import type { InvitePreview } from '../lib/core/engine.ts';
+import { afterLevel, levelOf } from '../lib/core/levels.ts';
 import { CONNECTION, decodeInvite } from '../lib/core/invite.ts';
-import { useGoHome } from '../lib/nav';
+import { onward, useGoHome } from '../lib/nav';
 import { markScanned, wasScanned } from '../lib/invites';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
 
 export default function Join() {
-  const params = useLocalSearchParams<{ i?: string; '#'?: string; from?: string }>();
+  const params = useLocalSearchParams<{ i?: string; '#'?: string; from?: string; /** From the search for groups. */ code?: string; name?: string; type?: string; /** Part of the first setup. */ welcome?: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
   const engine = useEngine();
@@ -25,12 +26,17 @@ export default function Join() {
   const name = useMyName();
   const [scan, setScan] = useState(false);
   const [found, setFound] = useState('');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(params.code ?? '');
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [share, setShare] = useState(true);
   const [note, setNote] = useState('');
   const raw = found || params.i || params['#'] || '';
   const p = raw ? decodeInvite(raw) : null;
+
+  // Found in the search: the code is known, so nobody has to type it.
+  useEffect(() => {
+    if (engine && params.code) engine.previewCode(params.code).then(setPreview).catch((e: Error) => setNote(/fetch|network/i.test(e.message) ? 'Could not connect. Try again when you have internet.' : e.message));
+  }, [engine, params.code]);
 
   if (!engine || !syncConfigured()) return <Page title="Join a group"><P>Joining is not available in this version of the app.</P></Page>;
   const run = async (fn: () => Promise<void>) => {
@@ -48,11 +54,11 @@ export default function Join() {
     const kind = p?.k ?? preview!.kind;
     const wide = kind === 'City or region' || !!preview?.broadcast || !!p?.q;
     const { noLocation } = kindOf(kind) ?? {};
-    const title = connection ? `${p!.n || 'Someone'} wants to connect` : p?.g || preview?.label || kind;
+    const title = connection ? `${p!.n || 'Someone'} wants to connect` : p?.g || params.name || preview?.label || kind;
     return (
       <Page title={connection ? 'Connect' : 'Join a group'} closeLabel="Not now">
         <H size={24}>{title}</H>
-        {!connection && <P>{[kind, p?.n && `invited by ${p.n}`, preview && `${preview.members} ${preview.members === 1 ? 'member' : 'members'}`].filter(Boolean).join(' · ')}</P>}
+        {!connection && <P>{[params.type ?? kind, p?.n && `invited by ${p.n}`, preview?.members && `${preview.members} ${preview.members === 1 ? 'member' : 'members'}`].filter(Boolean).join(' · ')}</P>}
         {p && !wasScanned(p) && <P mute size={14}>Only accept if you were expecting this. Anyone can write any name in an invitation.</P>}
         <Card>
           <H size={17}>{connection ? 'What they will see' : wide ? 'What the organizers will see' : 'What members will see'}</H>
@@ -68,7 +74,8 @@ export default function Join() {
         {!!name && (
           <Button label={connection ? 'Connect' : 'Join'} color={t.fire} onPress={() => run(async () => {
             const id = p ? await engine.acceptPayload(p, wasScanned(p), share) : await engine.acceptCode(code, preview!, share);
-            if (!connection) return router.replace(`/group/${id}`);
+            const level = levelOf(kind);
+            if (!connection) return params.welcome && level ? onward(afterLevel(level)) : router.replace(`/group/${id}`);
             const who = await db.getFirstAsync<{ id: string }>('SELECT id FROM people WHERE remote_user IN (?, ?)', p!.u, `key:${p!.v}`);
             if (who) router.replace(`/connected?id=${who.id}${params.from ? `&from=${params.from}` : ''}`);
             else goHome('/people');
@@ -80,6 +87,7 @@ export default function Join() {
     );
   }
 
+  if (params.code && !note) return <Page title="Join a group"><P mute>One moment…</P></Page>;
   return (
     <Page title="Join a group" onClose={close}>
       {!!raw && <Card><P>That invitation could not be read. Ask for a new one, or type the short code.</P></Card>}

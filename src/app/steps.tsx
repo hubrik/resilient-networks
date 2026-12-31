@@ -4,10 +4,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Links } from '../components/List';
 import { Page } from '../components/Page';
 import { StepList } from '../components/StepList';
-import { Button, P } from '../components/ui';
+import { Button, H, P } from '../components/ui';
 import { personal, progress } from '../content/steps';
-import { setSetting, useQuery } from '../db';
+import { getGroups, setSetting, useQuery } from '../db';
 import { getFireRisk, getReady, homeSteps, NOT_READ } from '../lib/ready';
+import { LEVELS, levelsOf } from '../lib/core/levels.ts';
 import { useRegion } from '../lib/region';
 
 export default function Steps() {
@@ -15,6 +16,7 @@ export default function Steps() {
   const db = useSQLiteContext();
   const { answers, seen } = useQuery(getReady, NOT_READ);
   const fire = useQuery<boolean | null>(getFireRisk, null);
+  const levels = levelsOf(useQuery(getGroups, []));
   const { steps } = useRegion();
   if (part === 'home') return (
     <Page title="Your home">
@@ -28,6 +30,8 @@ export default function Steps() {
   return (
     <Page title="Getting ready" sub={`${done} of ${mine.length} steps done`}>
       <StepList steps={mine} answers={answers} seen={seen} />
+      <H size={18}>Then the people around you</H>
+      <Links rows={LEVELS.map((l) => ({ href: `/level?at=${l.id}`, icon: levels[l.id] === 'in' ? 'checkmark-circle' : `${l.icon}-outline`, title: l.name, detail: { in: 'You have a group', waiting: 'Waiting for an organizer', none: l.title }[levels[l.id]] }))} />
       <Links rows={[{ href: '/steps?part=home', icon: 'home-outline', title: 'Your home', detail: 'Household plan, who is at home and a shared kit list' }]} />
     </Page>
   );

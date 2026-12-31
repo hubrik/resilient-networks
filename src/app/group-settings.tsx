@@ -13,6 +13,7 @@ import { ReadyToggle } from '../components/Readiness';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
 import { kindOf } from '../content/kinds';
 import { NO_LIVE, getGroup, getLive, getPeople, getRoom, getStepDown, setGroupShare, setQuiet, toggleMember, useQuery } from '../db';
+import { canList } from '../lib/core/levels.ts';
 import { canLink } from '../lib/core/links.ts';
 import { REPLIES_KEY } from '../lib/core/news.ts';
 import { THUMB_MAX } from '../lib/core/pets.ts';
@@ -82,6 +83,9 @@ function Body({ id }: { id: string }) {
 
       <H size={17}>About this group</H>
       {on && <Links rows={[{ href: `/log?group=${id}`, title: 'What organizers did', detail: 'Everyone in the group can see this', icon: 'list-outline' }, ...(canLink(group.kind) ? [{ href: `/linked?group=${id}`, title: 'Linked groups', detail: 'Your community, city or region', icon: 'git-network-outline' } as LinkRow] : [])]} />}
+      {((group.role === 'organizer' && on) || local) && engine && canList(group.kind) && (
+        <Links rows={[{ href: `/listing?group=${id}`, title: 'Let people find this group', detail: 'Show its name and area in the search', icon: 'search-outline' }]} />
+      )}
       {((group.role === 'organizer' && on) || local) && engine && (edit ? (
         <Card style={{ gap: 10 }}>
           <Field label="Group name" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={80} />

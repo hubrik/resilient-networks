@@ -44,8 +44,9 @@ export function whoSees(k: Kind, quiet: boolean): string[] {
   ];
 }
 
-/** A name to start from. `hood` is what the person called their neighbourhood. */
-export function nameIdea(kind: string, me: string, hood: string): string {
+/** A name to start from. `hood` and `town` are what the person called where they live. */
+export function nameIdea(kind: string, me: string, hood: string, town = ''): string {
+  if (kind === 'City') return town;
   if (kind === 'Neighbourhood' || kind === 'Community') return hood;
   if (!me) return '';
   return kind === 'Family' ? `${me}'s family` : kind === 'Extended family' ? `${me}'s relatives` : kind === 'Friends' ? `${me}'s friends` : '';
