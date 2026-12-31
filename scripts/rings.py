@@ -1,8 +1,8 @@
 # Makes the pictures in assets/rings: a person at the centre of four rings, drawn with Blender.
 #   pip install bpy pillow
-#   python3 scripts/rings.py /tmp/rings 1200 64 all
-# It writes the whole scene with every ring dim (base) and each ring lit on its own. Crop all five to the same box and save
-# them as webp: base, ring0 = you, ring1 = family, ring2 = near, ring3 = town. src/components/Rings.tsx lays them on top of each other.
+#   python3 scripts/rings.py /tmp/rings 1200 64
+# It draws each ring by itself, once dim and once lit, and the person, so that src/components/Rings.tsx can lift a ring out of
+# the picture. Copy /tmp/rings/webp to assets/rings, and the numbers it prints to LAYERS in Rings.tsx.
 import bpy, math, sys
 from mathutils import Vector
 out=sys.argv[1]; W=int(sys.argv[2]); S=int(sys.argv[3])
@@ -83,15 +83,25 @@ area((-5,-5,8),620,3,'fff1e0'); area((6,3,5),330,3,'bfe3ff'); area((0,-8,3),120,
 cam=bpy.data.cameras.new('c'); cam.lens=60; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 co.location=(0,-14.6,8.6); co.rotation_euler=(Vector((0,0,.55))-co.location).to_track_quat('-Z','Y').to_euler()
 def shot(n): sc.render.filepath=f'{out}/{n}.png'; bpy.ops.render.render(write_still=True)
-which=sys.argv[4] if len(sys.argv)>4 else 'all'
-def light(i,on):
-    R[i].data.materials[0]=lit[i] if on else dim
-if which=='test':
-    shot('dim'); light(0,1);light(1,1); shot('half'); light(2,1);light(3,1); shot('full')
-else:
-    shot('base')
-    for i in range(4):
-        light(i,1)
-        for o in (*R,*pieces): o.is_holdout = o is not R[i]
-        shot(f'ring{i}'); light(i,0)
-        for o in (*R,*pieces): o.is_holdout=False
+# Each thing alone, whole, as if nothing stood in front of it. The rest still casts its light and shade on it.
+def alone(keep,n):
+    for o in (*R,*pieces): o.visible_camera = o in keep
+    shot(n)
+for i,name in enumerate(('you','family','near','town')):
+    alone([R[i]],name)
+    R[i].data.materials[0]=lit[i]; alone([R[i]],name+'-lit'); R[i].data.materials[0]=dim
+alone(pieces,'person')
+# Where the middle of each ring is in the picture: the half below it is in front of whatever stands inside.
+from bpy_extras.object_utils import world_to_camera_view
+mid=[(1-world_to_camera_view(sc,co,Vector((0,0,h/2))).y)*sc.render.resolution_y for h in (.46,.34,.22,.12)]
+from PIL import Image
+import os
+names=('you','family','near','town','person'); pic=lambda n: Image.open(f'{out}/{n}.png').convert('RGBA')
+box=lambda n: pic(n).getchannel('A').point(lambda a: 255 if a>8 else 0).getbbox()
+boxes={n:box(n) for n in names}; all4=[f(b[k] for b in boxes.values()) for k,f in enumerate((min,min,max,max))]
+os.makedirs(f'{out}/webp',exist_ok=True); w,h=all4[2]-all4[0],all4[3]-all4[1]
+print('SHAPE',w,h)
+for i,n in enumerate(names):
+    b=boxes[n]
+    for x in ((n,) if n=='person' else (n,n+'-lit')): pic(x).crop(b).save(f'{out}/webp/{x}.webp',quality=84,method=6,alpha_quality=92)
+    print(n,'x',b[0]-all4[0],'y',b[1]-all4[1],'w',b[2]-b[0],'h',b[3]-b[1],*(('mid',round(mid[i]-b[1])) if i<4 else ()))
