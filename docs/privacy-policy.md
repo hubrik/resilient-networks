@@ -27,6 +27,8 @@ This happens only if you connect with someone, join or create a group, turn on n
 | Which accounts are in which group, who organizes it, and the group's kind and size | To deliver messages | Until you leave, or delete your account |
 | Encrypted messages, with when they were sent and their size. We cannot read them | To deliver them | Check-ins 30 days, locations 3 days, anything else up to 400 days after it was last sent |
 | A group's name, only if an organizer makes a poster or short code | To show people what they are joining | Until about a week after the invitation expires |
+| A neighbourhood or town group's name, type and area, only if an organizer lets people find it. Anyone who uses the app can then see them | So that people join it instead of starting a second one | Until an organizer takes it out of the search, or about 90 days after an organizer last used the app |
+| That you searched for a group, but not what you searched for | To stop someone from copying the whole list | One day |
 | Your email address, only if you add one | To get you back into your groups | Until you delete your account |
 | A notification address for your phone, only if you turn notifications on | To tell your phone there is something new | Until you turn them off, or delete your account |
 

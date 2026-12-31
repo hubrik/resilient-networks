@@ -1,4 +1,4 @@
-// The first minute: name, where you live, who is at home, then a first win.
+// The first minutes, from the inside out: you, then your family, your neighbourhood and your town (level.tsx).
 // Everything can be skipped, and Emergency works from the first screen.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,7 +7,9 @@ import { Text, View } from 'react-native';
 import { saveMyName } from '../components/MyName';
 import { Page } from '../components/Page';
 import { Button, Card, Chip, Field, H, P } from '../components/ui';
-import { setAnswer, setSetting } from '../db';
+import { Rings } from '../components/Rings';
+import { getPeople, setAnswer, setSetting, useQuery } from '../db';
+import { onward } from '../lib/nav';
 import { useRegion } from '../lib/region';
 import { useTheme } from '../lib/theme';
 
@@ -20,20 +22,24 @@ export default function Welcome() {
   const t = useTheme();
   const region = useRegion();
   const [name, setName] = useState('');
+  const people = useQuery(getPeople, []);
   const [hood, setHood] = useState('');
+  const [town, setTown] = useState('');
   const [size, setSize] = useState('');
   const [needs, setNeeds] = useState<string[]>([]);
   const sos = <Button label="I have an emergency now" color={t.red} onPress={() => router.push('/emergency')} />;
 
   if (step === 'win') {
     return (
-      <Page title="You're set up" closeLabel={null}>
-        <H size={24}>Your first two-minute win</H>
-        <P>In an emergency, the first question is always the same: is everyone okay? Add one person you would want to reach. Someone who lives far away is ideal, because long-distance texts often get through when local ones do not.</P>
-        <Button label="Add someone from my contacts" color={t.fire} onPress={() => { router.replace('/'); router.push('/person/new?pick=1'); }} />
-        <Button label="Join my group or neighbourhood" onPress={() => { router.replace('/'); router.push('/join'); }} />
-        <Button label="Look around first" ghost onPress={() => router.replace('/')} />
+      <Page title="Step 1 of 4: You" closeLabel={null}>
+        <H size={24}>Who would you want to reach first?</H>
+        <P>In an emergency, the first question is always the same: is everyone okay? Someone who lives far away is ideal, because long-distance texts often get through when local ones do not.</P>
+        {people.length > 0 && <Card><P>{`Added: ${people.map((p) => p.name).join(', ')}`}</P></Card>}
+        <Button label={people.length ? 'Add someone else' : 'Add someone from my contacts'} ghost={people.length > 0} color={t.fire} onPress={() => router.push('/person/new?pick=1')} />
+        {people.length > 0 ? <Button label="Continue" color={t.fire} onPress={() => onward('/level?at=family&welcome=1')} />
+          : <Button label="Do this later" ghost onPress={() => onward('/level?at=family&welcome=1')} />}
         <P mute size={14}>What you enter stays on this phone. Nothing is shared until you join or invite someone, and you choose what they see.</P>
+        {sos}
       </Page>
     );
   }
@@ -41,14 +47,16 @@ export default function Welcome() {
     if (region.ready && !region.id) return <Redirect href="/welcome" />;
     const next = async () => {
       if (hood.trim()) await setSetting(db, 'neighbourhood', hood.trim());
+      if (town.trim()) await setSetting(db, 'town', town.trim());
       if (size) await setAnswer(db, 'household', 'people', size);
       if (needs.length) await setAnswer(db, 'household', 'needs', needs);
       router.replace('/welcome?step=win');
     };
     return (
-      <Page title="Your home" closeLabel={null}>
+      <Page title="Step 1 of 4: You" closeLabel={null}>
         <Field label="Your neighbourhood or street (optional)" value={hood} onChangeText={setHood} placeholder="e.g. Heddlestone" />
-        <P mute size={14}>No address needed. It stays on this phone and suggests a name when you start a group.</P>
+        <Field label="Your town or city (optional)" value={town} onChangeText={setTown} placeholder="e.g. Nelson" />
+        <P mute size={14}>No address needed. They stay on this phone, and help you look for groups that already exist.</P>
         <Text style={{ fontWeight: '700', color: t.ink }}>How many people live with you?</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {HOME.map(([v, l]) => <Chip key={v} label={l} on={size === v} onPress={() => setSize(v)} />)}
@@ -66,8 +74,9 @@ export default function Welcome() {
   }
   return (
     <Page title="Welcome" closeLabel={null}>
-      <H size={26}>Ready together, in about a minute</H>
-      <P>This app helps you get ready for emergencies, guides you through one, and lets the people around you know you are okay. It works without internet.</P>
+      <View style={{ backgroundColor: t.lake2, borderRadius: 20, padding: 12 }}><Rings lit={{ you: 1, family: 0, near: 0, town: 0 }} width="76%" /></View>
+      <H size={26}>Start with you, then work outward</H>
+      <P>First yourself, then your family, your neighbourhood and your town. This app helps you all get ready for an emergency, and guides you through one. It works without internet.</P>
       <Field label="What should people call you?" value={name} onChangeText={setName} autoComplete="given-name" placeholder="First name is fine" />
       <Button label="Continue" color={t.fire} onPress={async () => {
         if (name.trim()) await saveMyName(db, name);

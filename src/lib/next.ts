@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { setupOf } from '../content/setup';
 import { personal, progress } from '../content/steps';
 import { getGroups, getItems, getSetting, getWork, setSetting } from '../db';
+import { levelsOf } from './core/levels.ts';
 import { LATER, whatNext, type NextInput, type Nexts } from './core/next.ts';
 import { stepProgress } from './core/setup.ts';
 import { hasAlerts } from './alerts';
@@ -24,7 +25,7 @@ export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: numb
     const w = await getWork(db, g.id);
     const all = (setupOf(g, w.rows)?.steps ?? []).map((s) => ({ s, p: stepProgress(s, w.rows, w.facts, w.replies, now) }));
     setups.push({
-      id: g.id, name: g.name, type: g.type, done: all.filter((x) => x.p.complete).length, total: all.length, next: all.find((x) => !x.p.complete)?.s,
+      id: g.id, name: g.name, type: g.type, kind: g.kind, done: all.filter((x) => x.p.complete).length, total: all.length, next: all.find((x) => !x.p.complete)?.s,
       putOff: putOff.includes(g.id), yearly: g.state === 'active' && yearlyFor(g, w.rows, now).due,
     });
   }
@@ -36,7 +37,7 @@ export async function getNext(db: SQLiteDatabase): Promise<Nexts & { steps: numb
     kit: (await getItems(db, '', 'kit')).filter((i) => Number.isFinite(i.data.expires)).map((i) => ({ what: i.data.what, expires: i.data.expires! })),
     kitAt: Math.max(ticked?.at ?? 0, await getSetting(db, 'kitChecked', 0)),
     noHome: (await hasAlerts(db)) && !(await getSpots(db)).some((s) => s.mine),
-    groups: groups.filter((g) => g.state !== 'left').length,
+    levels: levelsOf(groups),
     owners: await getOwners(db),
     later: await getSetting<Record<string, number>>(db, KEY, {}),
   });

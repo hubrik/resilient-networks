@@ -1,5 +1,5 @@
 // Where things live: five parts in the bottom bar, and pages that open on top of them.
-import { router, useRootNavigationState, useRoute } from 'expo-router';
+import { router, type Href, useRootNavigationState, useRoute } from 'expo-router';
 
 export const HOMES = ['/', '/people', '/places', '/toolkit'] as const;
 export type HomeHref = (typeof HOMES)[number];
@@ -26,6 +26,12 @@ export function useIsBottom(): boolean {
   const { key } = useRoute();
   return bottom?.key === key;
 }
+
+/** During the first setup: goes to the next page with nothing left behind it, so that Home ends up at the bottom. */
+export const onward = (href: Href | string) => {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(href as Href);
+};
 
 /** Opens one of the four parts, and closes anything on top of the current one. */
 export function useGoHome() {

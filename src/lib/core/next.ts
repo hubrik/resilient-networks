@@ -1,6 +1,7 @@
 // What is worth doing next, most important first. Pure, and only ever worked out on this phone.
 import type { Scenario } from '../../content/scenarios.ts';
 import { gaps, practiceKey, practicesFor, type GapOwner } from './gaps.ts';
+import { LEVELS, levelOf, type Level, type Levels } from './levels.ts';
 import { byDanger } from './plans.ts';
 
 const DAY = 86400_000;
@@ -13,7 +14,7 @@ export const PRACTISE_EVERY = 90 * DAY;
 export type Next = {
   /** What "Not now" is saved under. */
   key: string;
-  icon: 'bulb' | 'flag' | 'calendar' | 'people' | 'refresh' | 'search' | 'bag-check' | 'list' | 'home';
+  icon: 'bulb' | 'flag' | 'calendar' | 'people' | 'refresh' | 'search' | 'bag-check' | 'list' | 'home' | 'business';
   /** A few words on why this is here: above the title, or under it in the short list. */
   label: string; title: string; detail: string;
   /** Missing when there is no page for it, only something to say is done. */
@@ -22,8 +23,10 @@ export type Next = {
   done?: { fix: string } | 'kit';
   /** The whole list this is one step of. */
   all?: { href: string; label: string };
-  /** A step of getting ready, drawn with the trail. */
+  /** One of this person's own steps. */
   step?: boolean;
+  /** Which circle it is about, drawn with the rings: the person, or a group around them. */
+  level?: 'you' | Level;
 };
 
 export type NextInput = {
@@ -37,10 +40,10 @@ export type NextInput = {
   kitAt: number;
   /** The app can read alerts for this region, but does not know where home is. */
   noHome: boolean;
-  /** Every group, whatever its state. */
-  groups: number;
+  /** Where this person has a group already. */
+  levels: Levels;
   /** Groups this person organizes. `next` is missing once setup is finished. */
-  setups: { id: string; name: string; /** What kind of group, in words. */ type: string; done: number; total: number; next?: { id: string; title: string; summary: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
+  setups: { id: string; name: string; /** What kind of group, in words. */ type: string; /** Its kind as it is saved. */ kind: string; done: number; total: number; next?: { id: string; title: string; summary: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
   owners: (GapOwner & { canEdit: boolean; dangers: unknown })[];
   /** Until when each thing is put off, by key. */
   later: Record<string, number>;
@@ -52,6 +55,7 @@ export type Nexts = {
   /** How many more there would be without "Not now". */
   putOff: number;
   stepsDone: number;
+  levels: Levels;
   /** When a plan was last practised at home, or 0. */
   practisedAt: number;
 };
@@ -74,9 +78,9 @@ export function whatNext(x: NextInput): Nexts {
   // Only the first step that is not put off: the rest are one tap away in the list of steps.
   const open = x.steps.filter((s) => !s.complete);
   const step = open.find((s) => !off(`step:${s.id}`)) ?? open[0];
-  if (step) out.push({ key: `step:${step.id}`, icon: 'list', label: `Your next step, about ${step.minutes} min`, title: step.title, detail: step.summary, href: `/step/${step.id}`, go: step.done ? 'Continue' : 'Start', step: true, all: { href: '/steps', label: `${x.steps.length - open.length} of ${x.steps.length} done. See all` } });
+  if (step) out.push({ key: `step:${step.id}`, icon: 'list', label: `Your next step, about ${step.minutes} min`, title: step.title, detail: step.summary, href: `/step/${step.id}`, go: step.done ? 'Continue' : 'Start', step: true, level: 'you', all: { href: '/steps', label: `${x.steps.length - open.length} of ${x.steps.length} done. See all` } });
 
-  if (x.noHome) out.push({ key: 'home', icon: 'home', label: 'Official alerts', title: 'Save your home on the map', detail: 'Then the app can say when an Evacuation Order or Alert covers it, even if you are away', href: '/new-place?type=home', go: 'Save my home' });
+  if (x.noHome) out.push({ key: 'home', level: 'you', icon: 'home', label: 'Official alerts', title: 'Save your home on the map', detail: 'Then the app can say when an Evacuation Order or Alert covers it, even if you are away', href: '/new-place?type=home', go: 'Save my home' });
 
   const soon = x.kit.filter((k) => k.expires < x.now + 14 * DAY).sort((a, b) => a.expires - b.expires);
   if (soon.length) out.push({
@@ -84,16 +88,21 @@ export function whatNext(x: NextInput): Nexts {
     detail: soon[0].expires < x.now ? 'Past its date' : 'Runs out within two weeks', href: '/keep?kind=kit', go: 'See the dates',
   });
 
-  // Getting ready ends with groups, so until then that step is the one that asks.
-  if (!x.groups && !open.some((s) => s.id === 'groups')) out.push({ key: 'group', icon: 'people', label: 'People to check on each other', title: 'Join or start a group', detail: 'Start with your family or your closest neighbours', href: '/add', go: 'Choose a group' });
-
   const setup = (s: NextInput['setups'][number]): Next => ({
-    key: `setup:${s.id}`, icon: 'people', label: `Set up ${s.name} · ${s.type}`, title: s.next!.title, detail: `${s.next!.summary}. ${minutes(s.next!.minutes)}`,
+    key: `setup:${s.id}`, level: levelOf(s.kind), icon: 'people', label: `Set up ${s.name} · ${s.type}`, title: s.next!.title, detail: `${s.next!.summary}. ${minutes(s.next!.minutes)}`,
     all: { href: `/setup?group=${s.id}`, label: `${s.done} of ${s.total} done. See all` },
     href: `/setup-step?group=${s.id}&step=${s.next!.id}`, go: s.done ? 'Continue' : 'Start',
   });
   const unfinished = x.setups.filter((s) => s.next);
-  out.push(...unfinished.filter((s) => !s.putOff).map(setup));
+  // From the person outward: each circle's groups are set up before the next circle comes up. Only one missing circle is offered at a time.
+  const missing = LEVELS.filter((l) => x.levels[l.id] === 'none');
+  const wanted = missing.find((l) => !off(`level:${l.id}`)) ?? missing[0];
+  const now = unfinished.filter((s) => !s.putOff);
+  for (const l of LEVELS) {
+    if (l === wanted) out.push({ key: `level:${l.id}`, level: l.id, icon: l.icon, label: l.id === 'town' ? 'Your town' : `Your ${l.name.toLowerCase()}`, title: l.title, detail: l.why, href: `/level?at=${l.id}`, go: 'Start' });
+    out.push(...now.filter((s) => levelOf(s.kind) === l.id).map(setup));
+  }
+  out.push(...now.filter((s) => !levelOf(s.kind)).map(setup));
   for (const s of x.setups.filter((y) => y.yearly)) out.push({ key: `yearly:${s.id}`, icon: 'refresh', label: `Once a year with ${s.name}`, title: 'Do the yearly check', detail: 'Ten minutes to see that the plan is still right', href: `/yearly?group=${s.id}`, go: 'Start' });
 
   // A plan's gaps, unless the step or the setup that fills them is already here. Setup also has a group's first practice.
@@ -126,7 +135,7 @@ export function whatNext(x: NextInput): Nexts {
   out.push(...unfinished.filter((s) => s.putOff).map(setup));
 
   const list = out.filter((n) => !off(n.key));
-  return { list, putOff: out.length - list.length, stepsDone: x.steps.length - open.length, practisedAt: home ? last(home) : 0 };
+  return { list, putOff: out.length - list.length, stepsDone: x.steps.length - open.length, levels: x.levels, practisedAt: home ? last(home) : 0 };
 }
 
 /** What is behind "7 more things" on Home, in a few words. Alerts that could not be checked are always said. */

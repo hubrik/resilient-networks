@@ -1,5 +1,5 @@
 // Start a group, one question at a time: who it is for, its name, what changes its steps, and who will see what.
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
@@ -10,7 +10,9 @@ import { Button, Card, Field, H, P } from '../components/ui';
 import { KINDS, PARTS, kindOf, nameIdea, whoSees, type Kind } from '../content/kinds';
 import { SETUPS } from '../content/setup';
 import { addGroup, getAnswers, getSetting, useQuery } from '../db';
+import { afterLevel, levelInfo, levelOf } from '../lib/core/levels.ts';
 import { atHome, fromOwnPlan } from '../lib/core/setup.ts';
+import { onward } from '../lib/nav';
 import { useTheme } from '../lib/theme';
 
 type Ask = 'part' | 'kind' | 'name' | 'questions' | 'see';
@@ -20,8 +22,11 @@ export default function NewGroup() {
   const t = useTheme();
   const me = useMyName();
   const hood = useQuery((d) => getSetting(d, 'neighbourhood', ''), '');
+  const town = useQuery((d) => getSetting(d, 'town', ''), '');
   const own = useQuery(getAnswers, {});
-  const asked = kindOf(useLocalSearchParams<{ kind?: string }>().kind ?? '');
+  // `checked`: they have already looked for a group that exists. `welcome`: this is part of the first setup.
+  const { kind: from, checked, welcome } = useLocalSearchParams<{ kind?: string; checked?: string; welcome?: string }>();
+  const asked = kindOf(from ?? '');
   const [part, setPart] = useState<Kind['part'] | null>(null);
   const [kind, setKind] = useState<Kind | null>(asked ?? null);
   const [name, setName] = useState<string | null>(null);
@@ -48,16 +53,20 @@ export default function NewGroup() {
     return () => sub.remove();
   });
 
+  const check = (k: Kind) => `/level?at=${levelOf(k.kind)}` as Href;
   const choose = (k: Kind) => {
+    // First see whether there is one already. That page leads back here.
+    if (levelOf(k.kind)) return router.replace(check(k));
     // Another kind is another start: what was typed for the first one may not fit.
     if (k !== kind) { setName(null); setPurpose(null); setSaid({}); setQuiet(null); }
     setKind(k);
     go('name');
   };
-  const called = name ?? (kind ? nameIdea(kind.kind, me ?? '', hood) : '');
+  const called = name ?? (kind ? nameIdea(kind.kind, me ?? '', hood, town) : '');
   const meant = purpose ?? kind?.purpose ?? '';
   const answer = (key: string) => said[key] ?? (key === 'about.has' ? atHome(own.household) : []);
 
+  if (asked && !checked && levelOf(asked.kind)) return <Redirect href={check(asked)} />;
   if (at === 'part' || !kind) {
     if (at === 'kind') return (
       <Page title="Start a group" onClose={back}>
@@ -119,7 +128,11 @@ export default function NewGroup() {
     // "None of these" is an answer where several can be picked. Nothing picked from the rest is not.
     for (const q of questions) if (q.many || answer(q.key).length) rows[q.key] = answer(q.key);
     if (kind.kind === 'Family') for (const key of fromOwnPlan(own)) rows[key] = true;
-    router.replace(`/group/${await addGroup(db, called.trim(), kind.as?.kind ?? kind.kind, { purpose: meant.trim(), quiet: hush, rows })}`);
+    const id = await addGroup(db, called.trim(), kind.as?.kind ?? kind.kind, { purpose: meant.trim(), quiet: hush, rows });
+    const level = levelInfo(levelOf(kind.kind));
+    if (level?.search) return router.replace(`/listing?group=${id}&fresh=1${welcome ? '&welcome=1' : ''}` as Href);
+    if (welcome && level) return onward(afterLevel(level.id));
+    router.replace(`/group/${id}`);
   };
   return (
     <Page title="Start a group" sub={`${called} · ${kind.kind}`} onClose={back}>

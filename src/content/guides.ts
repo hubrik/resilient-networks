@@ -5,6 +5,7 @@ import { ELSE } from './else.ts';
 import { RECOVERY_STEPS, SUPPORT } from './recover.ts';
 import { STEPS, kitItems } from './steps.ts';
 import { TREE } from './tree.ts';
+import { LEVELS } from '../lib/core/levels.ts';
 
 /** `words` are never shown. A search looks in them instead of in the text. `first` puts a guide ahead of others that match as well. */
 export type Doc = { src: string; text: string; words?: string; first?: true };
@@ -20,6 +21,7 @@ for (const s of STEPS) {
   DOCS.push({ src: s.title, text: s.why });
   if (s.tasks !== 'kit') s.tasks.forEach((t) => DOCS.push({ src: s.title, text: t.info ? `${t.label}. ${t.info}` : t.label }));
 }
+for (const l of LEVELS) DOCS.push({ src: l.title, text: `${l.why} ${l.none} Open Home, or the + in Groups, to look for one, join with a code, or start one.` });
 DOCS.push({ src: 'Household kit', text: `For everyone at home: ${kitItems(undefined).join('; ')}.` });
 RECOVERY_STEPS.forEach((text) => DOCS.push({ src: 'Recovery', text }));
 SUPPORT.forEach((s) => DOCS.push({ src: 'Support', text: `${s.title}: ${s.body}` }));

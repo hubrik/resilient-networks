@@ -3,7 +3,7 @@ import { kitItems, type Answers } from '../../content/steps.ts';
 import type { Db } from '../../db/schema.ts';
 
 /** Steps that are about one person, so they are never sent, even to the people they live with. */
-export const PERSONAL = ['app', 'warnings', 'people', 'papers', 'bag', 'groups'];
+export const PERSONAL = ['app', 'warnings', 'people', 'papers', 'bag'];
 
 const KIT = kitItems(undefined);
 const at = (start: string) => KIT.findIndex((x) => x.startsWith(start));

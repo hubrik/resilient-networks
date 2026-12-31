@@ -107,9 +107,14 @@ type LocalGroup = {
   room_of: string | null;
 };
 export type InvitePreview = {
-  group_id: string; kind: string; broadcast: boolean; label: string | null; needs_approval: boolean; members: number;
+  group_id: string; kind: string; broadcast: boolean; label: string | null; needs_approval: boolean; /** Null for a group found in the search. */ members: number | null;
   inviter: string; inviter_box: string | null; inviter_sign: string | null;
 };
+/** A neighbourhood or town group whose organizers let anyone find it. */
+export type Found = { group_id: string; code: string; name: string; type: string; place: string };
+export type Listing = Found & { invite_id: string };
+/** How long a group stays in the search without hearing from any organizer's phone. */
+const LISTED_DAYS = 90;
 type Accept = {
   problem?: string; group_id: string; kind: string; broadcast: boolean; status: string; epoch: number; sealed: string | null; sealed_epoch: number | null;
   inviter: string;
@@ -324,6 +329,56 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
     // ends there: from then on this phone takes a group key only from them, or from people they lead to.
     await addOp('accept', id, { hash: codeHash(code), proof: code, box: p.inviter_box, sign: p.inviter_sign, expires: now() + DAY });
     return id;
+  }
+
+  /** Looks for groups that others chose to list. Needs a connection. */
+  async function findGroups(q: string, types: string[]): Promise<Found[]> {
+    await ensureUser();
+    try {
+      return await call<Found[]>('find_groups', { p_q: q, p_types: types });
+    } catch (e) {
+      if (/slow_down/.test((e as Error).message)) throw new Error('Too many searches. Wait an hour, then try again.');
+      throw e;
+    }
+  }
+  /** How this group is listed now, or null. Only organizers can ask. Needs a connection. */
+  async function listing(groupId: string): Promise<Listing | null> {
+    const g = await group(groupId);
+    if (!g?.remote_id) return null;
+    await ensureUser();
+    return check((await server().from('listings').select('*').eq('group_id', g.remote_id).maybeSingle()) as Res<Listing | null>);
+  }
+  /** Lets anyone find the group by its name and area. Each person who asks to join is confirmed first. Also changes what is shown. */
+  async function listGroup(groupId: string, type: string, place: string) {
+    const have = await listing(groupId);
+    const id = have?.invite_id ?? (await invite(groupId, { code: true, approval: true, days: LISTED_DAYS, name: 'Group search' }));
+    try {
+      // Brings the group and its invitation to the server first, if they are not there yet.
+      if (!have && !(await sync())) throw new Later('no connection');
+      const code = have?.code ?? (await db.getFirstAsync<{ code: string }>('SELECT code FROM invites WHERE id = ?', id))!.code;
+      const g = (await group(groupId))!;
+      await call('list_group', { gid: g.remote_id, p_invite: id, p_code: code, p_name: g.name.slice(0, 80), p_type: type, p_place: place });
+    } catch (e) {
+      if (!have) await cancelInvite(id);
+      throw e;
+    }
+    changed();
+  }
+  async function unlistGroup(groupId: string) {
+    const have = await listing(groupId);
+    if (!have) return;
+    await call('unlist_group', { gid: have.group_id });
+    await db.runAsync('UPDATE invites SET cancelled = 1 WHERE id = ?', have.invite_id);
+    changed();
+  }
+  /** Once a week, so that a group stays in the search while someone still organizes it. */
+  async function renewListings() {
+    if ((await setting('listingsRenewed', 0)) > now() - 7 * DAY) return;
+    if (!(await db.getFirstAsync("SELECT 1 FROM groups WHERE role = 'organizer' AND state = 'active' AND remote_id IS NOT NULL AND kind IN ('Neighbourhood', 'Community', 'City or region')"))) return;
+    const r = (await server().rpc('renew_listings')) as Res<{ invite_id: string; expires_at: string }[]>;
+    if (r.error) return; // it can wait, and a server from before listings has none
+    for (const x of r.data) await db.runAsync('UPDATE invites SET expires_at = ? WHERE id = ?', Date.parse(x.expires_at), x.invite_id);
+    await saveSetting('listingsRenewed', now());
   }
 
   async function forget(groupId: string) {
@@ -1762,6 +1817,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
       await pullGroups(uid);
       await flushOutbox(uid);
       await publish(uid);
+      await renewListings();
       await saveSetting('lastSync', now());
       return true;
     } catch (e) {
@@ -1792,7 +1848,7 @@ export function createEngine({ db, sb, me, online, changed = () => {}, refreshed
   }
 
   return {
-    me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, leave, removeMember,
+    me, sync, ensureUser, goOnline, invite, invitePayload, cancelInvite, newConnection, acceptPayload, previewCode, acceptCode, findGroups, listing, listGroup, unlistGroup, leave, removeMember,
     approve, makeOrganizer, stepDown, stayOrganizer, openRoom, letIntoRoom, linkTo, sendTotals, answerTotals, unlink, disconnect, setBlocked, setHousehold, setGroupInfo, setGroupPhoto, setKind, startRollcall, endRollcall, assign, savePaper, removePaper,
     setPaperStatus, pin, acceptNewKeys, saveItem, removeItem, setSetup, setPlan, givePlans, startTimer, endTimer, setLocation, shareLocation,
     relayOffer, relayWant, relayGive, relayTake, relayPack,

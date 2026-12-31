@@ -476,22 +476,6 @@
   "text": "Have a way to travel. With a car, keep it at least half full or half charged. Without one, agree now with someone who could take you."
  },
  {
-  "src": "Join or set up your groups",
-  "text": "People who know each other's plans find each other sooner, and share what they have."
- },
- {
-  "src": "Join or set up your groups",
-  "text": "Join a group, or start one"
- },
- {
-  "src": "Join or set up your groups",
-  "text": "If you live with others, set up a Family group. Everyone at home can then share one household plan: where you meet, who you call, and who picks up the kids or pets. If you live alone, tick this and move on."
- },
- {
-  "src": "Join or set up your groups",
-  "text": "Ask if there is a group where you live, work or study. Your street, building, school or workplace may have one. If not, you can start it."
- },
- {
   "src": "Say who is at home",
   "text": "This shapes everything else: your kit, your plan and what the app shows you in an emergency."
  },
@@ -550,6 +534,18 @@
  {
   "src": "Make your home fire-safe",
   "text": "Screen vents and under decks. Use 3 mm metal mesh over vents and around the open space under decks so embers cannot blow in."
+ },
+ {
+  "src": "Find or start your family group",
+  "text": "The people at home, or closest to you. You share one plan, and see that everyone is okay. If you live alone, relatives or close friends count too. Open Home, or the + in Groups, to look for one, join with a code, or start one."
+ },
+ {
+  "src": "Find or start your neighbourhood group",
+  "text": "The people who can reach you first. Neighbours check on each other and share what they have. Two groups for one neighbourhood split people up, so check first. Open Home, or the + in Groups, to look for one, join with a code, or start one."
+ },
+ {
+  "src": "Find or start your town’s group",
+  "text": "So the whole town hears the same news, and neighbourhoods can help each other. A town needs only one group. If you start it, ask your town’s emergency program to join you. Open Home, or the + in Groups, to look for one, join with a code, or start one."
  },
  {
   "src": "Household kit",
