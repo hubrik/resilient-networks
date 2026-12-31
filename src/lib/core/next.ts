@@ -25,7 +25,7 @@ export type Next = {
   all?: { href: string; label: string };
   /** One of this person's own steps. */
   step?: boolean;
-  /** Which circle it is about, drawn with the rings: the person, or a group around them. */
+  /** Which ring it is about: the person, or a group around them. */
   level?: 'you' | Level;
 };
 
@@ -42,6 +42,8 @@ export type NextInput = {
   noHome: boolean;
   /** Where this person has a group already. */
   levels: Levels;
+  /** Whether one of those groups is a neighbourhood or a community. */
+  hood: boolean;
   /** Groups this person organizes. `next` is missing once setup is finished. */
   setups: { id: string; name: string; /** What kind of group, in words. */ type: string; /** Its kind as it is saved. */ kind: string; done: number; total: number; next?: { id: string; title: string; summary: string; minutes: number }; /** Put off on the group's page. */ putOff: boolean; yearly: boolean }[];
   owners: (GapOwner & { canEdit: boolean; dangers: unknown })[];
@@ -94,13 +96,14 @@ export function whatNext(x: NextInput): Nexts {
     href: `/setup-step?group=${s.id}&step=${s.next!.id}`, go: s.done ? 'Continue' : 'Start',
   });
   const unfinished = x.setups.filter((s) => s.next);
-  // From the person outward: each circle's groups are set up before the next circle comes up. Only one missing circle is offered at a time.
+  // From the person outward: each ring's groups are set up before the next ring comes up. Only one missing ring is offered at a time.
   const missing = LEVELS.filter((l) => x.levels[l.id] === 'none');
   const wanted = missing.find((l) => !off(`level:${l.id}`)) ?? missing[0];
   const now = unfinished.filter((s) => !s.putOff);
   for (const l of LEVELS) {
     if (l === wanted) out.push({ key: `level:${l.id}`, level: l.id, icon: l.icon, label: l.id === 'town' ? 'Your town' : `Your ${l.name.toLowerCase()}`, title: l.title, detail: l.why, href: `/level?at=${l.id}`, go: 'Start' });
     out.push(...now.filter((s) => levelOf(s.kind) === l.id).map(setup));
+    if (l.id === 'near' && x.levels.near !== 'none' && !x.hood) out.push({ key: 'hood', level: 'near', icon: 'people', label: 'Your neighbourhood', title: 'Find or start your neighbourhood group', detail: 'Neighbours can reach you first. Check on each other and share what you have', href: '/level?at=near', go: 'Start' });
   }
   out.push(...now.filter((s) => !levelOf(s.kind)).map(setup));
   for (const s of x.setups.filter((y) => y.yearly)) out.push({ key: `yearly:${s.id}`, icon: 'refresh', label: `Once a year with ${s.name}`, title: 'Do the yearly check', detail: 'Ten minutes to see that the plan is still right', href: `/yearly?group=${s.id}`, go: 'Start' });

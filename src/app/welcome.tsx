@@ -1,4 +1,4 @@
-// The first minutes, from the inside out: you, then your family, your neighbourhood and your town (level.tsx).
+// The first minutes, from the inside out: you, then your family, your circles and your town (level.tsx).
 // Everything can be skipped, and Emergency works from the first screen.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -76,7 +76,7 @@ export default function Welcome() {
     <Page title="Welcome" closeLabel={null}>
       <View style={{ backgroundColor: t.lake2, borderRadius: 20, padding: 12 }}><Rings lit={{ you: 1, family: 0, near: 0, town: 0 }} width="76%" /></View>
       <H size={26}>Start with you, then work outward</H>
-      <P>First yourself, then your family, your neighbourhood and your town. This app helps you all get ready for an emergency, and guides you through one. It works without internet.</P>
+      <P>First yourself, then your family, your circles (neighbours, relatives and friends) and your town. This app helps you all get ready for an emergency, and guides you through one. It works without internet.</P>
       <Field label="What should people call you?" value={name} onChangeText={setName} autoComplete="given-name" placeholder="First name is fine" />
       <Button label="Continue" color={t.fire} onPress={async () => {
         if (name.trim()) await saveMyName(db, name);

@@ -6,7 +6,7 @@ import { close, Page } from '../components/Page';
 import { Button, Card, Field, H, P, useOnline } from '../components/ui';
 import { getGroup, getSetting, useQuery } from '../db';
 import type { Listing } from '../lib/core/engine.ts';
-import { afterLevel, levelInfo, levelOf } from '../lib/core/levels.ts';
+import { afterLevel, canList, levelOf } from '../lib/core/levels.ts';
 import { onward } from '../lib/nav';
 import { syncConfigured, useEngine } from '../lib/sync';
 import { useTheme } from '../lib/theme';
@@ -44,7 +44,7 @@ function Body({ id, fresh, done }: { id: string; fresh: boolean; done: () => voi
 
   if (!group) return null;
   const organizer = group.state === 'local' || (group.state === 'active' && group.role === 'organizer');
-  if (!engine || !syncConfigured() || !levelInfo(levelOf(group.kind))?.search || !organizer) return <><P>This is not available for this group.</P>{fresh && <Button label="Continue" onPress={done} />}</>;
+  if (!engine || !syncConfigured() || !canList(group.kind) || !organizer) return <><P>This is not available for this group.</P>{fresh && <Button label="Continue" onPress={done} />}</>;
   const where = (place ?? now?.place ?? town).trim();
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);

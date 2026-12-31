@@ -1,4 +1,4 @@
-// One circle around a person: family, neighbourhood or town. It first looks for a group that exists, and only then starts one.
+// One ring around a person: family, circles or town. It first looks for a group that exists, and only then starts one.
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
@@ -90,7 +90,7 @@ function Search({ level, more, onLooked }: { level: LevelInfo; more: string; onL
     setBusy(true);
     try {
       if (!saved) await setSetting(db, key, q);
-      setFound({ q, list: await engine.findGroups(q, level.kinds) });
+      setFound({ q, list: await engine.findGroups(q, level.search!.kinds) });
       onLooked();
     } catch (e) {
       const m = (e as Error).message;

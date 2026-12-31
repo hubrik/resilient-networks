@@ -19,7 +19,7 @@ const owners = (answers: Record<string, Record<string, unknown>>, practised: Rec
   }));
 const IN = { family: 'in', near: 'in', town: 'in' } as const;
 const NONE = { family: 'none', near: 'none', town: 'none' } as const;
-const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(IDS.length), fixes: [], kit: [], kitAt: NOW, noHome: false, levels: IN, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
+const input = (o: Partial<NextInput> = {}): NextInput => ({ now: NOW, steps: steps(IDS.length), fixes: [], kit: [], kitAt: NOW, noHome: false, levels: IN, hood: true, setups: [], owners: owners(PLAN, { 'house.ours': NOW }), later: {}, ...o });
 const keys = (o: Partial<NextInput>) => whatNext(input(o)).list.map((n) => n.key);
 const setup = (id: string, o: Partial<NextInput['setups'][number]> = {}): NextInput['setups'][number] => ({ id, name: id, type: 'Neighbourhood', kind: 'Neighbourhood', done: 1, total: 8, next: { id: 'map', title: 'Map the homes', summary: 'Which homes', minutes: 30 }, putOff: false, yearly: false, ...o });
 
@@ -100,9 +100,11 @@ test('the row for everything else on Home says what is behind it, and never hide
   assert.equal(moreLine(none), 'Official alerts');
 });
 
-test('groups come from the inside out: each circle is set up before the next one is offered', () => {
+test('groups come from the inside out: each ring is set up before the next one is offered', () => {
   const levels = { family: 'in', near: 'none', town: 'none' } as const;
   assert.deepEqual(keys({ levels, setups: [setup('work', { kind: 'Organization' }), setup('us', { kind: 'Family' })] }), ['setup:us', 'level:near', 'setup:work']);
   assert.deepEqual(keys({ levels, later: { 'level:near': NOW + DAY } }), ['level:town'], '"Not now" moves outward');
   assert.deepEqual(keys({ levels: { ...IN, family: 'waiting' } }), [], 'someone who asked to join is not asked again');
+  assert.deepEqual(keys({ hood: false, levels: { ...IN, town: 'none' } }), ['hood', 'level:town'], 'relatives or friends light the ring, and a neighbourhood is still suggested');
+  assert.deepEqual(keys({ hood: false, levels: { ...IN, near: 'none' } }), ['level:near'], 'only one of the two at a time');
 });

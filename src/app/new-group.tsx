@@ -10,7 +10,7 @@ import { Button, Card, Field, H, P } from '../components/ui';
 import { KINDS, PARTS, kindOf, nameIdea, whoSees, type Kind } from '../content/kinds';
 import { SETUPS } from '../content/setup';
 import { addGroup, getAnswers, getSetting, useQuery } from '../db';
-import { afterLevel, levelInfo, levelOf } from '../lib/core/levels.ts';
+import { afterLevel, canList, levelInfo, levelOf } from '../lib/core/levels.ts';
 import { atHome, fromOwnPlan } from '../lib/core/setup.ts';
 import { onward } from '../lib/nav';
 import { useTheme } from '../lib/theme';
@@ -130,7 +130,7 @@ export default function NewGroup() {
     if (kind.kind === 'Family') for (const key of fromOwnPlan(own)) rows[key] = true;
     const id = await addGroup(db, called.trim(), kind.as?.kind ?? kind.kind, { purpose: meant.trim(), quiet: hush, rows });
     const level = levelInfo(levelOf(kind.kind));
-    if (level?.search) return router.replace(`/listing?group=${id}&fresh=1${welcome ? '&welcome=1' : ''}` as Href);
+    if (canList(kind.kind)) return router.replace(`/listing?group=${id}&fresh=1${welcome ? '&welcome=1' : ''}` as Href);
     if (welcome && level) return onward(afterLevel(level.id));
     router.replace(`/group/${id}`);
   };

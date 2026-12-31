@@ -1,4 +1,4 @@
-// The person at the centre, and the circles around them: family, neighbourhood and town. Each lights up as it is done.
+// The person at the centre, and the rings around them: family, circles and town. Each lights up as it is done.
 // The pictures are made by scripts/rings.py: one of the whole scene, and one of each ring lit, laid on top.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
