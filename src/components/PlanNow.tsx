@@ -47,9 +47,10 @@ export function PlanJobs({ now, meets, here, onHere: setHere, ticked, onTick, on
   const pick = (c: Company) => setHere(here?.includes(c) ? here.filter((x) => x !== c) : [...(here ?? []), c]);
   const left = jobsNow(now.left, here);
   if (!now.jobs.length && !left.length) return null;
-  const step = (j: OurJob) => (
+  // The number is its place in the whole list, so it stays the same as jobs get ticked.
+  const step = (j: OurJob, list: OurJob[]) => (
     <Step
-      key={j.key} label={j.text} by={whoWrote(j.ours, now.home)} checked={!!ticked[key(j.key)]} onToggle={() => onTick(key(j.key))}
+      key={j.key} n={list.indexOf(j) + 1} label={j.text} by={whoWrote(j.ours, now.home)} checked={!!ticked[key(j.key)]} onToggle={() => onTick(key(j.key))}
       go={j.go && { label: j.go.label, web: 'url' in j.go, onPress: () => onGo(j.go!) }}
     />
   );
@@ -65,12 +66,12 @@ export function PlanJobs({ now, meets, here, onHere: setHere, ticked, onTick, on
             </View>
           </View>
         )}
-        {shown.map(step)}
+        {shown.map((j) => step(j, jobs))}
         {shown.length < jobs.length && <Button ghost label={`Then: ${jobs.length - shown.length} more`} onPress={() => setAll(true)} />}
         {gone.length > 0 && <P mute size={14}>{`Not shown, because they are not with you: jobs for ${gone.map((c) => WITH[c].toLowerCase()).join(', ')}.`}</P>}
         {left.length > 0 && !others && <Button ghost label={left.length === 1 ? '1 job for someone at home is not shown' : `${left.length} jobs for someone at home are not shown`} onPress={() => setOthers(true)} />}
       </Steps>
-      {others && left.length > 0 && <Steps title="For someone at home">{left.map(step)}</Steps>}
+      {others && left.length > 0 && <Steps title="For someone at home">{left.map((j) => step(j, left))}</Steps>}
       {meets}
     </>
   );

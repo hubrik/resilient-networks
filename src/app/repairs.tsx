@@ -47,13 +47,13 @@ function Body() {
     else if (i.kind === 'repair') await engine?.saveItem('', 'repair', i.data, i.id);
     setTicked((old) => old.filter((x) => x.id !== i.id));
   };
-  const row = (i: RepairItem, isDone: boolean) => {
+  const row = (i: RepairItem, n: number, isDone: boolean) => {
     const from = LISTS[i.kind];
     const mine = canRepair(i, uid);
     const detail = [i.repair.why, !mine && `Only ${i.by || 'the owner'} can tick this`].filter(Boolean).join('. ');
     return (
       <Card key={i.id} style={{ gap: 6 }}>
-        <Tick label={i.data.what} checked={isDone} disabled={!mine} spoken={[i.data.what, detail].filter(Boolean).join('. ')} onToggle={() => void (isDone ? untick(i) : tick(i))}>
+        <Tick n={n} label={i.data.what} checked={isDone} disabled={!mine} spoken={[i.data.what, detail].filter(Boolean).join('. ')} onToggle={() => void (isDone ? untick(i) : tick(i))}>
           {!!detail && <P mute size={14}>{detail}</P>}
         </Tick>
         {from && <TaskLink label={from.name} spoken={`Open ${from.name}`} onPress={() => router.push(from.href(i.group_id))} />}
@@ -67,8 +67,8 @@ function Body() {
       {!groups.length && <P mute>Nothing needs repair. You can also tap “Needs repair” on anything in your home inventory or kit, on your own tools in a group, or in a group’s pantry.</P>}
       {groups.map(([id, name]) => [
         <H key={`title-${id}`} size={17}>{name || 'Only on this phone'}</H>,
-        ...list.filter((i) => i.group_id === id).map((i) => row(i, false)),
-        ...done.filter((i) => i.group_id === id).map((i) => row(i, true)),
+        ...list.filter((i) => i.group_id === id).map((i, at) => row(i, at + 1, false)),
+        ...done.filter((i) => i.group_id === id).map((i, at) => row(i, at + 1, true)),
       ])}
     </>
   );

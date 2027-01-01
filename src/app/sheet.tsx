@@ -111,7 +111,7 @@ function Edit({ s, onDone }: { s: Sheet; onDone?: () => void }) {
               <Field label="Date of birth" value={p.born ?? ''} onChangeText={(born) => person(i, { born })} maxLength={40} placeholder="e.g. March 4, 1961" />
               <Field label="Where they sleep" value={p.sleeps ?? ''} onChangeText={(sleeps) => person(i, { sleeps })} maxLength={60} placeholder="e.g. Upstairs, at the back" />
               <Text style={{ fontWeight: '700', color: t.ink }}>Do they need help?</Text>
-              {HELP.map((h) => <CheckRow key={h} plain label={h} checked={!!p.help?.includes(h)} onToggle={() => person(i, { help: p.help?.includes(h) ? p.help.filter((x) => x !== h) : [...(p.help ?? []), h] })} />)}
+              {HELP.map((h) => <CheckRow key={h} label={h} checked={!!p.help?.includes(h)} onToggle={() => person(i, { help: p.help?.includes(h) ? p.help.filter((x) => x !== h) : [...(p.help ?? []), h] })} />)}
               <Field label="Anything else a rescuer should know" value={p.note ?? ''} onChangeText={(v) => person(i, { note: v })} maxLength={200} multiline />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Button label="Remove" ghost style={{ flex: 1 }} onPress={() => { put({ people: d.people.filter((_, k) => k !== i) }); setOpen(-1); }} />

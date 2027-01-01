@@ -33,8 +33,9 @@ export function statusLine(s: TaskState, w: Work, sees?: string): string {
  * `onChange` saves for the group, and only organizers get to use it. Members answer with a reply instead.
  * `children` takes the place of the tick, for tasks that are filled in.
  */
-export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, filledIn, onChange, more, children, written }: {
-  w: Work; taskRef: string; label: string; s: TaskState; help?: Help; sees?: string; go?: { label: string; href: Href; icon?: keyof typeof Ionicons.glyphMap }; canSkip?: boolean;
+export function TaskRow({ n, w, taskRef, label, s, help = {}, sees, go, canSkip, filledIn, onChange, more, children, written }: {
+  /** Its number, for a task that can be ticked. */
+  n: number; w: Work; taskRef: string; label: string; s: TaskState; help?: Help; sees?: string; go?: { label: string; href: Href; icon?: keyof typeof Ionicons.glyphMap }; canSkip?: boolean;
   /** Done by writing or choosing something in its step, so it cannot just be ticked here. */
   filledIn?: boolean;
   onChange: (patch: SetupData) => void; more?: ReactNode; children?: ReactNode;
@@ -63,7 +64,7 @@ export function TaskRow({ w, taskRef, label, s, help = {}, sees, go, canSkip, fi
     <Card style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: children ? 'flex-start' : 'center', gap: 8 }}>
         {children ? <View style={{ flex: 1 }}>{children}</View> : (
-          <Tick label={label} checked={s.done} faded={over} disabled={!canTick} spoken={status ? `${label}. ${status}` : label} onToggle={tick}>
+          <Tick n={n} label={label} checked={s.done} faded={over} disabled={!canTick} spoken={status ? `${label}. ${status}` : label} onToggle={tick}>
             {!!status && <P mute size={13}>{status}</P>}
           </Tick>
         )}

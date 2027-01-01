@@ -27,12 +27,12 @@ export function PracticePlan({ scenario, n, owner, ticked, onTick }: { scenario:
     <>
       <Steps title={`${owner.id ? `${owner.name}’s plan` : 'Your plan'}: ${now.moment.title}`}>
         <P mute>{owner.side === 'home' ? 'Share these out between whoever is here. Say or act out each one, then tick it. Do not call anyone for real.' : 'Say or act out each one with whoever turned up, then tick it. Do not call anyone for real.'}</P>
-        {now.jobs.map((j) => <Step key={j.key} label={j.text} by={whoWrote(j.ours, owner)} checked={!!ticked[`job:${j.key}`]} onToggle={() => onTick(`job:${j.key}`)} />)}
+        {now.jobs.map((j, i) => <Step key={j.key} n={i + 1} label={j.text} by={whoWrote(j.ours, owner)} checked={!!ticked[`job:${j.key}`]} onToggle={() => onTick(`job:${j.key}`)} />)}
       </Steps>
       {now.roles.length > 0 && (
         <Steps title="Who takes each role?">
           <P mute>Ask from the top, and tick a role when someone says yes. Few people? One person can hold two. Leave the rest empty: that is what you came to find out.</P>
-          {now.roles.map((r) => <Step key={r.key} label={r.title} by={r.about} checked={!!ticked[`role:${r.key}`]} onToggle={() => onTick(`role:${r.key}`)} />)}
+          {now.roles.map((r, i) => <Step key={r.key} n={i + 1} label={r.title} by={r.about} checked={!!ticked[`role:${r.key}`]} onToggle={() => onTick(`role:${r.key}`)} />)}
           <Button ghost label="Read what each role does" onPress={open} />
         </Steps>
       )}

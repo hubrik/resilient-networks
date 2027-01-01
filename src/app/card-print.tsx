@@ -41,7 +41,7 @@ function Body({ c, id }: { c: MedCard; id?: string }) {
       </View>
       <P>{TEXT[paper]}</P>
       <H size={17}>What it shows</H>
-      {filled.map((f) => <CheckRow key={f.key} plain label={f.label} checked={!c.hide[paper].includes(f.key)} onToggle={() => toggle(f.key)} />)}
+      {filled.map((f) => <CheckRow key={f.key} label={f.label} checked={!c.hide[paper].includes(f.key)} onToggle={() => toggle(f.key)} />)}
       <Button label="Print" icon="print-outline" color={t.fire} onPress={() => { setNote(''); (paper === 'fridge' ? printFridge : printWallet)(c).catch(() => setNote('Printing did not work on this device.')); }} />
       {!!note && <P>{note}</P>}
       <P mute size={14}>Anyone who finds the paper can read it. When the card changes, print it again and throw out the old one.</P>

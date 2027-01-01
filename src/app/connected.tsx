@@ -57,7 +57,7 @@ export default function Connected() {
           <H size={17}>Is this someone you already added?</H>
           <P mute size={14}>Choose them to keep one entry instead of two. Only choose someone if you are sure it is their phone.</P>
           {others.length > MANY && <Field label="Search my people" value={search} onChangeText={setSearch} />}
-          {rows.map((p) => <CheckRow key={p.id} plain label={p.phone ? `${p.name}, ${p.phone}` : p.name} checked={picked === p.id} onToggle={() => setPicked(picked === p.id ? null : p.id)} />)}
+          {rows.map((p) => <CheckRow key={p.id} label={p.phone ? `${p.name}, ${p.phone}` : p.name} checked={picked === p.id} onToggle={() => setPicked(picked === p.id ? null : p.id)} />)}
           {!!note && <Card><P>{note}</P></Card>}
           {same && (
             <>

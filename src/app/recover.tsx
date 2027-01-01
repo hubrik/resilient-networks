@@ -66,7 +66,7 @@ function Steps() {
       <P mute size={14}>{done} of {RECOVERY_STEPS.length} done. Take them one at a time.</P>
       {!recovering && <Toggle label="Keep these on Home" hint="Home shows one recovery step at a time until things are back to normal." value={false} onChange={() => void setSetting(db, 'recovering', true)} />}
       {RECOVERY_STEPS.map((s, i) => (
-        <CheckRow key={s} label={s} checked={!!a[`r${i}`]} onToggle={() => setAnswer(db, 'recovery', `r${i}`, !a[`r${i}`])} />
+        <CheckRow key={s} n={i + 1} label={s} checked={!!a[`r${i}`]} onToggle={() => setAnswer(db, 'recovery', `r${i}`, !a[`r${i}`])} />
       ))}
     </>
   );

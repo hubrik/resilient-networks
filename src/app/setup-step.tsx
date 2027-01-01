@@ -25,14 +25,16 @@ export default function SetupStepPage() {
   const here = w.steps.find((x) => x.step.id === sid);
   if (!w.group || !here) return <Page title="Step"><P>This step is not on this phone.</P></Page>;
   const { step, p } = here;
+  const tasks = fitting(step, w.work.rows);
+  const ticks = tasks.filter((x) => x.type === 'check');
   // The next one down the list that is not done, or else the first one left open above.
   const next = w.steps.slice(w.steps.indexOf(here) + 1).find((x) => !x.p.complete) ?? w.next;
 
   /** The regional link and note, where this step borrows one. */
   const helpFor = (task: SetupTask) => {
     const [s, k] = (task.like ?? '').split('.');
-    const tasks = region.steps.find((x) => x.id === s)?.tasks;
-    const local = Array.isArray(tasks) ? tasks.find((x) => x.key === k) : undefined;
+    const theirs = region.steps.find((x) => x.id === s)?.tasks;
+    const local = Array.isArray(theirs) ? theirs.find((x) => x.key === k) : undefined;
     return { info: task.info ?? local?.info, link: task.link ?? local?.link };
   };
 
@@ -52,14 +54,14 @@ export default function SetupStepPage() {
             <P>{step.why}</P>
           </>
         )}
-        {fitting(step, w.work.rows).map((task) => {
+        {tasks.map((task) => {
           const key = `${step.id}.${task.key}`;
           const d = w.work.rows[key] ?? {};
           const change = (patch: SetupData) => void engine?.setSetup(id, key, patch);
           const save = (v: unknown) => change({ v, on: Date.now(), by: w.work.uid || undefined });
           return (
             <TaskRow
-              key={task.key} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
+              key={task.key} n={ticks.indexOf(task) + 1} w={w} taskRef={setupRef(step.id, task.key)} label={task.label} sees={task.sees} help={helpFor(task)} canSkip
               s={taskState(d, setupRef(step.id, task.key), w.work.replies, w.now, task, w.work.facts)}
               go={task.go && w.organizer && canGo(task.go, w.group!) && (lives || !AT_HOME.includes(task.go)) ? { label: GO[task.go].label, icon: task.go === 'invite' ? 'person-add-outline' : undefined, href: GO[task.go].href.replace(':g', encodeURIComponent(id)) as Href } : undefined}
               onChange={change}

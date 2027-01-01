@@ -31,6 +31,8 @@ export default function StepScreen() {
   const list = step.home ? homeSteps(region.steps, fire || step.id === 'firesmart') : personal(region.steps);
   const p = progress(step, all, seen);
   const packing = step.id === 'bag' || step.tasks === 'kit';
+  const tasks = tasksFor(step, all);
+  const ticks = tasks.filter((x) => x.type === 'check');
   const doneCount = list.filter((s) => progress(s, all, seen).complete).length;
   const next = list.find((s) => !progress(s, all, seen).complete);
 
@@ -60,7 +62,7 @@ export default function StepScreen() {
           </>
         )}
 
-        {tasksFor(step, all).map((task) => {
+        {tasks.map((task) => {
           const [at, key] = keptAt(step, task);
           const v = all[at]?.[key];
           const save = (value: unknown) => setAnswer(db, at, key, value);
@@ -69,7 +71,7 @@ export default function StepScreen() {
             return (
               <WithHelp key={task.key} help={task} label={task.label}>
                 <View style={{ gap: 2 }}>
-                  <CheckRow label={task.label} checked={saw || !!v} onToggle={() => { if (!saw) void save(!v); }} />
+                  <CheckRow n={ticks.indexOf(task) + 1} label={task.label} checked={saw || !!v} onToggle={() => { if (!saw) void save(!v); }} />
                   {saw && !!task.sees && <P mute size={14}>{task.sees}</P>}
                   {!!task.go && !saw && !v && <TaskLink label={task.go.label} onPress={() => router.push(task.go!.href as Href)} />}
                 </View>
@@ -120,7 +122,7 @@ export default function StepScreen() {
             </WithHelp>
           );
         })}
-        {!calm && tasksFor(step, all).some((x) => x.type === 'text') && <P mute size={14}>{together ? 'What you write is shared with the family you live with, and with nobody else.' : 'What you write stays on this phone.'}</P>}
+        {!calm && tasks.some((x) => x.type === 'text') && <P mute size={14}>{together ? 'What you write is shared with the family you live with, and with nobody else.' : 'What you write stays on this phone.'}</P>}
         {(step.id === 'household' || packing) && <PetsRow calm={calm} />}
         {step.id === 'bag' && together && <Links rows={[{ href: calm ? '/step/kit?now=1' : '/step/kit', icon: 'home-outline', title: 'Household kit', detail: 'The list you share at home' }]} />}
         {calm && !packing && <Button label="Change these" ghost onPress={() => router.setParams({ now: '' })} />}

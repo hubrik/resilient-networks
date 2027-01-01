@@ -207,8 +207,8 @@ export default function Emergency() {
           {wildfire && <OrderLine now={at} alerts={alerts} practice={practice} onOrder={id === 'order' ? undefined : () => go('order')} />}
           {asksWhere(id) && <WhereLine key={id} now={at} quick={id === 'plan:wildfire.here'} />}
           {steps.length > 0 && <Steps>
-            {steps.map((s) => (
-              <Step key={s.text} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${s.text}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${s.text}`]: !x[`${id}:${s.text}`] }))} />
+            {steps.map((s, i) => (
+              <Step key={s.text} n={i + 1} label={s.text} go={s.go && { label: s.go.label, web: 'url' in s.go, onPress: () => follow(s.go!) }} checked={!!ticked[`${id}:${s.text}`]} onToggle={() => setTicked((x) => ({ ...x, [`${id}:${s.text}`]: !x[`${id}:${s.text}`] }))} />
             ))}
           </Steps>}
           {now && <PlanJobs key={`${now.plan}.${now.moment}`} now={now} here={here} onHere={setHere} ticked={ticked} meets={now.gather && (hoods.length > 0 || dest?.name || !!dest?.not.length) && (
