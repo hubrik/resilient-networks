@@ -43,8 +43,16 @@ export default function Evacuate() {
   const s = (step: string, key: string) => String(a[step]?.[key] ?? '');
   const pets = ((a.household?.pets as string[] | undefined) ?? []).some((p) => p !== 'None');
   const homePets = useQuery(getHomePets, []);
-  const row = (id: string, label: string, go?: { label: string; onPress: () => void }) => <Step key={id} label={label} go={go} checked={!!tick[id]} onToggle={() => setTick((x) => ({ ...x, [id]: !x[id] }))} />;
+  const job = (key: string, label: string, go?: { label: string; onPress: () => void }) => ({ key, label, go });
   const call = (phone: string) => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => setNote('This device cannot make calls.'));
+  const jobs = [
+    job('bag', 'Grab-and-go bag, medication, glasses', { label: 'Open my bag list', onPress: () => router.push('/step/bag?now=1') }),
+    job('fuel', 'Enough fuel or charge to get there'),
+    ...homePets.map((p) => job(p.id, `${p.what}: ${p.type === 'Dog' ? 'leash' : p.type === 'Livestock' ? 'halter or trailer' : 'carrier'}, food and medication`, { label: `Open ${p.what}'s details`, onPress: () => router.push(`/pet/${p.id}`) })),
+    ...(pets && !homePets.length ? [job('pets', 'Pets, leash or carrier')] : []),
+    ...home.map((p) => job(p.id, `${p.name} is with me, or I know where they are`, p.phone ? { label: `Call ${p.name}`, onPress: () => call(p.phone!) } : undefined)),
+    job('door', 'Windows and doors closed'),
+  ];
   const on = !!timer && !timer.done;
   return (
     <EmergencyScreen id={arrived ? 'arrived' : 'drive'} saver={lowPower} title="Leaving now" icon="car" onClose={close}>
@@ -64,12 +72,7 @@ export default function Evacuate() {
           </Panel>
           <Button label="Which way to my places" icon="compass" ghost onPress={() => router.push('/places')} />
           <Steps title="Before you go">
-            {row('bag', 'Grab-and-go bag, medication, glasses', { label: 'Open my bag list', onPress: () => router.push('/step/bag?now=1') })}
-            {row('fuel', 'Enough fuel or charge to get there')}
-            {homePets.map((p) => row(p.id, `${p.what}: ${p.type === 'Dog' ? 'leash' : p.type === 'Livestock' ? 'halter or trailer' : 'carrier'}, food and medication`, { label: `Open ${p.what}'s details`, onPress: () => router.push(`/pet/${p.id}`) }))}
-            {pets && !homePets.length && row('pets', 'Pets, leash or carrier')}
-            {home.map((p) => row(p.id, `${p.name} is with me, or I know where they are`, p.phone ? { label: `Call ${p.name}`, onPress: () => call(p.phone!) } : undefined))}
-            {row('door', 'Windows and doors closed')}
+            {jobs.map(({ key, label, go }, n) => <Step key={key} n={n + 1} label={label} go={go} checked={!!tick[key]} onToggle={() => setTick((x) => ({ ...x, [key]: !x[key] }))} />)}
           </Steps>
           {!!note && <P>{note}</P>}
           <Button label={on ? `Checking in by ${when(timer.due)}` : 'Tell my people if I do not arrive'} icon="timer" color={t.lake2} style={{ minHeight: 60 }} onPress={() => router.push('/timer')} />

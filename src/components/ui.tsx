@@ -64,8 +64,18 @@ export function Progress({ done, total }: { done: number; total: number }) {
   );
 }
 
-/** `plain` is for a choice rather than a task, so a tick does not cross it out. */
-export function CheckRow({ label, checked, onToggle, big, plain }: { plain?: boolean; label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
+/** The number of a step or task, and a tick once it is done. A screen reader hears that from the row around it. */
+export function NumberTick({ n, done, begun, size = 32 }: { n: number; done: boolean; begun?: boolean; size?: number }) {
+  const t = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.safe : t.card, borderColor: done ? t.safe : begun ? t.fire : t.mute }}>
+      <Text maxFontSizeMultiplier={1.2} style={{ fontWeight: '700', color: done ? '#fff' : t.ink }}>{done ? '✓' : n}</Text>
+    </View>
+  );
+}
+
+/** A task has its number, `n`, until it is ticked. Without `n` it is a choice, with an empty box, and a tick does not cross it out. */
+export function CheckRow({ label, checked, onToggle, big, n }: { n?: number; label: string; checked: boolean; onToggle: () => void; big?: boolean }) {
   const t = useTheme();
   return (
     <Pressable
@@ -74,10 +84,12 @@ export function CheckRow({ label, checked, onToggle, big, plain }: { plain?: boo
       accessibilityState={{ checked }}
       style={[styles.check, { backgroundColor: t.bg }]}
     >
-      <View style={[styles.box, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
-        {checked && <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text>}
-      </View>
-      <Text style={{ flex: 1, fontSize: big ? 19 : 16, color: t.ink, opacity: checked && !plain ? 0.6 : 1, textDecorationLine: checked && !plain ? 'line-through' : 'none' }}>
+      {n ? <NumberTick n={n} done={checked} /> : (
+        <View style={[styles.box, { borderColor: checked ? t.safe : t.mute, backgroundColor: checked ? t.safe : 'transparent' }]}>
+          {checked && <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text>}
+        </View>
+      )}
+      <Text style={{ flex: 1, fontSize: big ? 19 : 16, color: t.ink, opacity: checked && n ? 0.6 : 1, textDecorationLine: checked && n ? 'line-through' : 'none' }}>
         {label}
       </Text>
     </Pressable>

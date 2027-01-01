@@ -56,9 +56,9 @@ function Edit({ start, name }: { start: Letter; name: string }) {
       {!!note && <P>{note}</P>}
       <P mute size={14}>{checkedOn(l.checked)}. It stays on this phone, and nobody is told anything by this app if you die or go quiet.</P>
       <H size={18}>Also worth doing</H>
-      {TICKS.map((x) => (
+      {TICKS.map((x, i) => (
         <Card key={x.key}>
-          <Tick label={x.label} checked={!!l.done[x.key]} onToggle={() => void save({ ...l, done: { ...l.done, [x.key]: !l.done[x.key] } })} />
+          <Tick n={i + 1} label={x.label} checked={!!l.done[x.key]} onToggle={() => void save({ ...l, done: { ...l.done, [x.key]: !l.done[x.key] } })} />
           <P mute size={14}>{x.info}</P>
           <LinkButton link={x.link} />
         </Card>

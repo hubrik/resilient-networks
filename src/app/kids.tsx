@@ -37,7 +37,7 @@ export default function Kids() {
       <Ask q="Who do we all call or text?" a={String(plan.contact ?? '')} missing={missing} />
       <Ask q="What number do we call if someone is in danger?" a="911. Say where you are first." missing="" />
       <H>My own bag</H>
-      {BAG.map((x) => <CheckRow key={x} big label={x} checked={bag.includes(x)} onToggle={() => void setSetting(db, 'kidsBag', bag.includes(x) ? bag.filter((y) => y !== x) : [...bag, x])} />)}
+      {BAG.map((x, i) => <CheckRow key={x} n={i + 1} big label={x} checked={bag.includes(x)} onToggle={() => void setSetting(db, 'kidsBag', bag.includes(x) ? bag.filter((y) => y !== x) : [...bag, x])} />)}
       {full && <Card><P size={18}>Your bag is ready. Well done! Now show your family where you keep it.</P></Card>}
       <H>Try it</H>
       <P size={18}>Walk to the meeting place together. Take your bag. Is it too heavy?</P>

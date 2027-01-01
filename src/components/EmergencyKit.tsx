@@ -150,10 +150,10 @@ export function Steps({ title, children }: { title?: string; children: ReactNode
 }
 
 /** One thing to do. `go` opens what it mentions, and stays there once the step is ticked. */
-export function Step({ label, by, checked, go, onToggle }: { label: string; /** Whose words these are, when they are not ours. */ by?: string; checked: boolean; go?: { label: string; web?: boolean; onPress: () => void }; onToggle: () => void }) {
+export function Step({ n, label, by, checked, go, onToggle }: { n: number; label: string; /** Whose words these are, when they are not ours. */ by?: string; checked: boolean; go?: { label: string; web?: boolean; onPress: () => void }; onToggle: () => void }) {
   return (
     <Card style={{ gap: 0, paddingVertical: go ? 8 : 10 }}>
-      <Tick big label={label} spoken={by ? `${label} ${by}` : label} checked={checked} onToggle={onToggle}>{!!by && <P mute size={14}>{by}</P>}</Tick>
+      <Tick n={n} big label={label} spoken={by ? `${label} ${by}` : label} checked={checked} onToggle={onToggle}>{!!by && <P mute size={14}>{by}</P>}</Tick>
       {go && <TaskLink big label={go.label} web={go.web} spoken={`${go.label}. ${label}`} onPress={go.onPress} />}
     </Card>
   );

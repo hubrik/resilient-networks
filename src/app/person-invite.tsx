@@ -79,7 +79,7 @@ function Body({ id, name, phone }: { id: string; name: string; phone: string | n
       {!!me && (
         <>
           <P>{free.length ? `Choose the groups to invite ${name} to.` : `${name} is already in every group you organize, or waiting to be let in.`}</P>
-          {free.map((g) => <CheckRow key={g.id} plain label={named(g)} checked={picked.includes(g.id)} onToggle={() => setPicked(picked.includes(g.id) ? picked.filter((x) => x !== g.id) : [...picked, g.id])} />)}
+          {free.map((g) => <CheckRow key={g.id} label={named(g)} checked={picked.includes(g.id)} onToggle={() => setPicked(picked.includes(g.id) ? picked.filter((x) => x !== g.id) : [...picked, g.id])} />)}
           {groups.filter((g) => g.there).map((g) => <Row key={g.id} title={g.name} detail={`${g.type} · ${g.there === 'active' ? 'Already in this group' : 'Waiting for an organizer to let them in'}`} />)}
           {!!note && <Card><P>{note}</P></Card>}
           {chosen.length > 0 && (

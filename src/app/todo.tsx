@@ -22,16 +22,16 @@ export default function TodoPage() {
   const part = (title: string, list: Todo[]) => list.length > 0 && (
     <>
       <H size={17}>{title}</H>
-      {list.map((x) => {
-        const item = w.work.tasks.find((i) => i.id === x.ref);
-        const ask = w.work.asks.find((i) => i.id === x.ref);
+      {list.map((x, i) => {
+        const item = w.work.tasks.find((k) => k.id === x.ref);
+        const ask = w.work.asks.find((k) => k.id === x.ref);
         const change = (patch: SetupData) => void (x.setup
           ? engine?.setSetup(id, `${x.setup.step}.${x.setup.key}`, patch)
           : item ? engine?.saveItem(id, 'task', { ...item.data, ...patch }, item.id)
             : ask && engine?.saveItem(id, 'notice', { ...ask.data, posted: postOf(ask as never).posted, ...patch }, ask.id));
         return (
           <TaskRow
-            key={x.ref} w={w} taskRef={x.ref} label={x.title} s={x} onChange={change}
+            key={x.ref} n={i + 1} w={w} taskRef={x.ref} label={x.title} s={x} onChange={change}
             go={x.setup ? { label: 'Open this step', href: `/setup-step?group=${id}&step=${x.setup.step}` } : x.post ? { label: 'Read the post', href: `/post?group=${id}&id=${x.ref}` } : undefined}
             filledIn={x.setup && w.setup?.steps.find((s) => s.id === x.setup!.step)?.tasks.find((k) => k.key === x.setup!.key)?.type !== 'check'}
             more={item && w.organizer && <Confirm label="Remove" sure={`Remove “${x.title}” for everyone?`} onConfirm={() => engine?.removeItem(item.id)} />}

@@ -72,7 +72,7 @@ function Choose({ id, name, connect }: { id: string; name: string; connect: Link
           <H size={20}>{`Is ${name} in one of your groups?`}</H>
           <P>Choose them to see every group you share.</P>
           {members.length > MANY && !them && <Field label="Search members" value={search} onChangeText={setSearch} autoCorrect={false} />}
-          {rows.map((m) => <CheckRow key={m.user} plain label={`${m.name}, in ${m.groups}`} checked={picked === m.user} onToggle={() => setPicked(picked === m.user ? null : m.user)} />)}
+          {rows.map((m) => <CheckRow key={m.user} label={`${m.name}, in ${m.groups}`} checked={picked === m.user} onToggle={() => setPicked(picked === m.user ? null : m.user)} />)}
           {!rows.length && <P mute>{`Nothing matches “${search.trim()}”.`}</P>}
           {!!note && <Card><P>{note}</P></Card>}
           {them && <Button label={`Yes, this is ${name}`} color={t.fire} onPress={() => void save()} />}
